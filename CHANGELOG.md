@@ -22,3 +22,8 @@
 
 ## 0.0.7
 - Map no longer jitters: physics is off, fixed starting layout (selected devices on a circle, others outside), "Auto layout" button for a one-time arrangement.
+
+## 0.1.0
+- Port picker in Settings: per selected device the number of ports / port-channels, tick what the map draws (all / none / only up / only with description / default, filter).
+- A ticked port-channel is ONE thick link (members collapsed, "Po1 x2"); ports without a neighbour are drawn as "?".
+- Port-channel membership read from the LibreNMS interface stack table.

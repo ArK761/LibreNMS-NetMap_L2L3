@@ -81,6 +81,92 @@
                     });
                 })();
             </script>
+            <h4>{{ $t('settings.ports') }}</h4>
+            <p class="text-muted small">{{ $t('settings.ports_help') }}</p>
+            @if(! $selected)
+                <p class="text-muted">{{ $t('settings.ports_none') }}</p>
+            @endif
+            <div id="netmap-ports-wrap" style="margin-bottom: 15px">
+                @foreach($deviceList as $d)
+                    @if(in_array($d['id'], $selected, true))
+                        <details class="netmap-pd panel panel-default" data-device="{{ $d['id'] }}" style="margin-bottom: 6px">
+                            <summary class="panel-heading" style="cursor: pointer"><strong>{{ $d['name'] }}</strong> <small class="text-muted netmap-sum">{{ $t('settings.ports_load') }}</small></summary>
+                            <div class="panel-body netmap-body" style="display: none"></div>
+                        </details>
+                    @endif
+                @endforeach
+            </div>
+            <script>
+            (function () {
+                var URL = @js(url('plugin/netmap-l2l3')), ADMIN = @js($isAdmin),
+                    T = @js(['ports' => $t('settings.p_ports'), 'lags' => $t('settings.p_lags'), 'up' => $t('settings.p_up'), 'all' => $t('settings.p_all'), 'none' => $t('settings.p_none'),
+                             'onlyup' => $t('settings.p_onlyup'), 'withdesc' => $t('settings.p_withdesc'), 'default' => $t('settings.p_default'),
+                             'member' => $t('settings.p_member'), 'ticked' => $t('settings.p_ticked'), 'err' => $t('map.error'), 'filter' => $t('settings.p_filter')]);
+                function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+                function hs(b) { if (!b) return ''; var u = ['', 'k', 'M', 'G', 'T'], i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++; } return (Math.round(b * 10) / 10) + u[i]; }
+
+                document.querySelectorAll('.netmap-pd').forEach(function (box) {
+                    box.addEventListener('toggle', function () {
+                        if (!box.open || box.dataset.done) return;
+                        box.dataset.done = 1;
+                        fetch(URL + '?api=ports&device=' + box.dataset.device, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+                            .then(function (r) { return r.json(); })
+                            .then(function (d) { if (d.error) throw new Error(d.error); build(box, d); })
+                            .catch(function (e) { box.querySelector('.netmap-body').style.display = ''; box.querySelector('.netmap-body').textContent = T.err + ': ' + e.message; });
+                    });
+                });
+
+                function build(box, d) {
+                    var body = box.querySelector('.netmap-body'), sel = {};
+                    d.selected.forEach(function (i) { sel[i] = 1; });
+                    var lags = d.ports.filter(function (p) { return p.lag; }), phys = d.ports.filter(function (p) { return !p.lag; });
+                    var lagName = {}; lags.forEach(function (l) { lagName[l.id] = l.name; });
+                    var up = phys.filter(function (p) { return p.up; }).length;
+                    box.querySelector('.netmap-sum').textContent = phys.length + ' ' + T.ports + ' (' + up + ' ' + T.up + '), ' + lags.length + ' ' + T.lags;
+
+                    function row(p) {
+                        var m = p.parent ? ' <span class="label label-default">' + esc(T.member) + ' ' + esc(lagName[p.parent] || '') + '</span>' : '';
+                        var st = p.up ? '<i class="fa fa-circle text-success"></i>' : '<i class="fa fa-circle text-danger"></i>';
+                        return '<div class="checkbox netmap-pr" data-up="' + (p.up ? 1 : 0) + '" data-desc="' + (p.alias ? 1 : 0) + '" data-q="' + esc((p.name + ' ' + p.alias).toLowerCase()) + '" style="margin: 1px 0">' +
+                            '<label><input type="checkbox" name="ports[' + d.device + '][]" value="' + p.id + '"' + (sel[p.id] ? ' checked' : '') + (ADMIN ? '' : ' disabled') + '> ' +
+                            st + ' <strong>' + esc(p.name) + '</strong> <small class="text-muted">' + hs(p.speed) + (p.linked ? ' · LLDP' : '') + '</small> ' +
+                            (p.alias ? '<span class="text-muted">' + esc(p.alias) + '</span>' : '') + m + '</label></div>';
+                    }
+                    body.innerHTML =
+                        '<input type="hidden" name="ports_loaded[]" value="' + d.device + '">' +
+                        '<div style="margin-bottom: 8px"><input type="search" class="form-control input-sm netmap-pf" placeholder="' + esc(T.filter) + '" style="max-width: 320px; display: inline-block"> ' +
+                        '<button type="button" class="btn btn-default btn-sm" data-a="all">' + esc(T.all) + '</button> ' +
+                        '<button type="button" class="btn btn-default btn-sm" data-a="none">' + esc(T.none) + '</button> ' +
+                        '<button type="button" class="btn btn-default btn-sm" data-a="up">' + esc(T.onlyup) + '</button> ' +
+                        '<button type="button" class="btn btn-default btn-sm" data-a="desc">' + esc(T.withdesc) + '</button> ' +
+                        '<button type="button" class="btn btn-default btn-sm" data-a="def">' + esc(T.default) + '</button> ' +
+                        '<span class="text-muted small">' + esc(T.ticked) + ': <span class="netmap-n"></span></span></div>' +
+                        (lags.length ? '<h5>' + esc(T.lags) + '</h5><div class="netmap-lags">' + lags.map(row).join('') + '</div>' : '') +
+                        '<h5>' + esc(T.ports) + '</h5><div class="netmap-phys" style="max-height: 300px; overflow: auto">' + phys.map(row).join('') + '</div>';
+                    body.style.display = '';
+
+                    function rows() { return Array.prototype.slice.call(body.querySelectorAll('.netmap-pr')); }
+                    function vis() { return rows().filter(function (r) { return r.style.display !== 'none'; }); }
+                    function count() { body.querySelector('.netmap-n').textContent = body.querySelectorAll('input[type=checkbox]:checked').length; }
+                    function set(fn) { vis().forEach(function (r) { r.querySelector('input').checked = fn(r); }); count(); }
+                    body.querySelector('.netmap-pf').addEventListener('input', function (ev) {
+                        var w = ev.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+                        rows().forEach(function (r) { r.style.display = w.every(function (x) { return r.dataset.q.indexOf(x) >= 0; }) ? '' : 'none'; });
+                    });
+                    body.querySelector('.netmap-pf').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ev.preventDefault(); });
+                    body.addEventListener('click', function (ev) {
+                        var a = ev.target.closest('button'); a = a && a.dataset.a;
+                        if (a === 'all') set(function () { return true; });
+                        if (a === 'none') set(function () { return false; });
+                        if (a === 'up') set(function (r) { return r.dataset.up === '1'; });
+                        if (a === 'desc') set(function (r) { return r.dataset.desc === '1'; });
+                        if (a === 'def') { var df = {}; d.default.forEach(function (i) { df[i] = 1; }); rows().forEach(function (r) { r.querySelector('input').checked = !!df[r.querySelector('input').value]; }); count(); }
+                    });
+                    body.addEventListener('change', count);
+                    count();
+                }
+            })();
+            </script>
             @if($isAdmin)
                 <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {{ $t('settings.save') }}</button>
             @else

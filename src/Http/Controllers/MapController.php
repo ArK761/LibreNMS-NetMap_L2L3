@@ -3,6 +3,9 @@
 namespace ArK761\NetMapL2L3\Http\Controllers;
 
 use App\Models\Device;
+use App\Models\Link;
+use App\Models\Port;
+use App\Models\PortStack;
 use ArK761\NetMapL2L3\Graph\L2Source;
 use ArK761\NetMapL2L3\NetMapProvider as P;
 use ArK761\NetMapL2L3\Support\PluginSettings;
@@ -42,6 +45,9 @@ class MapController extends Controller
         // JSON API of the map (permissions of the logged in user are applied)
         if ($request->query('api') === 'graph') {
             return $this->graph($request);
+        }
+        if ($request->query('api') === 'ports') {
+            return $this->ports($request);
         }
         if ($request->query('api') === 'layout') {
             return response()->json(['positions' => $this->layout($request->user(), $this->mapName($request))]);
@@ -105,6 +111,65 @@ class MapController extends Controller
         }
 
         return response()->json($g + ['show_vlan' => (bool) PluginSettings::get('show_vlan')]);
+    }
+
+    /** Ports and port-channels of one device for the picker in Settings (permissions respected). */
+    private function ports(Request $request)
+    {
+        $device = Device::hasAccess($request->user())->find((int) $request->query('device'));
+        if (! $device) {
+            return response()->json(['error' => 'device not found'], 404);
+        }
+
+        try {
+            $ports = Port::where('device_id', $device->device_id)->where('deleted', 0)
+                ->get(['port_id', 'ifName', 'ifDescr', 'ifAlias', 'ifType', 'ifOperStatus', 'ifSpeed']);
+            $linked = Link::where('local_device_id', $device->device_id)->where('active', 1)->pluck('local_port_id')->filter()->flip();
+
+            $parent = [];   // member port id => lag port id
+            $lagIds = $ports->where('ifType', 'ieee8023adLag')->pluck('port_id')->all();
+            if ($lagIds) {
+                foreach (PortStack::where('device_id', $device->device_id)->whereIn('port_id_high', $lagIds)->get(['port_id_high', 'port_id_low']) as $r) {
+                    if ($r->port_id_low) {
+                        $parent[(int) $r->port_id_low] = (int) $r->port_id_high;
+                    }
+                }
+            }
+
+            $virtual = ['l2vlan', 'softwareLoopback', 'propVirtual', 'tunnel', 'other', 'ieee8023adLag'];
+            $rows = [];
+            foreach ($ports as $p) {
+                $isLag = $p->ifType === 'ieee8023adLag';
+                if (! $isLag && in_array($p->ifType, $virtual, true)) {
+                    continue;
+                }
+                $rows[] = [
+                    'id' => (int) $p->port_id,
+                    'name' => (string) ($p->ifName ?: $p->ifDescr),
+                    'alias' => (string) $p->ifAlias,
+                    'lag' => $isLag,
+                    'up' => $p->ifOperStatus === 'up',
+                    'speed' => (int) $p->ifSpeed,
+                    'linked' => $linked->has($p->port_id),
+                    'parent' => $parent[(int) $p->port_id] ?? null,
+                ];
+            }
+            usort($rows, fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
+
+            $stored = PluginSettings::portSelection()[(int) $device->device_id] ?? null;
+            $default = array_values(array_map(fn ($r) => $r['id'], array_filter($rows, fn ($r) => $r['lag'] || $r['linked'])));
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+
+        return response()->json([
+            'device' => (int) $device->device_id,
+            'name' => (string) $device->displayName(),
+            'ports' => $rows,
+            'selected' => $stored ?? $default,
+            'is_default' => $stored === null,
+            'default' => $default,
+        ]);
     }
 
     /** @return array<string, array{x: float, y: float}> */
@@ -183,7 +248,8 @@ class MapController extends Controller
         $back = redirect(url('plugin/netmap-l2l3').'?tab='.$tab);
 
         if ($tab === 'settings') {
-            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', [])]);
+            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', []),
+                    'ports' => ['loaded' => (array) $request->input('ports_loaded', []), 'sel' => (array) $request->input('ports', [])]]);
 
             return $back->with('netmap_status', $rejected ? 'error' : 'saved')->with('netmap_rejected', $rejected);
         }

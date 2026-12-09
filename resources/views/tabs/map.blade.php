@@ -64,7 +64,7 @@
         edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
     });
 
-    var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse'};
+    var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse', stub: 'dot'};
     function utilColor(u) { return u === null ? '#8aa' : u < 0.3 ? '#5cb85c' : u < 0.6 ? '#f0ad4e' : u < 0.85 ? '#ec7a2f' : '#d9534f'; }
     function human(bps) {
         if (!bps) return '-';
@@ -88,18 +88,18 @@
     function tip(text) { var e = document.createElement('div'); e.style.whiteSpace = 'pre'; e.textContent = text; return e; }
 
     function toNode(n) {
-        var grey = n.group !== 'selected', down = n.status === 'down';
+        var grey = n.group !== 'selected', stub = n.kind === 'stub', down = n.status === 'down';
         var bg = grey ? '#e6e6e6' : down ? '#f2dede' : '#dff0d8', bd = grey ? '#aaa' : down ? '#d9534f' : '#5cb85c';
-        return {id: n.id, label: cut(n.label, 26), hidden: !showOutside && n.group !== 'selected', _group: n.group, shape: SHAPE[n.kind] || 'box', title: tip(n.title), margin: 8,
+        return {id: n.id, label: cut(n.label, 26), hidden: !showOutside && (n.group === 'outside' || n.group === 'unknown'), _group: n.group, shape: SHAPE[n.kind] || 'box', size: stub ? 8 : undefined, title: tip(n.title), margin: 8,
                 color: {background: bg, border: bd, highlight: {background: bg, border: '#337ab7'}},
                 shapeProperties: {borderDashes: grey ? [4, 4] : false}, _dev: n.device_id};
     }
     function toEdge(e) {
-        var label = (showPorts ? shortPort(e.from_port) + ' ↔ ' + shortPort(e.to_port) + (e.speed ? '\n' : '') : '') + speedShort(e.speed);
+        var label = (showPorts ? shortPort(e.from_port) + ' ↔ ' + shortPort(e.to_port) + (e.speed ? '\n' : '') : (e.kind === 'lag' ? shortPort(e.from_port) + ' ×' + e.members + '\n' : '')) + speedShort(e.speed);
         var t = (e.from_port || '?') + ' ↔ ' + (e.to_port || '?') + '\n' + e.protocol.toUpperCase() +
                 '\n' + human(e.speed) + (e.util !== null ? ' · ' + Math.round(e.util * 100) + ' %' : '') +
                 '\nin ' + human(e.in_bps) + ' / out ' + human(e.out_bps);
-        return {id: e.id, from: e.from, to: e.to, label: label, title: tip(t), width: 1 + (e.util || 0) * 5,
+        return {id: e.id, from: e.from, to: e.to, label: label, title: tip(t), width: (e.kind === 'lag' ? 4 : 1) + (e.util || 0) * 5, dashes: e.kind === 'stub' ? [5, 5] : false,
                 color: {color: utilColor(e.util), highlight: '#337ab7', hover: '#337ab7'}, _raw: e, _port: e.from_port_id || e.to_port_id, _dev: e.from_port_id ? e.from : e.to};
     }
 

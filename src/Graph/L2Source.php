@@ -5,6 +5,7 @@ namespace ArK761\NetMapL2L3\Graph;
 use App\Models\Device;
 use App\Models\Link;
 use App\Models\Port;
+use App\Models\PortStack;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,7 +21,7 @@ class L2Source
         $selected = PluginSettings::selectedDevices();
         $showUnknown = (bool) PluginSettings::get('show_unknown');
         $scope = $user && $user->can('global-read') ? 'all' : 'u'.($user?->user_id ?? 0);
-        $key = 'netmap-l2l3.l2.'.md5($scope.'|'.implode(',', $selected).'|'.(int) $showUnknown);
+        $key = 'netmap-l2l3.l2.'.md5($scope.'|'.implode(',', $selected).'|'.(int) $showUnknown.'|'.json_encode(PluginSettings::portSelection()));
 
         if ($fresh) {
             Cache::forget($key);
@@ -54,6 +55,8 @@ class L2Source
             ? Port::whereIn('port_id', $portIds)->get(['port_id', 'ifName', 'ifDescr', 'ifSpeed', 'ifInOctets_rate', 'ifOutOctets_rate'])->keyBy('port_id')
             : collect();
 
+        $lags = self::lagInfo($allowedIds);   // member port id => [lag port id, lag name]
+
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
             $devices[] = [
@@ -74,6 +77,8 @@ class L2Source
             $rows[] = [
                 'local_device_id' => (int) $l->local_device_id,
                 'local_port_id' => $l->local_port_id ? (int) $l->local_port_id : null,
+                'local_lag_id' => $lags[$l->local_port_id][0] ?? null,
+                'local_lag_name' => $lags[$l->local_port_id][1] ?? null,
                 'local_port' => (string) ($lp->ifName ?? $lp->ifDescr ?? ''),
                 'local_speed' => $lp ? (int) $lp->ifSpeed : null,
                 'local_in_bps' => $lp ? (float) $lp->ifInOctets_rate * 8 : null,   // LibreNMS stores bytes/s
@@ -89,6 +94,74 @@ class L2Source
             ];
         }
 
-        return L2Builder::build($devices, $rows, ['selected' => $allowedIds, 'show_unknown' => $showUnknown]);
+        $sel = array_intersect_key(PluginSettings::portSelection(), array_flip($allowedIds));
+
+        // devices the user did not configure yet: LLDP-linked ports + port-channels (= everything LibreNMS knows)
+        return L2Builder::build($devices, $rows, [
+            'selected' => $allowedIds,
+            'show_unknown' => $showUnknown,
+            'ports' => $sel,
+            'stub_ports' => self::stubs($sel, $rows),
+        ]);
+    }
+
+    /**
+     * port id => [port-channel port id, port-channel name], from the interface stack table (ifStackTable) of LibreNMS.
+     *
+     * @return array<int, array{0: int, 1: string}>
+     */
+    private static function lagInfo(array $deviceIds): array
+    {
+        $out = [];
+        try {
+            $stack = PortStack::whereIn('device_id', $deviceIds)->get(['port_id_high', 'port_id_low']);
+            $ids = $stack->pluck('port_id_high')->unique()->values()->all();
+            $lagPorts = $ids ? Port::whereIn('port_id', $ids)->whereIn('ifType', ['ieee8023adLag'])->get(['port_id', 'ifName', 'ifDescr'])->keyBy('port_id') : collect();
+            foreach ($stack as $row) {
+                if ($lagPorts->has($row->port_id_high) && $row->port_id_low) {
+                    $lp = $lagPorts->get($row->port_id_high);
+                    $out[(int) $row->port_id_low] = [(int) $lp->port_id, (string) ($lp->ifName ?: $lp->ifDescr)];
+                }
+            }
+        } catch (\Throwable) {
+            // no stack table data -> port-channels simply are not recognised
+        }
+
+        return $out;
+    }
+
+    /**
+     * Ticked ports that have no neighbour in LibreNMS: drawn as "?" so the user sees they wait for an assignment.
+     *
+     * @return array<int, array{device_id: int, port_id: int, name: string}>
+     */
+    private static function stubs(array $selection, array $rows): array
+    {
+        $covered = [];
+        foreach ($rows as $r) {
+            foreach (['local_port_id', 'local_lag_id'] as $k) {
+                if (! empty($r[$k])) {
+                    $covered[(int) $r[$k]] = true;
+                }
+            }
+        }
+        $want = [];
+        foreach ($selection as $ids) {
+            foreach ($ids as $id) {
+                if (! isset($covered[$id])) {
+                    $want[] = $id;
+                }
+            }
+        }
+        if (! $want) {
+            return [];
+        }
+
+        $out = [];
+        foreach (Port::whereIn('port_id', $want)->get(['port_id', 'device_id', 'ifName', 'ifDescr']) as $p) {
+            $out[] = ['device_id' => (int) $p->device_id, 'port_id' => (int) $p->port_id, 'name' => (string) ($p->ifName ?: $p->ifDescr)];
+        }
+
+        return $out;
     }
 }

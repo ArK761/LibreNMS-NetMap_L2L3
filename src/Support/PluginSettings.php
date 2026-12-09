@@ -19,6 +19,7 @@ class PluginSettings
         'show_unknown' => 1,        // 1 = neighbours outside the selection are shown as grey nodes
         'show_vlan' => 1,           // 1 = VLAN layer (trunk/access, VLAN list) on the L2 map; 0 = connections only
         'devices' => '',            // ids of the devices shown on the map, comma separated
+        'ports' => '',              // JSON {device_id: [port ids]} ticked ports / port-channels; no entry = default
     ];
 
     /** Allowed values of option settings. */
@@ -59,6 +60,22 @@ class PluginSettings
     {
         $rejected = [];
         $now = now();
+        if (isset($input['ports']) && is_array($input['ports'])) {
+            // only devices whose port list was loaded in the form are replaced, the others keep their stored selection
+            $stored = self::portSelection();
+            foreach ((array) ($input['ports']['loaded'] ?? []) as $did) {
+                $did = (int) $did;
+                if ($did > 0) {
+                    $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($input['ports']['sel'][$did] ?? [])), fn ($i) => $i > 0)));
+                    sort($ids);
+                    $stored[$did] = $ids;
+                }
+            }
+            DB::connection(P::DB_CONNECTION)->table('settings')->updateOrInsert(
+                ['key' => 'ports'],
+                ['value' => json_encode($stored, JSON_FORCE_OBJECT), 'updated_at' => $now, 'created_at' => $now]
+            );
+        }
         if (array_key_exists('devices', $input)) {
             $ids = is_array($input['devices']) ? $input['devices'] : explode(',', (string) $input['devices']);
             $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn ($i) => $i > 0)));
@@ -85,6 +102,20 @@ class PluginSettings
         self::$cache = null;
 
         return $rejected;
+    }
+
+    /** @return array<int, int[]> device_id => ticked port ids (a device without an entry = default selection) */
+    public static function portSelection(): array
+    {
+        $raw = json_decode((string) self::get('ports'), true);
+        $out = [];
+        foreach (is_array($raw) ? $raw : [] as $did => $ids) {
+            if ((int) $did > 0 && is_array($ids)) {
+                $out[(int) $did] = array_values(array_map('intval', $ids));
+            }
+        }
+
+        return $out;
     }
 
     /** @return int[] ids of the devices selected for the map */

@@ -148,4 +148,91 @@ class L2BuilderTest extends TestCase
         $this->assertCount(1, $g['nodes']);
         $this->assertCount(0, $g['edges']);
     }
+
+    private function m(int $local, int $pid, string $port, int $lag, ?int $remote, string $rport): array
+    {
+        return $this->link($local, $port, $remote, $rport, [
+            'local_port_id' => $pid, 'local_lag_id' => $lag, 'local_lag_name' => 'Po'.$lag, 'local_speed' => 10_000_000_000,
+        ]);
+    }
+
+    public function testPortSelectionKeepsOnlyTickedPorts(): void
+    {
+        $g = L2Builder::build(
+            [$this->dev(1, 'sw1'), $this->dev(2, 'sw2')],
+            [$this->link(1, 'Te1/0/1', 2, 'a', ['local_port_id' => 11]), $this->link(1, 'Te1/0/2', 2, 'b', ['local_port_id' => 12])],
+            ['selected' => [1, 2], 'ports' => [1 => [12]]]
+        );
+
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame('Te1/0/2', $g['edges'][0]['from_port']);
+    }
+
+    public function testDeviceWithoutSelectionKeepsAllPorts(): void
+    {
+        $g = L2Builder::build(
+            [$this->dev(1, 'sw1'), $this->dev(2, 'sw2')],
+            [$this->link(1, 'Te1/0/1', 2, 'a', ['local_port_id' => 11]), $this->link(1, 'Te1/0/2', 2, 'b', ['local_port_id' => 12])],
+            ['selected' => [1, 2], 'ports' => [9 => [1]]]
+        );
+
+        $this->assertCount(2, $g['edges']);
+    }
+
+    public function testTickedPortChannelIsOneLink(): void
+    {
+        $g = L2Builder::build(
+            [$this->dev(1, 'sw1'), $this->dev(2, 'sw2')],
+            [$this->m(1, 11, 'Te1/0/1', 50, 2, 'Te1/0/1'), $this->m(1, 12, 'Te1/0/2', 50, 2, 'Te1/0/2')],
+            ['selected' => [1, 2], 'ports' => [1 => [50]]]
+        );
+
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame('lag', $g['edges'][0]['kind']);
+        $this->assertSame(2, $g['edges'][0]['members']);
+        $this->assertSame('Po50', $g['edges'][0]['from_port']);
+        $this->assertSame(20_000_000_000, $g['edges'][0]['speed']);
+    }
+
+    public function testPortChannelSeenFromBothEndsIsOneLinkWithBothNames(): void
+    {
+        $g = L2Builder::build(
+            [$this->dev(1, 'sw1'), $this->dev(2, 'sw2')],
+            [
+                $this->m(1, 11, 'Te1/0/1', 50, 2, 'Te1/0/5'), $this->m(1, 12, 'Te1/0/2', 50, 2, 'Te1/0/6'),
+                $this->m(2, 21, 'Te1/0/5', 60, 1, 'Te1/0/1'), $this->m(2, 22, 'Te1/0/6', 60, 1, 'Te1/0/2'),
+            ],
+            ['selected' => [1, 2], 'ports' => [1 => [50], 2 => [60]]]
+        );
+
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame('Po50', $g['edges'][0]['from_port']);
+        $this->assertSame('Po60', $g['edges'][0]['to_port']);
+    }
+
+    public function testMembersOfUntickedPortChannelAreIndividualLinksWhenTicked(): void
+    {
+        $g = L2Builder::build(
+            [$this->dev(1, 'sw1'), $this->dev(2, 'sw2')],
+            [$this->m(1, 11, 'Te1/0/1', 50, 2, 'Te1/0/1'), $this->m(1, 12, 'Te1/0/2', 50, 2, 'Te1/0/2')],
+            ['selected' => [1, 2], 'ports' => [1 => [11]]]
+        );
+
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame('link', $g['edges'][0]['kind']);
+    }
+
+    public function testStubPortGetsQuestionMarkNode(): void
+    {
+        $g = L2Builder::build(
+            [$this->dev(1, 'sw1')],
+            [],
+            ['selected' => [1], 'stub_ports' => [['device_id' => 1, 'port_id' => 99, 'name' => 'Te1/0/9']]]
+        );
+
+        $this->assertCount(2, $g['nodes']);
+        $this->assertSame('stub', $g['nodes'][1]['kind']);
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame('stub', $g['edges'][0]['kind']);
+    }
 }
