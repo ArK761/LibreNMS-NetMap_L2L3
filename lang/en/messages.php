@@ -3,6 +3,9 @@
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
     'map' => [
+        'pick_device' => 'Ports of device...',
+        'port_hint' => 'Click a switch (or choose it in the list) to see its ports and port-channels and tick what to draw.',
+
         'open_device' => 'Open device',
 
         'auto_layout' => 'Auto layout',

@@ -42,3 +42,6 @@
 
 ## 0.3.1
 - Recognised port-channels are collapsed into one link automatically, also before any port selection was saved.
+
+## 0.3.2
+- Map toolbar: list "Ports of device..." opens the side panel with ports and port-channels (no need to know that a click on a switch does it); hint text above the map.

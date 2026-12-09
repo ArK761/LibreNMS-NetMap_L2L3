@@ -3,6 +3,9 @@
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
     'map' => [
+        'pick_device' => 'Porty zariadenia...',
+        'port_hint' => 'Klikni na switch (alebo ho vyber v zozname), zobrazia sa jeho porty a port-channely a zaklikáš, čo sa má kresliť.',
+
         'open_device' => 'Otvoriť zariadenie',
 
         'auto_layout' => 'Auto-rozloženie',

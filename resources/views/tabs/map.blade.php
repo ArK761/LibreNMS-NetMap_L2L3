@@ -25,12 +25,16 @@
         <button class="btn btn-default" id="netmap-save" title="{{ $t('map.save_layout') }}"><i class="fa fa-save"></i> {{ $t('map.save_layout') }}</button>
         <button class="btn btn-default" id="netmap-reset" title="{{ $t('map.reset_layout') }}"><i class="fa fa-undo"></i> {{ $t('map.reset_layout') }}</button>
     </div>
+    <select id="netmap-dev" class="form-control" style="display: inline-block; width: auto; margin-right: 8px" title="{{ $t('map.pick_device') }}">
+        <option value="">{{ $t('map.pick_device') }}</option>
+    </select>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-ports"> {{ $t('map.show_ports') }}</label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-outside"> {{ $t('map.show_outside') }}</label>
     <label class="checkbox-inline" id="netmap-vlan-wrap"><input type="checkbox" id="netmap-vlan" checked> {{ $t('map.vlan_layer') }}</label>
     <span class="text-muted small" id="netmap-updated" style="margin-left: 10px"></span>
 </div>
 
+<p class="text-muted small" style="margin: 0 0 6px"><i class="fa fa-info-circle"></i> {{ $t('map.port_hint') }}</p>
 <div id="netmap-legend" class="small text-muted" style="margin-bottom: 6px">
     <span><i style="background:#5cb85c"></i> up</span>
     <span><i style="background:#d9534f"></i> down</span>
@@ -148,6 +152,19 @@
         edges.getIds().forEach(function (id) { if (!eids[id]) edges.remove(id); });
         document.getElementById('netmap-vlan-wrap').style.display = g.show_vlan ? '' : 'none';
         showVlan = !!g.show_vlan;
+        fillDevices();
+    }
+
+    // list of the devices on the map: choose one -> side panel with its ports and port-channels
+    function fillDevices() {
+        var sel = document.getElementById('netmap-dev'), cur = sel.value;
+        var list = nodes.get().filter(function (n) { return n._group === 'selected' && n._dev; })
+            .sort(function (a, b) { return a.label.localeCompare(b.label); });
+        sel.innerHTML = '<option value="">' + @js($t('map.pick_device')) + '</option>';
+        list.forEach(function (n) {
+            var o = document.createElement('option'); o.value = n.id; o.textContent = n.label; sel.appendChild(o);
+        });
+        sel.value = cur;
     }
 
     function load(fresh) {
@@ -227,6 +244,10 @@
             }
         });
     }
+    document.getElementById('netmap-dev').onchange = function () {
+        var n = nodes.get(this.value);
+        if (n) { openSide(n); network.focus(n.id, {scale: 1, animation: true}); }
+    };
     document.getElementById('netmap-side-close').onclick = function () { side.style.display = 'none'; };
 
     network.on('click', function (p) {
