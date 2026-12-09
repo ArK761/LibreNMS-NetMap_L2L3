@@ -5,11 +5,11 @@ namespace ArK761\NetMapL2L3\Http\Controllers;
 use App\Models\Device;
 use App\Models\Link;
 use App\Models\Port;
-use App\Models\PortStack;
 use ArK761\NetMapL2L3\Config\DeviceConfig;
 use ArK761\NetMapL2L3\Config\LagMapper;
 use ArK761\NetMapL2L3\Graph\L2Source;
 use ArK761\NetMapL2L3\Graph\Lag;
+use ArK761\NetMapL2L3\Graph\StackReader;
 use ArK761\NetMapL2L3\NetMapProvider as P;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use ArK761\NetMapL2L3\Support\Updater;
@@ -139,12 +139,11 @@ class MapController extends Controller
 
             $parent = [];   // member port id => lag port id
             $lagIds = $ports->filter(fn ($p) => Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr))->pluck('port_id')->all();
-            $stackRows = PortStack::where('device_id', $device->device_id)->count();
-            if ($lagIds) {
-                foreach (PortStack::where('device_id', $device->device_id)->whereIn('port_id_high', $lagIds)->get(['port_id_high', 'port_id_low']) as $r) {
-                    if ($r->port_id_low) {
-                        $parent[(int) $r->port_id_low] = (int) $r->port_id_high;
-                    }
+            $stack = StackReader::read([(int) $device->device_id]);
+            $lagSet = array_flip($lagIds);
+            foreach ($stack['pairs'] as [$high, $low]) {
+                if (isset($lagSet[$high])) {
+                    $parent[$low] = $high;
                 }
             }
 
@@ -194,7 +193,7 @@ class MapController extends Controller
             'is_default' => $stored === null,
             'default' => $default,
             // what LibreNMS knows - helps when port-channels are not recognised
-            'debug' => ['types' => $ports->countBy('ifType')->all(), 'stack_rows' => $stackRows, 'lags' => count($lagIds) + count($cfgLagIds), 'members' => count($parent),
+            'debug' => ['types' => $ports->countBy('ifType')->all(), 'stack_rows' => $stack['rows'] . ' [' . $stack['columns'] . ']', 'lags' => count($lagIds) + count($cfgLagIds), 'members' => count($parent),
                 'config' => $cfg['ok'] ? 'OK ('.($cfg['parsed']['vendor'] ?? '?').', '.count($cfg['parsed']['lags'] ?? []).' port-channels)' : $cfg['error']],
         ]);
     }

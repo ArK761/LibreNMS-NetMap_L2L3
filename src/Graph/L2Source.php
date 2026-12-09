@@ -5,7 +5,6 @@ namespace ArK761\NetMapL2L3\Graph;
 use App\Models\Device;
 use App\Models\Link;
 use App\Models\Port;
-use App\Models\PortStack;
 use ArK761\NetMapL2L3\Config\DeviceConfig;
 use ArK761\NetMapL2L3\Config\LagMapper;
 use ArK761\NetMapL2L3\Support\PluginSettings;
@@ -116,21 +115,17 @@ class L2Source
     {
         $deviceIds = $devices->keys()->all();
         $out = [];
-        try {
-            $stack = PortStack::whereIn('device_id', $deviceIds)->get(['port_id_high', 'port_id_low']);
-            $ids = $stack->pluck('port_id_high')->unique()->values()->all();
-            $lagPorts = $ids
-                ? Port::whereIn('port_id', $ids)->get(['port_id', 'ifName', 'ifDescr', 'ifType'])
-                    ->filter(fn ($p) => Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr))->keyBy('port_id')
-                : collect();
-            foreach ($stack as $row) {
-                if ($lagPorts->has($row->port_id_high) && $row->port_id_low) {
-                    $lp = $lagPorts->get($row->port_id_high);
-                    $out[(int) $row->port_id_low] = [(int) $lp->port_id, (string) ($lp->ifName ?: $lp->ifDescr)];
+        $stack = StackReader::read($deviceIds);
+        if ($stack['pairs']) {
+            $highIds = array_values(array_unique(array_column($stack['pairs'], 0)));
+            $lagPorts = Port::whereIn('port_id', $highIds)->get(['port_id', 'ifName', 'ifDescr', 'ifType'])
+                ->filter(fn ($p) => Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr))->keyBy('port_id');
+            foreach ($stack['pairs'] as [$high, $low]) {
+                if ($lagPorts->has($high)) {
+                    $lp = $lagPorts->get($high);
+                    $out[$low] = [(int) $lp->port_id, (string) ($lp->ifName ?: $lp->ifDescr)];
                 }
             }
-        } catch (\Throwable) {
-            // no stack table data -> port-channels simply are not recognised
         }
 
         // what the device config (Oxidized) says: channel-group / bonding slaves. Fills in what the stack table did not give.

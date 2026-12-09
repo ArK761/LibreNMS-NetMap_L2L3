@@ -45,3 +45,6 @@
 
 ## 0.3.2
 - Map toolbar: list "Ports of device..." opens the side panel with ports and port-channels (no need to know that a click on a switch does it); hint text above the map.
+
+## 0.3.3
+- Fix: ports_stack column names are detected (high_port_id/low_port_id, port_id_high/port_id_low or ifIndex based) instead of assumed; a failure there no longer breaks the port panel.
