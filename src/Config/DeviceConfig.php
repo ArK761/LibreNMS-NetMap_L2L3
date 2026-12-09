@@ -8,7 +8,7 @@ use LibreNMS\Config;
 use Throwable;
 
 /**
- * Gets the config of a LibreNMS device from Oxidized (the same server LibreNMS uses: setting oxidized.url) and parses it.
+ * Gets the config of a LibreNMS device from Oxidized (through LibreNMS's own Oxidized client, the same as the device Config tab) and parses it.
  * Everything is cached (configs change rarely). Read only.
  */
 class DeviceConfig
@@ -35,6 +35,30 @@ class DeviceConfig
 
     private static function load($device): array
     {
+        // Preferred: the Oxidized client of LibreNMS itself (the one behind the Config tab of a device):
+        // finds the node by hostname variants / IP and fetches the current config.
+        if (class_exists(\App\ApiClients\Oxidized::class)) {
+            try {
+                if (! \App\ApiClients\Oxidized::isConfigured()) {
+                    return ['ok' => false, 'error' => 'Oxidized is not enabled in LibreNMS (oxidized.enabled / oxidized.url)'];
+                }
+                $client = new \App\ApiClients\Oxidized();
+                $node = $client->findNode($device);
+                if (! $node) {
+                    return ['ok' => false, 'error' => $client->lastError() ? 'Oxidized is unreachable' : 'device not found in Oxidized'];
+                }
+                $text = $client->getNodeConfig((string) $node['name'], ($node['group'] ?? '') !== '' ? (string) $node['group'] : null);
+                if ($text === null || trim($text) === '') {
+                    return ['ok' => false, 'error' => 'empty config from Oxidized'];
+                }
+
+                return ['ok' => true, 'parsed' => Parser::parse($text)];
+            } catch (Throwable $e) {
+                return ['ok' => false, 'error' => $e->getMessage()];
+            }
+        }
+
+        // Fallback for versions without that client: plain HTTP to oxidized.url
         $base = rtrim((string) Config::get('oxidized.url', ''), '/');
         if ($base === '') {
             return ['ok' => false, 'error' => 'oxidized.url is not set in LibreNMS'];

@@ -48,3 +48,7 @@
 
 ## 0.3.3
 - Fix: ports_stack column names are detected (high_port_id/low_port_id, port_id_high/port_id_low or ifIndex based) instead of assumed; a failure there no longer breaks the port panel.
+
+## 0.3.4
+- Configs are fetched with the LibreNMS Oxidized client (App\\ApiClients\\Oxidized: findNode + getNodeConfig), exactly like the device Config tab. Plain HTTP stays as a fallback.
+- Verified against the LibreNMS source: ports_stack (high_port_id/low_port_id), links, ports, Device::hasAccess.
