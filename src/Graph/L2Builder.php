@@ -124,19 +124,21 @@ class L2Builder
         $groups = [];
         foreach ($links as $l) {
             $d = (int) $l['local_device_id'];
-            if (! array_key_exists($d, $selection)) {
-                $out[] = $l;
+            $configured = array_key_exists($d, $selection);
+            $set = $configured ? array_flip(array_map('intval', $selection[$d])) : [];
+            $lag = (int) ($l['local_lag_id'] ?? 0);
+            if (! $configured && ! $lag) {
+                $out[] = $l; // no port selection and not a port-channel member: keep
                 continue;
             }
-            $set = array_flip(array_map('intval', $selection[$d]));
-            $lag = (int) ($l['local_lag_id'] ?? 0);
-            if ($lag && isset($set[$lag])) {
+            // no selection yet: a recognised port-channel is collapsed automatically
+            if ($lag && (! $configured || isset($set[$lag]))) {
                 $remote = ! empty($l['remote_device_id']) ? 'd:'.(int) $l['remote_device_id'] : 'u:'.strtolower(trim((string) ($l['remote_hostname'] ?? '')));
                 $groups[$d.'|'.$lag.'|'.$remote][] = $l;
                 continue;
             }
             $pid = (int) ($l['local_port_id'] ?? 0);
-            if ($pid && isset($set[$pid])) {
+            if ($configured && $pid && isset($set[$pid])) {
                 $out[] = $l;
             }
         }

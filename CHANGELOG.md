@@ -39,3 +39,6 @@
 
 ## 0.3.0
 - Phase 2b: device configs from Oxidized (oxidized.url of LibreNMS) are parsed (Dell OS10 / N-series, Cisco-like, MikroTik RouterOS): port-channels with members and port descriptions. They fill in what the LibreNMS interface stack table does not give. Diagnostics line shows the Oxidized result.
+
+## 0.3.1
+- Recognised port-channels are collapsed into one link automatically, also before any port selection was saved.

@@ -235,4 +235,18 @@ class L2BuilderTest extends TestCase
         $this->assertCount(1, $g['edges']);
         $this->assertSame('stub', $g['edges'][0]['kind']);
     }
+
+    public function testPortChannelIsCollapsedEvenWithoutAPortSelection(): void
+    {
+        $g = L2Builder::build(
+            [$this->dev(1, 'sw1'), $this->dev(2, 'sw2')],
+            [$this->m(1, 11, 'Te1/0/1', 50, 2, 'Te1/0/1'), $this->m(1, 12, 'Te1/0/2', 50, 2, 'Te1/0/2'), $this->link(1, 'Te1/0/9', 2, 'Te1/0/9', ['local_port_id' => 19])],
+            ['selected' => [1, 2]]
+        );
+
+        $this->assertCount(2, $g['edges']);
+        $kinds = array_column($g['edges'], 'kind');
+        sort($kinds);
+        $this->assertSame(['lag', 'link'], $kinds);
+    }
 }
