@@ -1,0 +1,33 @@
+{
+    "name": "ark761/netmap-l2l3",
+    "description": "LibreNMS plugin: dynamic L2 and L3 network map (NetMapL2L3)",
+    "keywords": ["librenms", "plugin", "network", "map", "topology", "l2", "l3"],
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "autoload": {
+        "psr-4": {
+            "ArK761\\NetMapL2L3\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ArK761\\NetMapL2L3\\Tests\\": "tests/"
+        }
+    },
+    "require": {
+        "php": "^8.2",
+        "librenms/plugin-interfaces": "^1.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0 || ^11.0"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "ArK761\\NetMapL2L3\\NetMapProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
