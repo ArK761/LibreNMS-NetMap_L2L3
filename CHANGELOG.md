@@ -31,3 +31,8 @@
 ## 0.1.1
 - Web update no longer fails on the GitHub API rate limit (Composer fell back to SSH): the update sets the repository to "no-api" (plain git clone over https) before installing.
 - Update notes hide git trailers.
+
+## 0.2.0
+- Click a switch on the map: side panel with its ports and port-channels, tick and "Apply to map" (also in Settings). Double click opens the device.
+- Layout is saved automatically after moving a node.
+- Wider port-channel recognition (type or name: Po, port-channel, ae, bond, Trk, lag) and a diagnostics line in the picker (interface types, ifStack rows) to see what LibreNMS knows.

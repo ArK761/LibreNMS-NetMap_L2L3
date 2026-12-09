@@ -3,6 +3,8 @@
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
     'map' => [
+        'open_device' => 'Otvoriť zariadenie',
+
         'auto_layout' => 'Auto-rozloženie',
 
         'show_ports' => 'Názvy portov',
@@ -23,6 +25,12 @@ return [
         'updated' => 'Aktualizované',
     ],
     'settings' => [
+        'p_apply' => 'Použiť na mape',
+        'p_applied' => 'Použité.',
+        'p_diag' => 'LibreNMS vie',
+        'p_member_n' => 'členov',
+        'p_no_lags' => 'Na tomto zariadení sa nerozpoznali žiadne port-channely.',
+
         'ports' => 'Porty a port-channely',
         'ports_help' => 'Rozbaľ zariadenie, uvidíš koľko má portov a port-channelov a zaklikaš, čo sa má na mape kresliť. Zaklikaný port-channel sa nakreslí ako JEDNA hrubá linka. Porty bez známeho suseda sa kreslia ako „?".',
         'ports_none' => 'Vyber vyššie zariadenia a ulož, potom sa tu zobrazia ich porty.',

@@ -42,12 +42,22 @@
         <i style="background:#d9534f"></i> &ge;85 %</span>
 </div>
 
-<div id="netmap-wrap">
+<div id="netmap-wrap" style="display: flex; gap: 10px">
     <div id="netmap-msg" class="alert alert-warning"></div>
-    <div id="netmap-canvas"></div>
+    <div id="netmap-canvas" style="flex: 1; min-width: 0"></div>
+    <div id="netmap-side" class="panel panel-default" style="display: none; width: 400px; margin: 0; max-height: calc(100vh - 260px); overflow: auto">
+        <div class="panel-heading">
+            <button type="button" class="close" id="netmap-side-close">&times;</button>
+            <strong id="netmap-side-title"></strong>
+            <div class="small text-muted" id="netmap-side-sum"></div>
+            <a class="btn btn-default btn-xs" id="netmap-side-open" href="#" style="margin-top: 4px"><i class="fa fa-external-link"></i> {{ $t('map.open_device') }}</a>
+        </div>
+        <div class="panel-body" id="netmap-side-body"></div>
+    </div>
 </div>
 
 <script src="{{ url('plugin/netmap-l2l3') }}?asset=vis&v={{ $version }}"></script>
+<script src="{{ url('plugin/netmap-l2l3') }}?asset=picker&v={{ $version }}"></script>
 <script>
 (function () {
     var URL = @js(url('plugin/netmap-l2l3')),
@@ -203,14 +213,46 @@
     };
     document.getElementById('netmap-vlan').onchange = function () { /* VLAN layer is filled in with the config parsers (phase 2b) */ };
 
+    var PT = @js($pickerT), ADMIN = @js($isAdmin), side = document.getElementById('netmap-side');
+    function openSide(n) {
+        document.getElementById('netmap-side-title').textContent = n.label;
+        document.getElementById('netmap-side-sum').textContent = '';
+        document.getElementById('netmap-side-open').href = @js(url('device')) + '/' + n._dev;
+        side.style.display = '';
+        NetmapPicker.mount(document.getElementById('netmap-side-body'), {
+            url: URL, device: n._dev, admin: ADMIN, T: PT, form: false,
+            onSummary: function (t) { document.getElementById('netmap-side-sum').textContent = t; },
+            onApply: function (ids, done) {
+                post({action: 'save_ports', device: n._dev, ids: JSON.stringify(ids)}).then(function (r) { done(!!r.ok); if (r.ok) load(true); }).catch(function () { done(false); });
+            }
+        });
+    }
+    document.getElementById('netmap-side-close').onclick = function () { side.style.display = 'none'; };
+
     network.on('click', function (p) {
         if (p.nodes.length) {
             var n = nodes.get(p.nodes[0]);
-            if (n && n._dev) window.location.href = @js(url('device')) + '/' + n._dev;
+            if (n && n._dev && n._group === 'selected') openSide(n);
+            else if (n && n._dev) window.location.href = @js(url('device')) + '/' + n._dev;
         } else if (p.edges.length) {
             var e = edges.get(p.edges[0]);
             if (e && e._port) window.location.href = @js(url('device')) + '/device=' + e._dev.replace('d:', '') + '/tab=port/port=' + e._port + '/';
         }
+    });
+    network.on('doubleClick', function (p) {
+        if (p.nodes.length) { var n = nodes.get(p.nodes[0]); if (n && n._dev) window.location.href = @js(url('device')) + '/' + n._dev; }
+    });
+
+    // the layout is remembered automatically: saved shortly after a node was moved
+    var saveTimer = null;
+    network.on('dragEnd', function (p) {
+        if (!p.nodes.length) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+            post({action: 'save_layout', positions: JSON.stringify(network.getPositions())}).then(function (r) {
+                if (r.ok) { savedPos = network.getPositions(); msg(TXT.saved, 'success'); } else msg(TXT.error);
+            }).catch(function () { msg(TXT.error); });
+        }, 700);
     });
 })();
 </script>

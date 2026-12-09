@@ -7,6 +7,7 @@ use App\Models\Link;
 use App\Models\Port;
 use App\Models\PortStack;
 use ArK761\NetMapL2L3\Graph\L2Source;
+use ArK761\NetMapL2L3\Graph\Lag;
 use ArK761\NetMapL2L3\NetMapProvider as P;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use ArK761\NetMapL2L3\Support\Updater;
@@ -35,8 +36,9 @@ class MapController extends Controller
         }
 
         // local JS libraries (no CDN, the vendor directory is not public)
-        if ($request->query('asset') === 'vis') {
-            return response()->file(__DIR__.'/../../../resources/assets/vis-network.min.js', [
+        $assets = ['vis' => 'vis-network.min.js', 'picker' => 'picker.js'];
+        if (isset($assets[$request->query('asset')])) {
+            return response()->file(__DIR__.'/../../../resources/assets/'.$assets[$request->query('asset')], [
                 'Content-Type' => 'application/javascript',
                 'Cache-Control' => 'public, max-age=604800',
             ]);
@@ -73,6 +75,13 @@ class MapController extends Controller
             'status' => session('netmap_status'),
             'rejected' => session('netmap_rejected', []),
         ];
+
+        $t = fn ($k) => \ArK761\NetMapL2L3\Support\T::get($k);
+        $data['pickerT'] = ['ports' => $t('settings.p_ports'), 'lags' => $t('settings.p_lags'), 'up' => $t('settings.p_up'), 'all' => $t('settings.p_all'),
+            'none' => $t('settings.p_none'), 'onlyup' => $t('settings.p_onlyup'), 'withdesc' => $t('settings.p_withdesc'), 'default' => $t('settings.p_default'),
+            'member' => $t('settings.p_member'), 'ticked' => $t('settings.p_ticked'), 'err' => $t('map.error'), 'filter' => $t('settings.p_filter'),
+            'apply' => $t('settings.p_apply'), 'applied' => $t('settings.p_applied'), 'diag' => $t('settings.p_diag'), 'member_n' => $t('settings.p_member_n'),
+            'no_lags' => $t('settings.p_no_lags')];
 
         if ($tab === 'map') {
             $data['selectedCount'] = count(PluginSettings::selectedDevices());
@@ -127,7 +136,8 @@ class MapController extends Controller
             $linked = Link::where('local_device_id', $device->device_id)->where('active', 1)->pluck('local_port_id')->filter()->flip();
 
             $parent = [];   // member port id => lag port id
-            $lagIds = $ports->where('ifType', 'ieee8023adLag')->pluck('port_id')->all();
+            $lagIds = $ports->filter(fn ($p) => Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr))->pluck('port_id')->all();
+            $stackRows = PortStack::where('device_id', $device->device_id)->count();
             if ($lagIds) {
                 foreach (PortStack::where('device_id', $device->device_id)->whereIn('port_id_high', $lagIds)->get(['port_id_high', 'port_id_low']) as $r) {
                     if ($r->port_id_low) {
@@ -136,11 +146,10 @@ class MapController extends Controller
                 }
             }
 
-            $virtual = ['l2vlan', 'softwareLoopback', 'propVirtual', 'tunnel', 'other', 'ieee8023adLag'];
             $rows = [];
             foreach ($ports as $p) {
-                $isLag = $p->ifType === 'ieee8023adLag';
-                if (! $isLag && in_array($p->ifType, $virtual, true)) {
+                $isLag = Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr);
+                if (! $isLag && Lag::isVirtual($p->ifType)) {
                     continue;
                 }
                 $rows[] = [
@@ -169,6 +178,8 @@ class MapController extends Controller
             'selected' => $stored ?? $default,
             'is_default' => $stored === null,
             'default' => $default,
+            // what LibreNMS knows - helps when port-channels are not recognised
+            'debug' => ['types' => $ports->countBy('ifType')->all(), 'stack_rows' => $stackRows, 'lags' => count($lagIds), 'members' => count($parent)],
         ]);
     }
 
@@ -246,6 +257,17 @@ class MapController extends Controller
             abort(403);
         }
         $back = redirect(url('plugin/netmap-l2l3').'?tab='.$tab);
+
+        if ($tab === 'map' && $request->input('action') === 'save_ports') {
+            $did = (int) $request->input('device');
+            if (! Device::hasAccess($request->user())->find($did)) {
+                return response()->json(['ok' => false], 404);
+            }
+            $ids = json_decode((string) $request->input('ids', '[]'), true);
+            PluginSettings::save(['ports' => ['loaded' => [$did], 'sel' => [$did => is_array($ids) ? $ids : []]]]);
+
+            return response()->json(['ok' => true]);
+        }
 
         if ($tab === 'settings') {
             $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', []),

@@ -3,6 +3,8 @@
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
     'map' => [
+        'open_device' => 'Open device',
+
         'auto_layout' => 'Auto layout',
 
         'show_ports' => 'Port names',
@@ -23,6 +25,12 @@ return [
         'updated' => 'Updated',
     ],
     'settings' => [
+        'p_apply' => 'Apply to map',
+        'p_applied' => 'Applied.',
+        'p_diag' => 'LibreNMS knows',
+        'p_member_n' => 'members',
+        'p_no_lags' => 'No port-channels recognised on this device.',
+
         'ports' => 'Ports and port-channels',
         'ports_help' => 'Open a device, see how many ports and port-channels it has and tick what the map should draw. A ticked port-channel is drawn as ONE thick link. Ports without a known neighbour are drawn as "?".',
         'ports_none' => 'Select devices above and save, then their ports show up here.',

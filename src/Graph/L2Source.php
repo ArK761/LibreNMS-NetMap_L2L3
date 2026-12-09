@@ -116,7 +116,10 @@ class L2Source
         try {
             $stack = PortStack::whereIn('device_id', $deviceIds)->get(['port_id_high', 'port_id_low']);
             $ids = $stack->pluck('port_id_high')->unique()->values()->all();
-            $lagPorts = $ids ? Port::whereIn('port_id', $ids)->whereIn('ifType', ['ieee8023adLag'])->get(['port_id', 'ifName', 'ifDescr'])->keyBy('port_id') : collect();
+            $lagPorts = $ids
+                ? Port::whereIn('port_id', $ids)->get(['port_id', 'ifName', 'ifDescr', 'ifType'])
+                    ->filter(fn ($p) => Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr))->keyBy('port_id')
+                : collect();
             foreach ($stack as $row) {
                 if ($lagPorts->has($row->port_id_high) && $row->port_id_low) {
                     $lp = $lagPorts->get($row->port_id_high);
