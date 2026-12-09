@@ -72,7 +72,7 @@ class Updater
                     'version' => ltrim($tag, 'v'),
                     'reference' => $tag,
                     'date' => $release['updated'],
-                    'notes' => trim(strip_tags(html_entity_decode($release['content']))),
+                    'notes' => self::cleanNotes(strip_tags(html_entity_decode($release['content']))),
                     'url' => $release['link'],
                 ];
             }
@@ -92,7 +92,7 @@ class Updater
                     'version' => 'dev-main',
                     'reference' => basename($commit['link']),
                     'date' => $commit['updated'],
-                    'notes' => trim(html_entity_decode(strip_tags($commit['content'] ?: $commit['title']))),
+                    'notes' => self::cleanNotes(html_entity_decode(strip_tags($commit['content'] ?: $commit['title']))),
                     'url' => $commit['link'],
                 ];
             }
@@ -141,6 +141,14 @@ class Updater
             'updated' => (string) $e->updated,
             'content' => (string) $e->content,
         ];
+    }
+
+    /** Commit message without the Co-Authored-By / Claude-Session trailers. */
+    private static function cleanNotes(string $text): string
+    {
+        $text = preg_replace('/^\s*(Co-Authored-By|Claude-Session|Signed-off-by):.*$/mi', '', $text) ?? $text;
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", $text) ?? $text);
     }
 
     public static function updateAvailable(array $latest): bool
@@ -227,6 +235,11 @@ class Updater
             'echo "=== 1/3 Download '.$version.' ==="',
             // stale Composer metadata would report "Nothing to modify" -> clear it first (never fatal)
             "($php scripts/composer_wrapper.php clear-cache || composer clear-cache || true)",
+            // GitHub API without a token is limited to 60 requests/hour -> Composer then falls back to SSH and fails.
+            // "no-api" = plain git clone over https, no limit, no token (self-healing, repeated on every update).
+            "($php scripts/composer_wrapper.php config repositories.netmap-l2l3 --json ".escapeshellarg(json_encode([
+                'type' => 'vcs', 'url' => 'https://github.com/'.self::REPO, 'no-api' => true,
+            ], JSON_UNESCAPED_SLASHES))." || true)",
             "$php lnms plugin:add ".self::PACKAGE." $version",
             'echo "=== 2/3 Database update ==="',
             "$php lnms netmap:install",

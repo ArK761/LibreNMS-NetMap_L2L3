@@ -27,3 +27,7 @@
 - Port picker in Settings: per selected device the number of ports / port-channels, tick what the map draws (all / none / only up / only with description / default, filter).
 - A ticked port-channel is ONE thick link (members collapsed, "Po1 x2"); ports without a neighbour are drawn as "?".
 - Port-channel membership read from the LibreNMS interface stack table.
+
+## 0.1.1
+- Web update no longer fails on the GitHub API rate limit (Composer fell back to SSH): the update sets the repository to "no-api" (plain git clone over https) before installing.
+- Update notes hide git trailers.
