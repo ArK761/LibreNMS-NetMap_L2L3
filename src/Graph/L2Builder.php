@@ -58,7 +58,7 @@ class L2Builder
                 }
             } else {
                 $host = strtolower(trim((string) ($l['remote_hostname'] ?? '')));
-                if ($host === '' || ! $showUnknown) {
+                if ($host === '' || ! $showUnknown || self::isJunkHost($host)) {
                     continue;
                 }
                 $to = 'u:'.$host;
@@ -83,6 +83,13 @@ class L2Builder
         ksort($edges);
 
         return ['nodes' => array_values($nodes), 'edges' => array_values($edges)];
+    }
+
+    /** LLDP garbage instead of a name: "Not Advertised", a bare MAC address. */
+    public static function isJunkHost(string $host): bool
+    {
+        return in_array($host, ['not advertised', 'not received', 'unknown', 'n/a', '-'], true)
+            || (bool) preg_match('/^([0-9a-f]{2}[:\-. ]){5}[0-9a-f]{2}$/i', $host);
     }
 
     private static function deviceNode(array $d, string $group): array

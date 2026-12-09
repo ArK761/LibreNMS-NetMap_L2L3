@@ -16,3 +16,6 @@
 
 ## 0.0.5
 - Map readability: horizontal short edge labels (speed only, port names switchable), abbreviated port names, truncated node names, switch to hide neighbours outside the selection, wider spacing.
+
+## 0.0.6
+- Neighbours outside the selection are hidden by default (switch on the map); LLDP junk names ("Not Advertised", bare MAC) are not drawn.

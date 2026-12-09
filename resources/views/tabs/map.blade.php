@@ -25,7 +25,7 @@
         <button class="btn btn-default" id="netmap-reset" title="{{ $t('map.reset_layout') }}"><i class="fa fa-undo"></i> {{ $t('map.reset_layout') }}</button>
     </div>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-ports"> {{ $t('map.show_ports') }}</label>
-    <label class="checkbox-inline"><input type="checkbox" id="netmap-outside" checked> {{ $t('map.show_outside') }}</label>
+    <label class="checkbox-inline"><input type="checkbox" id="netmap-outside"> {{ $t('map.show_outside') }}</label>
     <label class="checkbox-inline" id="netmap-vlan-wrap"><input type="checkbox" id="netmap-vlan" checked> {{ $t('map.vlan_layer') }}</label>
     <span class="text-muted small" id="netmap-updated" style="margin-left: 10px"></span>
 </div>
@@ -82,7 +82,7 @@
             .replace(/^HundredGigE/i, 'Hu').replace(/^sfp-sfpplus/i, 'sfp+').replace(/^ethernet/i, 'e').replace(/^Port-channel/i, 'Po');
     }
     function cut(t, n) { return t.length > n ? t.substr(0, n - 1) + '…' : t; }
-    var showPorts = localStorage.getItem('netmap.ports') === '1', showOutside = localStorage.getItem('netmap.outside') !== '0';
+    var showPorts = localStorage.getItem('netmap.ports') === '1', showOutside = localStorage.getItem('netmap.outside2') === '1';
 
     function tip(text) { var e = document.createElement('div'); e.style.whiteSpace = 'pre'; e.textContent = text; return e; }
 
@@ -178,7 +178,7 @@
     var cbPorts = document.getElementById('netmap-ports'), cbOut = document.getElementById('netmap-outside');
     cbPorts.checked = showPorts; cbOut.checked = showOutside;
     cbPorts.onchange = function () { showPorts = cbPorts.checked; localStorage.setItem('netmap.ports', showPorts ? '1' : '0'); rerender(); };
-    cbOut.onchange = function () { showOutside = cbOut.checked; localStorage.setItem('netmap.outside', showOutside ? '1' : '0'); rerender(); };
+    cbOut.onchange = function () { showOutside = cbOut.checked; localStorage.setItem('netmap.outside2', showOutside ? '1' : '0'); rerender(); };
     document.getElementById('netmap-fit').onclick = function () { network.fit(); };
     document.getElementById('netmap-refresh').onclick = function () { load(true); };
     document.getElementById('netmap-save').onclick = function () {

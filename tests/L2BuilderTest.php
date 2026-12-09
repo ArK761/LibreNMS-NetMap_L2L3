@@ -139,4 +139,13 @@ class L2BuilderTest extends TestCase
 
         $this->assertCount(0, $g['edges']);
     }
+
+    public function testJunkNeighbourNamesAreNotDrawn(): void
+    {
+        $junk = fn (string $h) => $this->link(1, 'Te1/0/9', null, 'x', ['remote_hostname' => $h]);
+        $g = L2Builder::build([$this->dev(1, 'sw1')], [$junk('Not Advertised'), $junk('6c:92:cf:54:26:10')], ['selected' => [1]]);
+
+        $this->assertCount(1, $g['nodes']);
+        $this->assertCount(0, $g['edges']);
+    }
 }
