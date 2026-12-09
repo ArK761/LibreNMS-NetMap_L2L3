@@ -15,7 +15,7 @@ class NetMapProvider extends ServiceProvider
 {
     public const PLUGIN_NAME = 'netmap-l2l3';
 
-    public const VERSION = '0.0.1';
+    public const VERSION = '0.0.2';
 
     /** Name of the Laravel DB connection pointing to the plugin's own database. */
     public const DB_CONNECTION = 'netmap';
@@ -43,6 +43,10 @@ class NetMapProvider extends ServiceProvider
         // Registered also for web requests: the update calls netmap:install via Artisan.
         $this->commands([InstallCommand::class]);
 
+        // Views and translations always: Plugin Admin and the menu render them even before the plugin is enabled.
+        $this->loadViewsFrom(__DIR__.'/../resources/views', self::PLUGIN_NAME);
+        $this->loadTranslationsFrom(__DIR__.'/../lang', self::PLUGIN_NAME);
+
         // Hooks must always be published, otherwise LibreNMS removes the plugin from the UI.
         $pluginManager->publishHook(self::PLUGIN_NAME, MenuEntryHook::class, MenuEntry::class);
         $pluginManager->publishHook(self::PLUGIN_NAME, SettingsHook::class, Settings::class);
@@ -57,7 +61,5 @@ class NetMapProvider extends ServiceProvider
         }
 
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
-        $this->loadViewsFrom(__DIR__.'/../resources/views', self::PLUGIN_NAME);
-        $this->loadTranslationsFrom(__DIR__.'/../lang', self::PLUGIN_NAME);
     }
 }
