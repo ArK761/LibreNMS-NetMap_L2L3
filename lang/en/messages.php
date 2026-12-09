@@ -3,6 +3,9 @@
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
     'map' => [
+        'show_ports' => 'Port names',
+        'show_outside' => 'Neighbours outside selection',
+
         'no_devices' => 'No devices are selected for the map. Choose them in',
         'empty' => 'No links found for the selected devices (is CDP/LLDP discovery on?).',
         'l3_todo' => 'The L3 map is being built (next phase).',

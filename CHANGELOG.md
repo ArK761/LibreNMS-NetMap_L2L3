@@ -13,3 +13,6 @@
 
 ## 0.0.4
 - Settings: device filter searches name, hostname and IP (all words must match); select/unselect all found devices; shift+click selects a range.
+
+## 0.0.5
+- Map readability: horizontal short edge labels (speed only, port names switchable), abbreviated port names, truncated node names, switch to hide neighbours outside the selection, wider spacing.

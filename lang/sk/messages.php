@@ -3,6 +3,9 @@
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
     'map' => [
+        'show_ports' => 'Názvy portov',
+        'show_outside' => 'Susedia mimo výberu',
+
         'no_devices' => 'Pre mapu nie sú vybrané žiadne zariadenia. Vyber ich v',
         'empty' => 'Pre vybrané zariadenia sa nenašli žiadne linky (je zapnuté CDP/LLDP discovery?).',
         'l3_todo' => 'L3 mapa sa pripravuje (ďalšia fáza).',

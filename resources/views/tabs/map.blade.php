@@ -24,6 +24,8 @@
         <button class="btn btn-default" id="netmap-save" title="{{ $t('map.save_layout') }}"><i class="fa fa-save"></i> {{ $t('map.save_layout') }}</button>
         <button class="btn btn-default" id="netmap-reset" title="{{ $t('map.reset_layout') }}"><i class="fa fa-undo"></i> {{ $t('map.reset_layout') }}</button>
     </div>
+    <label class="checkbox-inline"><input type="checkbox" id="netmap-ports"> {{ $t('map.show_ports') }}</label>
+    <label class="checkbox-inline"><input type="checkbox" id="netmap-outside" checked> {{ $t('map.show_outside') }}</label>
     <label class="checkbox-inline" id="netmap-vlan-wrap"><input type="checkbox" id="netmap-vlan" checked> {{ $t('map.vlan_layer') }}</label>
     <span class="text-muted small" id="netmap-updated" style="margin-left: 10px"></span>
 </div>
@@ -55,10 +57,10 @@
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
     var network = new vis.Network(document.getElementById('netmap-canvas'), {nodes: nodes, edges: edges}, {
-        physics: {solver: 'forceAtlas2Based', stabilization: {iterations: 250}},
+        physics: {solver: 'forceAtlas2Based', forceAtlas2Based: {springLength: 230, gravitationalConstant: -90, avoidOverlap: 0.6}, stabilization: {iterations: 300}},
         interaction: {hover: true, tooltipDelay: 150, navigationButtons: false},
         nodes: {font: {size: 13}, borderWidth: 2},
-        edges: {smooth: false, font: {size: 10, align: 'middle', background: 'rgba(255,255,255,.85)', strokeWidth: 0}}
+        edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
     });
 
     var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse'};
@@ -69,22 +71,35 @@
         while (bps >= 1000 && i < u.length - 1) { bps /= 1000; i++; }
         return (bps >= 100 ? Math.round(bps) : Math.round(bps * 10) / 10) + ' ' + u[i];
     }
+    function speedShort(bps) {
+        if (!bps) return '';
+        var u = [[1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k']];
+        for (var i = 0; i < u.length; i++) if (bps >= u[i][0]) return (Math.round(bps / u[i][0] * 10) / 10) + u[i][1];
+        return bps + '';
+    }
+    function shortPort(p) {
+        return (p || '?').replace(/^TenGigabitEthernet/i, 'Te').replace(/^GigabitEthernet/i, 'Gi').replace(/^FortyGigabitEthernet/i, 'Fo')
+            .replace(/^HundredGigE/i, 'Hu').replace(/^sfp-sfpplus/i, 'sfp+').replace(/^ethernet/i, 'e').replace(/^Port-channel/i, 'Po');
+    }
+    function cut(t, n) { return t.length > n ? t.substr(0, n - 1) + '…' : t; }
+    var showPorts = localStorage.getItem('netmap.ports') === '1', showOutside = localStorage.getItem('netmap.outside') !== '0';
+
     function tip(text) { var e = document.createElement('div'); e.style.whiteSpace = 'pre'; e.textContent = text; return e; }
 
     function toNode(n) {
         var grey = n.group !== 'selected', down = n.status === 'down';
         var bg = grey ? '#e6e6e6' : down ? '#f2dede' : '#dff0d8', bd = grey ? '#aaa' : down ? '#d9534f' : '#5cb85c';
-        return {id: n.id, label: n.label, shape: SHAPE[n.kind] || 'box', title: tip(n.title), margin: 8,
+        return {id: n.id, label: cut(n.label, 26), hidden: !showOutside && n.group !== 'selected', _group: n.group, shape: SHAPE[n.kind] || 'box', title: tip(n.title), margin: 8,
                 color: {background: bg, border: bd, highlight: {background: bg, border: '#337ab7'}},
                 shapeProperties: {borderDashes: grey ? [4, 4] : false}, _dev: n.device_id};
     }
     function toEdge(e) {
-        var label = (e.from_port || '?') + ' ↔ ' + (e.to_port || '?') + (e.speed ? '\n' + human(e.speed) : '');
+        var label = (showPorts ? shortPort(e.from_port) + ' ↔ ' + shortPort(e.to_port) + (e.speed ? '\n' : '') : '') + speedShort(e.speed);
         var t = (e.from_port || '?') + ' ↔ ' + (e.to_port || '?') + '\n' + e.protocol.toUpperCase() +
                 '\n' + human(e.speed) + (e.util !== null ? ' · ' + Math.round(e.util * 100) + ' %' : '') +
                 '\nin ' + human(e.in_bps) + ' / out ' + human(e.out_bps);
         return {id: e.id, from: e.from, to: e.to, label: label, title: tip(t), width: 1 + (e.util || 0) * 5,
-                color: {color: utilColor(e.util), highlight: '#337ab7', hover: '#337ab7'}, _port: e.from_port_id || e.to_port_id, _dev: e.from_port_id ? e.from : e.to};
+                color: {color: utilColor(e.util), highlight: '#337ab7', hover: '#337ab7'}, _raw: e, _port: e.from_port_id || e.to_port_id, _dev: e.from_port_id ? e.from : e.to};
     }
 
     function msg(text, cls) {
@@ -123,7 +138,7 @@
                 if (g.note === 'l3_todo') { nodes.clear(); edges.clear(); msg(TXT.l3); return; }
                 msg(g.nodes.length ? '' : TXT.empty);
                 var hadPositions = Object.keys(savedPos).length > 0;
-                apply(g);
+                lastGraph = g; apply(g);
                 if (first) {
                     first = false;
                     if (hadPositions) { network.setOptions({physics: false}); network.fit(); }
@@ -158,6 +173,12 @@
         });
     });
     document.querySelector('#netmap-bar [data-map="' + map + '"]').click();
+    var lastGraph = null;
+    function rerender() { if (lastGraph) apply(lastGraph); }
+    var cbPorts = document.getElementById('netmap-ports'), cbOut = document.getElementById('netmap-outside');
+    cbPorts.checked = showPorts; cbOut.checked = showOutside;
+    cbPorts.onchange = function () { showPorts = cbPorts.checked; localStorage.setItem('netmap.ports', showPorts ? '1' : '0'); rerender(); };
+    cbOut.onchange = function () { showOutside = cbOut.checked; localStorage.setItem('netmap.outside', showOutside ? '1' : '0'); rerender(); };
     document.getElementById('netmap-fit').onclick = function () { network.fit(); };
     document.getElementById('netmap-refresh').onclick = function () { load(true); };
     document.getElementById('netmap-save').onclick = function () {
