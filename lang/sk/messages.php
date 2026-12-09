@@ -3,6 +3,8 @@
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
     'map' => [
+        'auto_layout' => 'Auto-rozloženie',
+
         'show_ports' => 'Názvy portov',
         'show_outside' => 'Susedia mimo výberu',
 

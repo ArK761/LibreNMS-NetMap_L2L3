@@ -19,3 +19,6 @@
 
 ## 0.0.6
 - Neighbours outside the selection are hidden by default (switch on the map); LLDP junk names ("Not Advertised", bare MAC) are not drawn.
+
+## 0.0.7
+- Map no longer jitters: physics is off, fixed starting layout (selected devices on a circle, others outside), "Auto layout" button for a one-time arrangement.

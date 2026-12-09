@@ -3,6 +3,8 @@
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
     'map' => [
+        'auto_layout' => 'Auto layout',
+
         'show_ports' => 'Port names',
         'show_outside' => 'Neighbours outside selection',
 

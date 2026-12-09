@@ -21,6 +21,7 @@
     <div class="btn-group">
         <button class="btn btn-default" id="netmap-fit" title="{{ $t('map.fit') }}"><i class="fa fa-arrows-alt"></i></button>
         <button class="btn btn-default" id="netmap-refresh" title="{{ $t('map.refresh') }}"><i class="fa fa-refresh"></i></button>
+        <button class="btn btn-default" id="netmap-auto" title="{{ $t('map.auto_layout') }}"><i class="fa fa-magic"></i> {{ $t('map.auto_layout') }}</button>
         <button class="btn btn-default" id="netmap-save" title="{{ $t('map.save_layout') }}"><i class="fa fa-save"></i> {{ $t('map.save_layout') }}</button>
         <button class="btn btn-default" id="netmap-reset" title="{{ $t('map.reset_layout') }}"><i class="fa fa-undo"></i> {{ $t('map.reset_layout') }}</button>
     </div>
@@ -57,7 +58,7 @@
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
     var network = new vis.Network(document.getElementById('netmap-canvas'), {nodes: nodes, edges: edges}, {
-        physics: {solver: 'forceAtlas2Based', forceAtlas2Based: {springLength: 230, gravitationalConstant: -90, avoidOverlap: 0.6}, stabilization: {iterations: 300}},
+        physics: {enabled: false},
         interaction: {hover: true, tooltipDelay: 150, navigationButtons: false},
         nodes: {font: {size: 13}, borderWidth: 2},
         edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
@@ -109,18 +110,27 @@
         if (cls === 'success') setTimeout(function () { m.style.display = 'none'; }, 2000);
     }
 
+    /** Fixed starting layout: selected devices on a circle, everything else on a bigger circle around it. */
+    function place(list) {
+        var inner = list.filter(function (o) { return o._group === 'selected'; }), outer = list.filter(function (o) { return o._group !== 'selected'; });
+        var existing = nodes.get().filter(function (n) { return n.x !== undefined; }).length;
+        var r1 = Math.max(170, 60 * inner.length), r2 = r1 + 230;
+        inner.forEach(function (o, i) { var a = 2 * Math.PI * i / Math.max(1, inner.length) - Math.PI / 2; o.x = Math.round(r1 * Math.cos(a)); o.y = Math.round(r1 * Math.sin(a)); });
+        outer.forEach(function (o, i) { var a = 2 * Math.PI * (i + .5) / Math.max(1, outer.length) - Math.PI / 2; o.x = Math.round(r2 * Math.cos(a)); o.y = Math.round(r2 * Math.sin(a)); });
+    }
+
     function apply(g) {
-        var ids = {};
+        var ids = {}, fresh = [];
         g.nodes.forEach(function (n) {
             ids[n.id] = 1;
             var o = toNode(n);
             if (!nodes.get(n.id)) {
                 var p = savedPos[n.id];
-                if (p) { o.x = p.x; o.y = p.y; o.physics = false; }
-                else if (!first) { o.x = (Math.random() - .5) * 300; o.y = (Math.random() - .5) * 300; o.physics = false; }
-                nodes.add(o);
+                if (p) { o.x = p.x; o.y = p.y; } else { fresh.push(o); }
+                if (p) nodes.add(o);
             } else { nodes.update(o); }
         });
+        if (fresh.length) { place(fresh); nodes.add(fresh); }
         nodes.getIds().forEach(function (id) { if (!ids[id]) nodes.remove(id); });
 
         var eids = {};
@@ -139,18 +149,14 @@
                 msg(g.nodes.length ? '' : TXT.empty);
                 var hadPositions = Object.keys(savedPos).length > 0;
                 lastGraph = g; apply(g);
-                if (first) {
-                    first = false;
-                    if (hadPositions) { network.setOptions({physics: false}); network.fit(); }
-                    else { network.once('stabilizationIterationsDone', function () { network.setOptions({physics: false}); network.fit(); }); }
-                }
+                if (first) { first = false; network.fit(); }
                 document.getElementById('netmap-updated').textContent = TXT.updated + ' ' + new Date(g.generated * 1000).toLocaleTimeString();
             })
             .catch(function (e) { msg(TXT.error + ': ' + e); });
     }
 
     function start() {
-        first = true; nodes.clear(); edges.clear(); network.setOptions({physics: {enabled: true}});
+        first = true; nodes.clear(); edges.clear();
         fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
             .then(function (r) { return r.json(); })
             .then(function (d) { savedPos = d.positions || {}; })
@@ -179,6 +185,12 @@
     cbPorts.checked = showPorts; cbOut.checked = showOutside;
     cbPorts.onchange = function () { showPorts = cbPorts.checked; localStorage.setItem('netmap.ports', showPorts ? '1' : '0'); rerender(); };
     cbOut.onchange = function () { showOutside = cbOut.checked; localStorage.setItem('netmap.outside2', showOutside ? '1' : '0'); rerender(); };
+    document.getElementById('netmap-auto').onclick = function () {
+        // one-time automatic arrangement (physics runs shortly, then stops so nothing moves any more)
+        network.setOptions({physics: {enabled: true, solver: 'forceAtlas2Based', forceAtlas2Based: {springLength: 230, gravitationalConstant: -90, avoidOverlap: 0.6}}});
+        network.stabilize(300);
+        setTimeout(function () { network.setOptions({physics: {enabled: false}}); network.fit(); }, 2500);
+    };
     document.getElementById('netmap-fit').onclick = function () { network.fit(); };
     document.getElementById('netmap-refresh').onclick = function () { load(true); };
     document.getElementById('netmap-save').onclick = function () {
