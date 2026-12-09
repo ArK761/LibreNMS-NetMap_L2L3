@@ -149,12 +149,23 @@ class MapController extends Controller
         return response()->json(['ok' => true, 'count' => count($clean)]);
     }
 
-    /** @return array<int, array{id: int, name: string, type: string}> devices the user may see */
+    /** @return array<int, array{id: int, name: string, host: string, ip: string, type: string}> devices the user may see */
     private function deviceList($user): array
     {
         $out = [];
-        foreach (Device::hasAccess($user)->orderBy('hostname')->get(['device_id', 'hostname', 'sysName', 'display', 'type', 'os']) as $d) {
-            $out[] = ['id' => (int) $d->device_id, 'name' => (string) $d->displayName(), 'type' => (string) $d->type];
+        foreach (Device::hasAccess($user)->orderBy('hostname')->get() as $d) {
+            try {
+                $ip = (string) $d->ip;
+            } catch (Throwable) {
+                $ip = '';
+            }
+            $out[] = [
+                'id' => (int) $d->device_id,
+                'name' => (string) $d->displayName(),
+                'host' => (string) $d->hostname,
+                'ip' => $ip,
+                'type' => (string) $d->type,
+            ];
         }
 
         return $out;

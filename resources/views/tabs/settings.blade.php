@@ -25,28 +25,60 @@
                     </div>
                 </div>
             @endforeach
-            <h4>{{ $t('settings.devices') }} <small>(<span id="netmap-count">{{ count($selected) }}</span>)</small></h4>
+            <h4>{{ $t('settings.devices') }} <small>({{ $t('settings.selected') }}: <span id="netmap-count">{{ count($selected) }}</span>)</small></h4>
             <p class="text-muted small">{{ $t('settings.devices_help') }}</p>
-            <input type="search" id="netmap-filter" class="form-control" placeholder="{{ $t('settings.filter') }}" style="margin-bottom: 8px">
+            <input type="search" id="netmap-filter" class="form-control" placeholder="{{ $t('settings.filter') }}" autocomplete="off" style="margin-bottom: 8px">
+            <div style="margin-bottom: 8px">
+                <button type="button" class="btn btn-default btn-sm" id="netmap-pick" @disabled(! $isAdmin)><i class="fa fa-check-square-o"></i> {{ $t('settings.pick_visible') }}</button>
+                <button type="button" class="btn btn-default btn-sm" id="netmap-unpick" @disabled(! $isAdmin)><i class="fa fa-square-o"></i> {{ $t('settings.unpick_visible') }}</button>
+                <span class="text-muted small" style="margin-left: 8px">{{ $t('settings.found') }}: <span id="netmap-found">{{ count($deviceList) }}</span> / {{ count($deviceList) }}</span>
+            </div>
             <div id="netmap-devices" style="max-height: 340px; overflow: auto; border: 1px solid #ddd; padding: 6px 10px; margin-bottom: 15px">
                 @foreach($deviceList as $d)
-                    <div class="checkbox netmap-dev" data-name="{{ strtolower($d['name']) }}" style="margin: 2px 0">
+                    <div class="checkbox netmap-dev" data-q="{{ strtolower($d['name'].' '.$d['host'].' '.$d['ip'].' '.$d['type']) }}" style="margin: 2px 0">
                         <label>
                             <input type="checkbox" name="devices[]" value="{{ $d['id'] }}" @checked(in_array($d['id'], $selected, true)) @disabled(! $isAdmin)>
-                            {{ $d['name'] }} <small class="text-muted">{{ $d['type'] }}</small>
+                            {{ $d['name'] }}
+                            <small class="text-muted">{{ $d['ip'] !== '' && $d['ip'] !== $d['name'] ? $d['ip'].' · ' : '' }}{{ $d['type'] }}</small>
                         </label>
                     </div>
                 @endforeach
+                @if(! $deviceList)
+                    <p class="text-muted">{{ $t('settings.no_devices') }}</p>
+                @endif
             </div>
             <script>
                 (function () {
-                    var f = document.getElementById('netmap-filter'), c = document.getElementById('netmap-count');
-                    function count() { c.textContent = document.querySelectorAll('#netmap-devices input:checked').length; }
-                    f.addEventListener('input', function () {
-                        var q = f.value.toLowerCase();
-                        document.querySelectorAll('.netmap-dev').forEach(function (e) { e.style.display = e.dataset.name.indexOf(q) < 0 ? 'none' : ''; });
+                    var f = document.getElementById('netmap-filter'), c = document.getElementById('netmap-count'),
+                        found = document.getElementById('netmap-found'), box = document.getElementById('netmap-devices'), last = null;
+                    function rows() { return Array.prototype.slice.call(box.querySelectorAll('.netmap-dev')); }
+                    function visible() { return rows().filter(function (e) { return e.style.display !== 'none'; }); }
+                    function count() { c.textContent = box.querySelectorAll('input:checked').length; }
+                    function filter() {
+                        // every word must match (name, hostname, IP or type): "172.20 dell"
+                        var words = f.value.toLowerCase().split(/\s+/).filter(Boolean);
+                        rows().forEach(function (e) {
+                            var ok = words.every(function (w) { return e.dataset.q.indexOf(w) >= 0; });
+                            e.style.display = ok ? '' : 'none';
+                        });
+                        found.textContent = visible().length;
+                    }
+                    function setVisible(v) { visible().forEach(function (e) { e.querySelector('input').checked = v; }); count(); }
+                    f.addEventListener('input', filter);
+                    f.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ev.preventDefault(); });
+                    document.getElementById('netmap-pick').onclick = function () { setVisible(true); };
+                    document.getElementById('netmap-unpick').onclick = function () { setVisible(false); };
+                    // shift + click = the whole range between two clicks
+                    box.addEventListener('click', function (ev) {
+                        var inp = ev.target.closest('input');
+                        if (!inp) return;
+                        var list = visible().map(function (e) { return e.querySelector('input'); });
+                        if (ev.shiftKey && last && list.indexOf(last) >= 0) {
+                            var a = list.indexOf(last), b = list.indexOf(inp);
+                            list.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (i) { i.checked = inp.checked; });
+                        }
+                        last = inp; count();
                     });
-                    document.getElementById('netmap-devices').addEventListener('change', count);
                 })();
             </script>
             @if($isAdmin)

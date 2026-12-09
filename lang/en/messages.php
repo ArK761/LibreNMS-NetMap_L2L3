@@ -18,9 +18,15 @@ return [
         'updated' => 'Updated',
     ],
     'settings' => [
+        'selected' => 'selected',
+        'pick_visible' => 'Select all found',
+        'unpick_visible' => 'Unselect all found',
+        'found' => 'Found',
+        'no_devices' => 'No devices found (or you may not see any).',
+        'filter' => 'Filter by name, hostname or IP (e.g. 172.20. dell)...',
+
         'devices' => 'Devices on the map',
         'devices_help' => 'Only the selected devices are drawn. Neighbours outside the selection can be shown as grey nodes.',
-        'filter' => 'Filter devices...',
         'show_vlan' => 'VLAN layer on the L2 map (can be switched off on the map)',
 
         'saved' => 'Settings saved.',

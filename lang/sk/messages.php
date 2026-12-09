@@ -18,9 +18,15 @@ return [
         'updated' => 'Aktualizované',
     ],
     'settings' => [
+        'selected' => 'vybrané',
+        'pick_visible' => 'Označiť všetky nájdené',
+        'unpick_visible' => 'Odznačiť všetky nájdené',
+        'found' => 'Nájdených',
+        'no_devices' => 'Nenašli sa žiadne zariadenia (alebo žiadne nevidíš).',
+        'filter' => 'Hľadať podľa názvu, hostname alebo IP (napr. 172.20. dell)...',
+
         'devices' => 'Zariadenia na mape',
         'devices_help' => 'Kreslia sa len vybrané zariadenia. Susedia mimo výberu sa môžu zobraziť ako sivé uzly.',
-        'filter' => 'Filtrovať zariadenia...',
         'show_vlan' => 'Vrstva VLAN na L2 mape (na mape sa dá vypnúť)',
 
         'saved' => 'Nastavenia uložené.',
