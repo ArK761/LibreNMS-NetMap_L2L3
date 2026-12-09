@@ -6,6 +6,8 @@ use App\Models\Device;
 use App\Models\Link;
 use App\Models\Port;
 use App\Models\PortStack;
+use ArK761\NetMapL2L3\Config\DeviceConfig;
+use ArK761\NetMapL2L3\Config\LagMapper;
 use ArK761\NetMapL2L3\Graph\L2Source;
 use ArK761\NetMapL2L3\Graph\Lag;
 use ArK761\NetMapL2L3\NetMapProvider as P;
@@ -146,16 +148,29 @@ class MapController extends Controller
                 }
             }
 
+            // device config from Oxidized: port-channels (channel-group / bonding slaves) and port descriptions
+            $cfg = DeviceConfig::get($device, (bool) $request->query('fresh'));
+            $cfgDesc = [];
+            $cfgLagIds = [];
+            if ($cfg['ok']) {
+                $m = LagMapper::map($cfg['parsed'], $ports);
+                foreach ($m['members'] as $pid => $lag) {
+                    $parent[$pid] ??= $lag[0];
+                }
+                $cfgLagIds = array_flip($m['lag_ids']);
+                $cfgDesc = $m['desc'];
+            }
+
             $rows = [];
             foreach ($ports as $p) {
-                $isLag = Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr);
+                $isLag = Lag::isLag($p->ifType, $p->ifName ?: $p->ifDescr) || isset($cfgLagIds[(int) $p->port_id]);
                 if (! $isLag && Lag::isVirtual($p->ifType)) {
                     continue;
                 }
                 $rows[] = [
                     'id' => (int) $p->port_id,
                     'name' => (string) ($p->ifName ?: $p->ifDescr),
-                    'alias' => (string) $p->ifAlias,
+                    'alias' => (string) ($p->ifAlias ?: ($cfgDesc[(int) $p->port_id] ?? '')),
                     'lag' => $isLag,
                     'up' => $p->ifOperStatus === 'up',
                     'speed' => (int) $p->ifSpeed,
@@ -179,7 +194,8 @@ class MapController extends Controller
             'is_default' => $stored === null,
             'default' => $default,
             // what LibreNMS knows - helps when port-channels are not recognised
-            'debug' => ['types' => $ports->countBy('ifType')->all(), 'stack_rows' => $stackRows, 'lags' => count($lagIds), 'members' => count($parent)],
+            'debug' => ['types' => $ports->countBy('ifType')->all(), 'stack_rows' => $stackRows, 'lags' => count($lagIds) + count($cfgLagIds), 'members' => count($parent),
+                'config' => $cfg['ok'] ? 'OK ('.($cfg['parsed']['vendor'] ?? '?').', '.count($cfg['parsed']['lags'] ?? []).' port-channels)' : $cfg['error']],
         ]);
     }
 

@@ -36,3 +36,6 @@
 - Click a switch on the map: side panel with its ports and port-channels, tick and "Apply to map" (also in Settings). Double click opens the device.
 - Layout is saved automatically after moving a node.
 - Wider port-channel recognition (type or name: Po, port-channel, ae, bond, Trk, lag) and a diagnostics line in the picker (interface types, ifStack rows) to see what LibreNMS knows.
+
+## 0.3.0
+- Phase 2b: device configs from Oxidized (oxidized.url of LibreNMS) are parsed (Dell OS10 / N-series, Cisco-like, MikroTik RouterOS): port-channels with members and port descriptions. They fill in what the LibreNMS interface stack table does not give. Diagnostics line shows the Oxidized result.

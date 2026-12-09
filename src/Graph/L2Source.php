@@ -6,6 +6,8 @@ use App\Models\Device;
 use App\Models\Link;
 use App\Models\Port;
 use App\Models\PortStack;
+use ArK761\NetMapL2L3\Config\DeviceConfig;
+use ArK761\NetMapL2L3\Config\LagMapper;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use Illuminate\Support\Facades\Cache;
 
@@ -55,7 +57,7 @@ class L2Source
             ? Port::whereIn('port_id', $portIds)->get(['port_id', 'ifName', 'ifDescr', 'ifSpeed', 'ifInOctets_rate', 'ifOutOctets_rate'])->keyBy('port_id')
             : collect();
 
-        $lags = self::lagInfo($allowedIds);   // member port id => [lag port id, lag name]
+        $lags = self::lagInfo($allowed);   // member port id => [lag port id, lag name]
 
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
@@ -110,8 +112,9 @@ class L2Source
      *
      * @return array<int, array{0: int, 1: string}>
      */
-    private static function lagInfo(array $deviceIds): array
+    private static function lagInfo($devices): array
     {
+        $deviceIds = $devices->keys()->all();
         $out = [];
         try {
             $stack = PortStack::whereIn('device_id', $deviceIds)->get(['port_id_high', 'port_id_low']);
@@ -128,6 +131,21 @@ class L2Source
             }
         } catch (\Throwable) {
             // no stack table data -> port-channels simply are not recognised
+        }
+
+        // what the device config (Oxidized) says: channel-group / bonding slaves. Fills in what the stack table did not give.
+        try {
+            $ports = Port::whereIn('device_id', $deviceIds)->where('deleted', 0)->get(['port_id', 'device_id', 'ifName', 'ifDescr']);
+            foreach ($devices as $d) {
+                $cfg = DeviceConfig::get($d);
+                if ($cfg['ok']) {
+                    foreach (LagMapper::map($cfg['parsed'], $ports->where('device_id', $d->device_id))['members'] as $pid => $lag) {
+                        $out[$pid] ??= $lag;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // no config -> only LibreNMS data
         }
 
         return $out;

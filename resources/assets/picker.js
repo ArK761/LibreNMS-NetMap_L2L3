@@ -36,7 +36,7 @@
                 }
                 var dbg = d.debug ? '<div class="text-muted small" style="margin-top: 6px">' + esc(T.diag) + ': ' +
                     Object.keys(d.debug.types).map(function (k) { return esc(k || '?') + '×' + d.debug.types[k]; }).join(', ') +
-                    ' · ifStack: ' + d.debug.stack_rows + ' · LAG: ' + d.debug.lags + ' (' + d.debug.members + ' ' + esc(T.member_n) + ')</div>' : '';
+                    ' · ifStack: ' + d.debug.stack_rows + ' · LAG: ' + d.debug.lags + ' (' + d.debug.members + ' ' + esc(T.member_n) + ') · Oxidized: ' + esc(d.debug.config || '?') + '</div>' : '';
 
                 box.innerHTML =
                     (o.form ? '<input type="hidden" name="ports_loaded[]" value="' + d.device + '">' : '') +
