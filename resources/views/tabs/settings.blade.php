@@ -9,6 +9,7 @@
                     'refresh_seconds' => fn ($v) => $v.' s',
                     'cache_ttl' => fn ($v) => $v.' min',
                     'show_unknown' => fn ($v) => $v ? $t('settings.yes') : $t('settings.no'),
+                    'show_vlan' => fn ($v) => $v ? $t('settings.yes') : $t('settings.no'),
                     'update_check' => fn ($v) => $v ? $t('settings.yes') : $t('settings.no'),
                 ];
             @endphp
@@ -24,6 +25,30 @@
                     </div>
                 </div>
             @endforeach
+            <h4>{{ $t('settings.devices') }} <small>(<span id="netmap-count">{{ count($selected) }}</span>)</small></h4>
+            <p class="text-muted small">{{ $t('settings.devices_help') }}</p>
+            <input type="search" id="netmap-filter" class="form-control" placeholder="{{ $t('settings.filter') }}" style="margin-bottom: 8px">
+            <div id="netmap-devices" style="max-height: 340px; overflow: auto; border: 1px solid #ddd; padding: 6px 10px; margin-bottom: 15px">
+                @foreach($deviceList as $d)
+                    <div class="checkbox netmap-dev" data-name="{{ strtolower($d['name']) }}" style="margin: 2px 0">
+                        <label>
+                            <input type="checkbox" name="devices[]" value="{{ $d['id'] }}" @checked(in_array($d['id'], $selected, true)) @disabled(! $isAdmin)>
+                            {{ $d['name'] }} <small class="text-muted">{{ $d['type'] }}</small>
+                        </label>
+                    </div>
+                @endforeach
+            </div>
+            <script>
+                (function () {
+                    var f = document.getElementById('netmap-filter'), c = document.getElementById('netmap-count');
+                    function count() { c.textContent = document.querySelectorAll('#netmap-devices input:checked').length; }
+                    f.addEventListener('input', function () {
+                        var q = f.value.toLowerCase();
+                        document.querySelectorAll('.netmap-dev').forEach(function (e) { e.style.display = e.dataset.name.indexOf(q) < 0 ? 'none' : ''; });
+                    });
+                    document.getElementById('netmap-devices').addEventListener('change', count);
+                })();
+            </script>
             @if($isAdmin)
                 <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {{ $t('settings.save') }}</button>
             @else

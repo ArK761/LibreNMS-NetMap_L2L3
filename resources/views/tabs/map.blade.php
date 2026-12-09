@@ -1,5 +1,184 @@
-<div class="panel panel-default">
-    <div class="panel-body">
-        <p class="text-muted"><i class="fa fa-wrench"></i> {{ $t('map.coming') }}</p>
+@if($selectedCount === 0)
+    <div class="alert alert-info">
+        {{ $t('map.no_devices') }}
+        <a href="{{ url('plugin/netmap-l2l3') }}?tab=settings">{{ $t('tab.settings') }}</a>
     </div>
+@else
+<style>
+    #netmap-wrap { position: relative; }
+    #netmap-canvas { height: calc(100vh - 260px); min-height: 420px; border: 1px solid #ddd; background: #fafafa; }
+    #netmap-bar .btn-group { margin-right: 8px; }
+    #netmap-msg { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: none; }
+    #netmap-legend span { margin-right: 12px; white-space: nowrap; }
+    #netmap-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; }
+</style>
+
+<div id="netmap-bar" style="margin-bottom: 8px">
+    <div class="btn-group">
+        <button class="btn btn-primary" data-map="l2">L2</button>
+        <button class="btn btn-default" data-map="l3">L3</button>
+    </div>
+    <div class="btn-group">
+        <button class="btn btn-default" id="netmap-fit" title="{{ $t('map.fit') }}"><i class="fa fa-arrows-alt"></i></button>
+        <button class="btn btn-default" id="netmap-refresh" title="{{ $t('map.refresh') }}"><i class="fa fa-refresh"></i></button>
+        <button class="btn btn-default" id="netmap-save" title="{{ $t('map.save_layout') }}"><i class="fa fa-save"></i> {{ $t('map.save_layout') }}</button>
+        <button class="btn btn-default" id="netmap-reset" title="{{ $t('map.reset_layout') }}"><i class="fa fa-undo"></i> {{ $t('map.reset_layout') }}</button>
+    </div>
+    <label class="checkbox-inline" id="netmap-vlan-wrap"><input type="checkbox" id="netmap-vlan" checked> {{ $t('map.vlan_layer') }}</label>
+    <span class="text-muted small" id="netmap-updated" style="margin-left: 10px"></span>
 </div>
+
+<div id="netmap-legend" class="small text-muted" style="margin-bottom: 6px">
+    <span><i style="background:#5cb85c"></i> up</span>
+    <span><i style="background:#d9534f"></i> down</span>
+    <span><i style="background:#bbb"></i> {{ $t('map.legend_outside') }}</span>
+    <span>{{ $t('map.legend_load') }}:
+        <i style="background:#5cb85c"></i> &lt;30 %
+        <i style="background:#f0ad4e"></i> &lt;60 %
+        <i style="background:#ec7a2f"></i> &lt;85 %
+        <i style="background:#d9534f"></i> &ge;85 %</span>
+</div>
+
+<div id="netmap-wrap">
+    <div id="netmap-msg" class="alert alert-warning"></div>
+    <div id="netmap-canvas"></div>
+</div>
+
+<script src="{{ url('plugin/netmap-l2l3') }}?asset=vis&v={{ $version }}"></script>
+<script>
+(function () {
+    var URL = @js(url('plugin/netmap-l2l3')),
+        CSRF = @js(csrf_token()),
+        REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
+        TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated')]);
+    var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
+
+    var nodes = new vis.DataSet(), edges = new vis.DataSet();
+    var network = new vis.Network(document.getElementById('netmap-canvas'), {nodes: nodes, edges: edges}, {
+        physics: {solver: 'forceAtlas2Based', stabilization: {iterations: 250}},
+        interaction: {hover: true, tooltipDelay: 150, navigationButtons: false},
+        nodes: {font: {size: 13}, borderWidth: 2},
+        edges: {smooth: false, font: {size: 10, align: 'middle', background: 'rgba(255,255,255,.85)', strokeWidth: 0}}
+    });
+
+    var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse'};
+    function utilColor(u) { return u === null ? '#8aa' : u < 0.3 ? '#5cb85c' : u < 0.6 ? '#f0ad4e' : u < 0.85 ? '#ec7a2f' : '#d9534f'; }
+    function human(bps) {
+        if (!bps) return '-';
+        var u = ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'], i = 0;
+        while (bps >= 1000 && i < u.length - 1) { bps /= 1000; i++; }
+        return (bps >= 100 ? Math.round(bps) : Math.round(bps * 10) / 10) + ' ' + u[i];
+    }
+    function tip(text) { var e = document.createElement('div'); e.style.whiteSpace = 'pre'; e.textContent = text; return e; }
+
+    function toNode(n) {
+        var grey = n.group !== 'selected', down = n.status === 'down';
+        var bg = grey ? '#e6e6e6' : down ? '#f2dede' : '#dff0d8', bd = grey ? '#aaa' : down ? '#d9534f' : '#5cb85c';
+        return {id: n.id, label: n.label, shape: SHAPE[n.kind] || 'box', title: tip(n.title), margin: 8,
+                color: {background: bg, border: bd, highlight: {background: bg, border: '#337ab7'}},
+                shapeProperties: {borderDashes: grey ? [4, 4] : false}, _dev: n.device_id};
+    }
+    function toEdge(e) {
+        var label = (e.from_port || '?') + ' ↔ ' + (e.to_port || '?') + (e.speed ? '\n' + human(e.speed) : '');
+        var t = (e.from_port || '?') + ' ↔ ' + (e.to_port || '?') + '\n' + e.protocol.toUpperCase() +
+                '\n' + human(e.speed) + (e.util !== null ? ' · ' + Math.round(e.util * 100) + ' %' : '') +
+                '\nin ' + human(e.in_bps) + ' / out ' + human(e.out_bps);
+        return {id: e.id, from: e.from, to: e.to, label: label, title: tip(t), width: 1 + (e.util || 0) * 5,
+                color: {color: utilColor(e.util), highlight: '#337ab7', hover: '#337ab7'}, _port: e.from_port_id || e.to_port_id, _dev: e.from_port_id ? e.from : e.to};
+    }
+
+    function msg(text, cls) {
+        var m = document.getElementById('netmap-msg');
+        if (!text) { m.style.display = 'none'; return; }
+        m.className = 'alert alert-' + (cls || 'warning'); m.textContent = text; m.style.display = 'block';
+        if (cls === 'success') setTimeout(function () { m.style.display = 'none'; }, 2000);
+    }
+
+    function apply(g) {
+        var ids = {};
+        g.nodes.forEach(function (n) {
+            ids[n.id] = 1;
+            var o = toNode(n);
+            if (!nodes.get(n.id)) {
+                var p = savedPos[n.id];
+                if (p) { o.x = p.x; o.y = p.y; o.physics = false; }
+                else if (!first) { o.x = (Math.random() - .5) * 300; o.y = (Math.random() - .5) * 300; o.physics = false; }
+                nodes.add(o);
+            } else { nodes.update(o); }
+        });
+        nodes.getIds().forEach(function (id) { if (!ids[id]) nodes.remove(id); });
+
+        var eids = {};
+        g.edges.forEach(function (e) { eids[e.id] = 1; edges.update(toEdge(e)); });
+        edges.getIds().forEach(function (id) { if (!eids[id]) edges.remove(id); });
+        document.getElementById('netmap-vlan-wrap').style.display = g.show_vlan ? '' : 'none';
+        showVlan = !!g.show_vlan;
+    }
+
+    function load(fresh) {
+        fetch(URL + '?api=graph&map=' + map + (fresh ? '&fresh=1' : ''), {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+            .then(function (r) { return r.json(); })
+            .then(function (g) {
+                if (g.error) { msg(TXT.error + ': ' + g.error); return; }
+                if (g.note === 'l3_todo') { nodes.clear(); edges.clear(); msg(TXT.l3); return; }
+                msg(g.nodes.length ? '' : TXT.empty);
+                var hadPositions = Object.keys(savedPos).length > 0;
+                apply(g);
+                if (first) {
+                    first = false;
+                    if (hadPositions) { network.setOptions({physics: false}); network.fit(); }
+                    else { network.once('stabilizationIterationsDone', function () { network.setOptions({physics: false}); network.fit(); }); }
+                }
+                document.getElementById('netmap-updated').textContent = TXT.updated + ' ' + new Date(g.generated * 1000).toLocaleTimeString();
+            })
+            .catch(function (e) { msg(TXT.error + ': ' + e); });
+    }
+
+    function start() {
+        first = true; nodes.clear(); edges.clear(); network.setOptions({physics: {enabled: true}});
+        fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+            .then(function (r) { return r.json(); })
+            .then(function (d) { savedPos = d.positions || {}; })
+            .catch(function () { savedPos = {}; })
+            .then(function () { load(false); });
+        clearInterval(timer);
+        timer = setInterval(function () { load(false); }, REFRESH);
+    }
+
+    function post(body) {
+        var f = new FormData(); Object.keys(body).forEach(function (k) { f.append(k, body[k]); }); f.append('map', map);
+        return fetch(URL + '?tab=map', {method: 'POST', body: f, credentials: 'same-origin', headers: {'X-CSRF-TOKEN': CSRF, Accept: 'application/json'}}).then(function (r) { return r.json(); });
+    }
+
+    document.querySelectorAll('#netmap-bar [data-map]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            map = b.dataset.map;
+            document.querySelectorAll('#netmap-bar [data-map]').forEach(function (x) { x.className = 'btn btn-' + (x === b ? 'primary' : 'default'); });
+            start();
+        });
+    });
+    document.querySelector('#netmap-bar [data-map="' + map + '"]').click();
+    document.getElementById('netmap-fit').onclick = function () { network.fit(); };
+    document.getElementById('netmap-refresh').onclick = function () { load(true); };
+    document.getElementById('netmap-save').onclick = function () {
+        post({action: 'save_layout', positions: JSON.stringify(network.getPositions())}).then(function (r) {
+            if (r.ok) { savedPos = network.getPositions(); msg(TXT.saved, 'success'); } else msg(TXT.error);
+        });
+    };
+    document.getElementById('netmap-reset').onclick = function () {
+        post({action: 'reset_layout'}).then(function () { savedPos = {}; start(); });
+    };
+    document.getElementById('netmap-vlan').onchange = function () { /* VLAN layer is filled in with the config parsers (phase 2b) */ };
+
+    network.on('click', function (p) {
+        if (p.nodes.length) {
+            var n = nodes.get(p.nodes[0]);
+            if (n && n._dev) window.location.href = @js(url('device')) + '/' + n._dev;
+        } else if (p.edges.length) {
+            var e = edges.get(p.edges[0]);
+            if (e && e._port) window.location.href = @js(url('device')) + '/device=' + e._dev.replace('d:', '') + '/tab=port/port=' + e._port + '/';
+        }
+    });
+})();
+</script>
+@endif

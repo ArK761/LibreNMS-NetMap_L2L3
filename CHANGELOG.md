@@ -5,3 +5,8 @@
 
 ## 0.0.2
 - Fix "Missing view": views and translations are registered even when the plugin is not enabled yet.
+
+## 0.0.3
+- L2 map (phase 2a): device selection in Settings, dynamic vis-network map (local library, no CDN) with links from CDP/LLDP, port load colours, up/down colours, grey nodes for neighbours outside the selection, per-user saved layout, JSON API with server cache, permissions respected.
+- Unit tests for the graph builder (tests/L2BuilderTest.php).
+- Settings: show_vlan (VLAN layer, can be switched off on the map).

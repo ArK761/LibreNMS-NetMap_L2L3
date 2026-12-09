@@ -2,11 +2,15 @@
 
 namespace ArK761\NetMapL2L3\Http\Controllers;
 
+use App\Models\Device;
+use ArK761\NetMapL2L3\Graph\L2Source;
 use ArK761\NetMapL2L3\NetMapProvider as P;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use ArK761\NetMapL2L3\Support\Updater;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Single entry point of the plugin UI. Tabs are selected by ?tab=...
@@ -25,6 +29,22 @@ class MapController extends Controller
         $tab = $request->query('tab', 'map');
         if (! array_key_exists($tab, self::TABS)) {
             $tab = 'map';
+        }
+
+        // local JS libraries (no CDN, the vendor directory is not public)
+        if ($request->query('asset') === 'vis') {
+            return response()->file(__DIR__.'/../../../resources/assets/vis-network.min.js', [
+                'Content-Type' => 'application/javascript',
+                'Cache-Control' => 'public, max-age=604800',
+            ]);
+        }
+
+        // JSON API of the map (permissions of the logged in user are applied)
+        if ($request->query('api') === 'graph') {
+            return $this->graph($request);
+        }
+        if ($request->query('api') === 'layout') {
+            return response()->json(['positions' => $this->layout($request->user(), $this->mapName($request))]);
         }
 
         if ($request->isMethod('post')) {
@@ -48,6 +68,15 @@ class MapController extends Controller
             'rejected' => session('netmap_rejected', []),
         ];
 
+        if ($tab === 'map') {
+            $data['selectedCount'] = count(PluginSettings::selectedDevices());
+        }
+
+        if ($tab === 'settings') {
+            $data['deviceList'] = $this->deviceList($request->user());
+            $data['selected'] = PluginSettings::selectedDevices();
+        }
+
         if ($tab === 'updates') {
             $data['installed'] = Updater::installed();
             $data['latest'] = PluginSettings::get('update_check') ? Updater::latest() : ['error' => 'disabled'];
@@ -59,15 +88,91 @@ class MapController extends Controller
         return view(P::PLUGIN_NAME.'::layout', $data);
     }
 
+    private function mapName(Request $request): string
+    {
+        return $request->input('map') === 'l3' ? 'l3' : 'l2';
+    }
+
+    private function graph(Request $request)
+    {
+        if ($this->mapName($request) === 'l3') {
+            return response()->json(['nodes' => [], 'edges' => [], 'generated' => time(), 'note' => 'l3_todo']);
+        }
+        try {
+            $g = L2Source::graph($request->user(), (bool) $request->query('fresh'));
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+
+        return response()->json($g + ['show_vlan' => (bool) PluginSettings::get('show_vlan')]);
+    }
+
+    /** @return array<string, array{x: float, y: float}> */
+    private function layout($user, string $map): array
+    {
+        try {
+            $row = DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => (int) $user->user_id, 'map' => $map])->first();
+        } catch (Throwable) {
+            return [];
+        }
+
+        return $row ? (json_decode($row->positions, true) ?: []) : [];
+    }
+
+    /** Saved positions are per user; every logged in user may save their own. */
+    private function saveLayout(Request $request)
+    {
+        $map = $this->mapName($request);
+        $uid = (int) $request->user()->user_id;
+        $table = DB::connection(P::DB_CONNECTION)->table('layouts');
+
+        if ($request->input('action') === 'reset_layout') {
+            $table->where(['user_id' => $uid, 'map' => $map])->delete();
+
+            return response()->json(['ok' => true]);
+        }
+
+        $raw = (string) $request->input('positions', '');
+        $pos = strlen($raw) <= 1_000_000 ? json_decode($raw, true) : null;
+        if (! is_array($pos)) {
+            return response()->json(['ok' => false], 422);
+        }
+        $clean = [];
+        foreach ($pos as $id => $p) {
+            if (is_string($id) && preg_match('/^[a-z]:[\w.\-]{1,100}$/', $id) && isset($p['x'], $p['y']) && is_numeric($p['x']) && is_numeric($p['y'])) {
+                $clean[$id] = ['x' => round((float) $p['x'], 1), 'y' => round((float) $p['y'], 1)];
+            }
+        }
+        $now = now();
+        $table->updateOrInsert(['user_id' => $uid, 'map' => $map], ['positions' => json_encode($clean), 'updated_at' => $now, 'created_at' => $now]);
+
+        return response()->json(['ok' => true, 'count' => count($clean)]);
+    }
+
+    /** @return array<int, array{id: int, name: string, type: string}> devices the user may see */
+    private function deviceList($user): array
+    {
+        $out = [];
+        foreach (Device::hasAccess($user)->orderBy('hostname')->get(['device_id', 'hostname', 'sysName', 'display', 'type', 'os']) as $d) {
+            $out[] = ['id' => (int) $d->device_id, 'name' => (string) $d->displayName(), 'type' => (string) $d->type];
+        }
+
+        return $out;
+    }
+
     private function post(Request $request, string $tab)
     {
+        if ($tab === 'map' && in_array($request->input('action'), ['save_layout', 'reset_layout'], true)) {
+            return $this->saveLayout($request);
+        }
+
         if (! $request->user()?->can('admin')) {
             abort(403);
         }
         $back = redirect(url('plugin/netmap-l2l3').'?tab='.$tab);
 
         if ($tab === 'settings') {
-            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)));
+            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', [])]);
 
             return $back->with('netmap_status', $rejected ? 'error' : 'saved')->with('netmap_rejected', $rejected);
         }

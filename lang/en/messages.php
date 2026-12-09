@@ -2,8 +2,27 @@
 
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
-    'map' => ['coming' => 'The map is being built (next phase): L2 and L3 view, device selection, manual links.'],
+    'map' => [
+        'no_devices' => 'No devices are selected for the map. Choose them in',
+        'empty' => 'No links found for the selected devices (is CDP/LLDP discovery on?).',
+        'l3_todo' => 'The L3 map is being built (next phase).',
+        'fit' => 'Fit to screen',
+        'refresh' => 'Refresh now',
+        'save_layout' => 'Save layout',
+        'reset_layout' => 'Reset layout',
+        'vlan_layer' => 'VLAN layer',
+        'legend_outside' => 'outside selection / unknown',
+        'legend_load' => 'Link load',
+        'saved' => 'Layout saved.',
+        'error' => 'Error',
+        'updated' => 'Updated',
+    ],
     'settings' => [
+        'devices' => 'Devices on the map',
+        'devices_help' => 'Only the selected devices are drawn. Neighbours outside the selection can be shown as grey nodes.',
+        'filter' => 'Filter devices...',
+        'show_vlan' => 'VLAN layer on the L2 map (can be switched off on the map)',
+
         'saved' => 'Settings saved.',
         'rejected' => 'Rejected values',
         'save' => 'Save',

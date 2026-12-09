@@ -2,8 +2,27 @@
 
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
-    'map' => ['coming' => 'Mapa sa pripravuje (ďalšia fáza): L2 a L3 pohľad, výber zariadení, ručné linky.'],
+    'map' => [
+        'no_devices' => 'Pre mapu nie sú vybrané žiadne zariadenia. Vyber ich v',
+        'empty' => 'Pre vybrané zariadenia sa nenašli žiadne linky (je zapnuté CDP/LLDP discovery?).',
+        'l3_todo' => 'L3 mapa sa pripravuje (ďalšia fáza).',
+        'fit' => 'Prispôsobiť obrazovke',
+        'refresh' => 'Obnoviť teraz',
+        'save_layout' => 'Uložiť rozloženie',
+        'reset_layout' => 'Reset rozloženia',
+        'vlan_layer' => 'Vrstva VLAN',
+        'legend_outside' => 'mimo výberu / neznáme',
+        'legend_load' => 'Vyťaženie linky',
+        'saved' => 'Rozloženie uložené.',
+        'error' => 'Chyba',
+        'updated' => 'Aktualizované',
+    ],
     'settings' => [
+        'devices' => 'Zariadenia na mape',
+        'devices_help' => 'Kreslia sa len vybrané zariadenia. Susedia mimo výberu sa môžu zobraziť ako sivé uzly.',
+        'filter' => 'Filtrovať zariadenia...',
+        'show_vlan' => 'Vrstva VLAN na L2 mape (na mape sa dá vypnúť)',
+
         'saved' => 'Nastavenia uložené.',
         'rejected' => 'Zamietnuté hodnoty',
         'save' => 'Uložiť',
