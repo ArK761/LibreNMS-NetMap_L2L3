@@ -243,11 +243,14 @@ class L2Source
         foreach ($rows as $p) {
             try {
                 $type = (string) $p->getRawOriginal('ifType');
-                if (! in_array(strtolower($type), ['ethernetcsmacd', 'gigabitethernet', 'fastethernet', 'ethernet-csmacd'], true)) {
+                $name = (string) ($p->getRawOriginal('ifName') ?: $p->getRawOriginal('ifDescr'));
+                // physical-looking: ethernet ifType, or a typical front-panel port name (vendors differ a lot)
+                if (! preg_match('/ethernet|csmacd|gigabit|fast/i', $type)
+                    && ! preg_match('/^(ethernet|eth|gi|te|fa|hu|fo|tw|xe|ge-|et-|sfp|qsfp|port\s*\d|\d+\/\d+)/i', $name)) {
                     continue;
                 }
                 $by[(int) $p->device_id][] = [
-                    'name' => (string) ($p->getRawOriginal('ifName') ?: $p->getRawOriginal('ifDescr')),
+                    'name' => $name,
                     'speed' => max((float) $p->getRawOriginal('ifSpeed'), (float) $p->getRawOriginal('ifHighSpeed') * 1e6),
                     'up' => strtolower((string) $p->getRawOriginal('ifOperStatus')) === 'up',   // newer LibreNMS casts this column to an enum
                     'type' => $type,

@@ -40,6 +40,7 @@
         <button class="btn btn-default btn-sm netmap-al" id="netmap-al-h" disabled title="{{ $t('map.align_h_tip') }}"><i class="fa fa-arrows-h"></i> {{ $t('map.align_h') }}</button>
         <button class="btn btn-default btn-sm netmap-al" id="netmap-al-v" disabled title="{{ $t('map.align_v_tip') }}"><i class="fa fa-arrows-v"></i> {{ $t('map.align_v') }}</button>
         <button class="btn btn-default btn-sm netmap-al3" id="netmap-di-h" disabled title="{{ $t('map.dist_h_tip') }}"><i class="fa fa-ellipsis-h"></i> {{ $t('map.dist_h') }}</button>
+        <button class="btn btn-default btn-sm" id="netmap-del" disabled title="{{ $t('map.del_tip') }}"><i class="fa fa-trash"></i> {{ $t('map.del') }}</button>
         <button class="btn btn-default btn-sm netmap-al3" id="netmap-di-v" disabled title="{{ $t('map.dist_v_tip') }}"><i class="fa fa-ellipsis-v"></i> {{ $t('map.dist_v') }}</button>
     </div>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-snap"> {{ $t('map.snap') }}</label>
@@ -157,10 +158,15 @@
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
+    function genericPanel() {   // no port list known: a plain 24 x 1G + 4 x 10G switch
+        var a = []; for (var i = 1; i <= 24; i++) a.push(['p' + i, 1, 0]); for (i = 25; i <= 28; i++) a.push(['p' + i, 10, 0]);
+        return a;
+    }
     function toNode(n) {
         var grey = n.group !== 'selected', stub = n.kind === 'stub', down = n.status === 'down';
         var bg = grey ? '#e6e6e6' : down ? '#f2dede' : '#dff0d8', bd = grey ? '#aaa' : down ? '#d9534f' : '#5cb85c';
-        if (n.panel && n.panel.length && n.kind === 'switch') {
+        if (n.kind === 'switch' && n.group === 'selected') {
+            if (!n.panel || !n.panel.length) { n = Object.assign({}, n, {panel: genericPanel()}); }
             return {id: n.id, label: cut(n.label, 30), hidden: false, _group: n.group, shape: 'image', image: panelSvg(n), title: tip(n.title), _dev: n.device_id,
                     shapeProperties: {useImageSize: true, borderDashes: false}, font: {vadjust: 2},
                     chosen: {node: function (v) { v.shadow = true; v.shadowColor = '#337ab7'; v.shadowSize = 14; v.shadowX = 0; v.shadowY = 0; }}};
@@ -356,10 +362,21 @@
         network.selectNodes(ids); updAlign();
     });
 
+    function selStubs() { return network.getSelectedNodes().filter(function (id) { return String(id).indexOf('p:') === 0; }); }
+    function dropStubs() {
+        var ids = selStubs().map(function (id) { return parseInt(String(id).slice(2), 10); });
+        if (!ids.length) return;
+        post({action: 'drop_ports', ids: JSON.stringify(ids)}).then(function (r) { if (r.ok) load(true); else msg(TXT.error); }).catch(function () { msg(TXT.error); });
+    }
+    document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || '')) && selStubs().length) { e.preventDefault(); dropStubs(); }
+    });
+    document.getElementById('netmap-del').onclick = dropStubs;
     function updAlign() {
         var n = network.getSelectedNodes().length;
         document.querySelectorAll('.netmap-al').forEach(function (b) { b.disabled = n < 2; });
         document.querySelectorAll('.netmap-al3').forEach(function (b) { b.disabled = n < 3; });
+        document.getElementById('netmap-del').disabled = !selStubs().length;
         document.getElementById('netmap-selinfo').textContent = n ? TXT.selected + ': ' + n : '';
     }
     network.on('select', updAlign); network.on('deselectNode', updAlign);

@@ -284,6 +284,24 @@ class MapController extends Controller
             return response()->json(['ok' => true]);
         }
 
+        if ($tab === 'map' && $request->input('action') === 'drop_ports') {
+            // "?" nodes: the ticked port has no neighbour, so removing the node = un-ticking that port
+            $drop = array_flip(array_map('intval', (array) json_decode((string) $request->input('ids', '[]'), true)));
+            $sel = PluginSettings::portSelection();
+            $touched = [];
+            foreach ($sel as $did => $ids) {
+                $keep = array_values(array_filter($ids, fn ($i) => ! isset($drop[$i])));
+                if (count($keep) !== count($ids) && Device::hasAccess($request->user())->find($did)) {
+                    $touched[$did] = $keep;
+                }
+            }
+            if ($touched) {
+                PluginSettings::save(['ports' => ['loaded' => array_keys($touched), 'sel' => $touched]]);
+            }
+
+            return response()->json(['ok' => true, 'changed' => count($touched)]);
+        }
+
         if ($tab === 'settings') {
             $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', []),
                     'ports' => ['loaded' => (array) $request->input('ports_loaded', []), 'sel' => (array) $request->input('ports', [])]]);

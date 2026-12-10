@@ -81,3 +81,7 @@
 ## 0.5.1
 - Fix: front panels did not appear - newer LibreNMS casts ports.ifOperStatus to an enum and converting it to string threw, so the whole graph failed to load. Raw column values are read now and a failing panel can no longer break the map.
 - Diagnostics lists the front panel (physical ports, model) per device.
+
+## 0.5.2
+- Switches are always drawn as a front panel: a port list is taken more leniently from LibreNMS, and a generic 24+4 panel is used when none is known.
+- "?" points can be selected (also with the right-mouse rectangle) and removed with the "Remove ?" button or the Delete key (the port is un-ticked).

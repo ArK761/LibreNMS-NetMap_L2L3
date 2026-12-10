@@ -12,6 +12,8 @@ return [
         'dist_v' => 'Space evenly ↓',
         'dist_v_tip' => 'Even vertical spacing (3+ nodes)',
         'snap' => 'Snap to grid',
+        'del' => 'Remove “?”',
+        'del_tip' => 'Removes the selected “?” points (un-ticks their port). Delete key.',
         'selected' => 'Selected',
         'diag' => 'Diagnostics',
         'diag_title' => 'What the map is built from',

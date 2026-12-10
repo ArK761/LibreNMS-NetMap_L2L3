@@ -12,6 +12,8 @@ return [
         'dist_v' => 'Rozmiestniť ↓',
         'dist_v_tip' => 'Rovnaké zvislé rozostupy (3 a viac uzlov)',
         'snap' => 'Mriežka',
+        'del' => 'Odstrániť „?“',
+        'del_tip' => 'Odstráni označené body „?“ (odznačí ich port). Kláves Delete.',
         'selected' => 'Vybrané',
         'diag' => 'Diagnostika',
         'diag_title' => 'Z čoho je mapa zložená',
