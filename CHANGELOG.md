@@ -158,3 +158,8 @@
 
 ## 0.7.8
 - Vertical links can be dragged left / right with the mouse (cursor changes over the line); the place is saved per user, Undo works.
+
+## 0.8.0
+- Export of the map: PNG (1x-4x), SVG, vector PDF (A4-A0 or custom mm, orientation), JSON and draw.io. The whole map with layout,
+  link look, vertical links, groups and own objects; option "selected only". Local libraries only: jsPDF + svg2pdf.js (MIT),
+  Liberation Sans font (OFL) so Slovak letters work in the PDF.

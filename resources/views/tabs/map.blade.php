@@ -62,7 +62,27 @@
     <label class="checkbox-inline"><input type="checkbox" id="netmap-snap"> {{ $t('map.snap') }}</label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-showhidden"> {{ $t('map.ed_show_hidden') }}</label>
     <span class="text-muted small" id="netmap-selinfo" style="margin-left: 8px"></span>
+    <button class="btn btn-default btn-sm pull-right" id="netmap-exp-btn" style="margin-left: 6px"><i class="fa fa-download"></i> {{ $t('map.exp') }}</button>
     <button class="btn btn-default btn-sm pull-right" id="netmap-diag-btn"><i class="fa fa-stethoscope"></i> {{ $t('map.diag') }}</button>
+</div>
+<div id="netmap-exp" class="panel panel-default" style="display: none">
+    <div class="panel-heading"><button type="button" class="close" id="nx-close">&times;</button><strong>{{ $t('map.exp_title') }}</strong></div>
+    <div class="panel-body form-inline">
+        <label class="radio-inline"><input type="radio" name="nx-f" value="png" checked> PNG</label>
+        <label class="radio-inline"><input type="radio" name="nx-f" value="svg"> SVG</label>
+        <label class="radio-inline"><input type="radio" name="nx-f" value="pdf"> PDF</label>
+        <label class="radio-inline"><input type="radio" name="nx-f" value="json"> JSON</label>
+        <label class="radio-inline"><input type="radio" name="nx-f" value="drawio"> draw.io</label>
+        <span id="nx-png" style="margin-left: 16px">{{ $t('map.exp_scale') }}
+            <select id="nx-scale" class="form-control input-sm"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></span>
+        <span id="nx-pdf" style="margin-left: 16px; display: none">{{ $t('map.exp_paper') }}
+            <select id="nx-paper" class="form-control input-sm"><option value="a4">A4</option><option value="a3" selected>A3</option><option value="a2">A2</option><option value="a1">A1</option><option value="a0">A0</option><option value="custom">{{ $t('map.exp_custom') }}</option></select>
+            <span id="nx-custom" style="display: none"><input id="nx-w" type="number" min="50" max="5000" value="1000" class="form-control input-sm" style="width: 80px"> × <input id="nx-h" type="number" min="50" max="5000" value="700" class="form-control input-sm" style="width: 80px"> mm</span>
+            <select id="nx-orient" class="form-control input-sm"><option value="auto">{{ $t('map.exp_auto') }}</option><option value="landscape">{{ $t('map.exp_land') }}</option><option value="portrait">{{ $t('map.exp_port') }}</option></select></span>
+        <label class="checkbox-inline" style="margin-left: 16px"><input type="checkbox" id="nx-sel"> {{ $t('map.exp_sel') }}</label>
+        <button class="btn btn-primary btn-sm" id="nx-go" style="margin-left: 16px"><i class="fa fa-download"></i> {{ $t('map.exp_go') }}</button>
+        <div class="text-muted small" style="margin-top: 6px">{{ $t('map.exp_hint') }}</div>
+    </div>
 </div>
 <div id="netmap-diag" class="panel panel-default" style="display: none">
     <div class="panel-heading">
@@ -257,12 +277,14 @@
 
 <script src="{{ url('plugin/netmap-l2l3') }}?asset=vis&v={{ $version }}"></script>
 <script src="{{ url('plugin/netmap-l2l3') }}?asset=picker&v={{ $version }}"></script>
+<script src="{{ url('plugin/netmap-l2l3') }}?asset=export&v={{ $version }}"></script>
 <script>
 (function () {
     var URL = @js(url('plugin/netmap-l2l3')),
         CSRF = @js(csrf_token()),
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
-        TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden')]);
+        TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
+            'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -1385,6 +1407,31 @@
         if (open) fillDiag();
     };
     document.getElementById('netmap-diag-close').onclick = function () { diagBox.style.display = 'none'; };
+
+    // ---------- export: PNG, SVG, PDF (vector), JSON, draw.io - the whole map with positions, link look, groups, objects ----------
+    var expBox = document.getElementById('netmap-exp');
+    function expFmt() { return document.querySelector('input[name="nx-f"]:checked').value; }
+    function expUi() {
+        var f = expFmt();
+        document.getElementById('nx-png').style.display = f === 'png' ? '' : 'none';
+        document.getElementById('nx-pdf').style.display = f === 'pdf' ? '' : 'none';
+        document.getElementById('nx-custom').style.display = document.getElementById('nx-paper').value === 'custom' ? '' : 'none';
+    }
+    document.querySelectorAll('input[name="nx-f"]').forEach(function (r) { r.onchange = expUi; });
+    document.getElementById('nx-paper').onchange = expUi;
+    document.getElementById('netmap-exp-btn').onclick = function () { expBox.style.display = expBox.style.display === 'none' ? '' : 'none'; expUi(); };
+    document.getElementById('nx-close').onclick = function () { expBox.style.display = 'none'; };
+    document.getElementById('nx-go').onclick = function () {
+        var btn = this, f = expFmt();
+        if (!window.NetMapExport) { msg(TXT.error); return; }
+        btn.disabled = true; msg(TXT.exp_wait, 'info');
+        window.NetMapExport.run({network: network, nodes: nodes, edges: edges, styles: function () { return styles; }, groups: function () { return groups; }, vertLines: function () { return vertLines; }},
+            {format: f, scale: parseInt(document.getElementById('nx-scale').value, 10), paper: document.getElementById('nx-paper').value, orient: document.getElementById('nx-orient').value,
+             w: parseFloat(document.getElementById('nx-w').value), h: parseFloat(document.getElementById('nx-h').value), onlySelected: document.getElementById('nx-sel').checked},
+            {version: @js($version), map: map, base: URL + '?v=' + encodeURIComponent(@js($version)), title: 'NetMapL2L3 · ' + map.toUpperCase() + ' · ' + new Date().toLocaleString()})
+            .then(function () { msg(TXT.exp_done, 'success'); }, function (e) { msg(e && e.message === 'empty' ? TXT.exp_empty : TXT.error + ': ' + (e && e.message)); })
+            .then(function () { btn.disabled = false; });
+    };
     document.getElementById('netmap-diag-copy').onclick = function () {
         diagTa.select();
         var done = function () { msg(TXT.copied, 'success'); };

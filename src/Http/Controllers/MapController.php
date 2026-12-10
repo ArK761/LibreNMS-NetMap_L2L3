@@ -40,10 +40,13 @@ class MapController extends Controller
         }
 
         // local JS libraries (no CDN, the vendor directory is not public)
-        $assets = ['vis' => 'vis-network.min.js', 'picker' => 'picker.js'];
+        $assets = ['vis' => 'vis-network.min.js', 'picker' => 'picker.js', 'export' => 'export.js', 'jspdf' => 'jspdf.umd.min.js',
+            'svg2pdf' => 'svg2pdf.umd.min.js', 'font-r' => 'LiberationSans-Regular.ttf', 'font-b' => 'LiberationSans-Bold.ttf'];
         if (isset($assets[$request->query('asset')])) {
-            return response()->file(__DIR__.'/../../../resources/assets/'.$assets[$request->query('asset')], [
-                'Content-Type' => 'application/javascript',
+            $file = $assets[$request->query('asset')];
+
+            return response()->file(__DIR__.'/../../../resources/assets/'.$file, [
+                'Content-Type' => str_ends_with($file, '.ttf') ? 'font/ttf' : 'application/javascript',
                 'Cache-Control' => 'public, max-age=604800',
             ]);
         }

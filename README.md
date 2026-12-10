@@ -61,6 +61,23 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 - Front panels are drawn from the device config (Oxidized) or, for MikroTik, from the model name (e.g. CRS326-24S+2Q+);
   green ports are UP in LibreNMS.
 
+## Export
+
+Button **Export** on the map (every user who can see the map). It exports the whole map, not only the view, with the layout,
+link look (shape, colour, width, dashes, arrows, labels), vertical links, groups and own objects. **Selected only** exports
+just the selected devices and the links between them.
+
+- **PNG** - picture, resolution 1x-4x.
+- **SVG** - vector picture (front panels are vectors too).
+- **PDF** - vector, A4 / A3 / A2 / A1 / A0 or a custom size in mm, landscape / portrait / by the map. Slovak letters work
+  (embedded Liberation Sans font).
+- **JSON** - devices (id, name, position, size), links (ports, speed, kind, look), groups.
+- **draw.io** - open it in diagrams.net / draw.io and keep editing; devices are vector pictures, links keep shape, colour,
+  width, arrows and labels.
+
+Everything runs in the browser from local files (no CDN): jsPDF and svg2pdf.js (MIT), Liberation Sans (SIL OFL 1.1),
+licences in `resources/assets/`.
+
 ## Updates
 Plugin menu → **Updates** → *Update* (administrator only). The plugin downloads the new version from
 this repository with `lnms plugin:add`, updates its database and clears the view cache.
