@@ -65,8 +65,10 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 
 Button **Locations** on the map (every user has own locations, like groups and the link look):
 
-- Up to **3 levels**, e.g. *Rastislavova › Server room DC01 › Rack A3* or *SNP › Monoblok01 › 1st floor server room*.
-- **New**: name + "in" (parent) + *put the selected into it*. **Put into location / Take out of location** for the selected
+- **4 levels: Site › Building › Floor › Server room** (e.g. *Rastislavova › Monoblok01 › 1st floor › DC01*).
+- **New**: four fields - fill what you need (e.g. only Site, or Site + Building + Server room); existing names on the same
+  path are reused, *put the selected into it* puts the selected devices into the last filled level; the Site stays filled
+  for the next entry. **Put into location / Take out of location** for the selected
   devices; a group always goes whole. A device is in one location only (the most specific one).
 - On the map every location is a coloured frame with its name (outer levels bigger). **Drag the name** = move everything
   in the location. **Double click the name** = collapse it.

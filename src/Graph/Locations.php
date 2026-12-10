@@ -3,14 +3,14 @@
 namespace ArK761\NetMapL2L3\Graph;
 
 /**
- * Locations on the map (per user): a tree of up to 3 levels, e.g. "Rastislavova" > "Serverovna DC01" > "Rack A3".
+ * Locations on the map (per user): a tree of up to 4 levels: site > building > floor > server room.
  * Every device / own object is in at most one location (the most specific one); a location contains its children too.
  */
 class Locations
 {
     public const MAX = 300;
 
-    public const DEPTH = 3;
+    public const DEPTH = 4;
 
     /** @return array<int, array{id: string, name: string, parent: ?string, color: ?string, collapsed: bool, members: string[]}> */
     public static function clean(mixed $in): array

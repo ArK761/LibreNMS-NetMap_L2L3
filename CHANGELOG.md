@@ -171,3 +171,7 @@
   (SVG/PNG/PDF/draw.io) and writes them to JSON.
 - "Fit" also fits the frames of locations and groups (names above the devices stay visible).
 - Unit tests for the location data (tests/LocationsTest.php).
+
+## 0.9.1
+- Locations have 4 levels: Site › Building › Floor › Server room; "New" has a field for every level (existing names are reused),
+  the list shows the level of every location.

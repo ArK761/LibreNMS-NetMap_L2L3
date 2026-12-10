@@ -75,8 +75,10 @@
     <div class="panel-body">
         <div class="form-inline" style="margin-bottom: 8px">
             <strong>{{ $t('map.loc_new') }}:</strong>
-            <input id="nl-new" class="form-control input-sm" maxlength="80" placeholder="{{ $t('map.loc_new_ph') }}" style="width: 220px">
-            {{ $t('map.loc_in') }} <select id="nl-parent" class="form-control input-sm"></select>
+            <input id="nl-n0" class="form-control input-sm nl-n" maxlength="80" placeholder="{{ $t('map.loc_l0_ph') }}" style="width: 170px"> ›
+            <input id="nl-n1" class="form-control input-sm nl-n" maxlength="80" placeholder="{{ $t('map.loc_l1_ph') }}" style="width: 150px"> ›
+            <input id="nl-n2" class="form-control input-sm nl-n" maxlength="80" placeholder="{{ $t('map.loc_l2_ph') }}" style="width: 140px"> ›
+            <input id="nl-n3" class="form-control input-sm nl-n" maxlength="80" placeholder="{{ $t('map.loc_l3_ph') }}" style="width: 150px">
             <label class="checkbox-inline"><input type="checkbox" id="nl-withsel" checked> {{ $t('map.loc_withsel') }}</label>
             <button class="btn btn-primary btn-sm" id="nl-add"><i class="fa fa-plus"></i> {{ $t('map.loc_add') }}</button>
             <button class="btn btn-default btn-sm" id="nl-librenms" title="{{ $t('map.loc_librenms_tip') }}"><i class="fa fa-magic"></i> {{ $t('map.loc_librenms') }}</button>
@@ -87,7 +89,7 @@
             <button class="btn btn-default btn-sm" id="nl-assign"><i class="fa fa-sign-in"></i> {{ $t('map.loc_assign') }}</button>
             <button class="btn btn-default btn-sm" id="nl-unassign"><i class="fa fa-sign-out"></i> {{ $t('map.loc_unassign') }}</button>
         </div>
-        <table class="table table-condensed" style="margin: 0"><thead><tr><th>{{ $t('map.loc_name') }}</th><th>{{ $t('map.loc_parent') }}</th><th>{{ $t('map.loc_color') }}</th><th>{{ $t('map.loc_count') }}</th><th></th><th></th></tr></thead>
+        <table class="table table-condensed" style="margin: 0"><thead><tr><th>{{ $t('map.loc_name') }}</th><th>{{ $t('map.loc_level') }}</th><th>{{ $t('map.loc_parent') }}</th><th>{{ $t('map.loc_color') }}</th><th>{{ $t('map.loc_count') }}</th><th></th><th></th></tr></thead>
             <tbody id="nl-list"></tbody></table>
     </div>
 </div>
@@ -311,7 +313,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -1150,7 +1152,7 @@
 
     // ======================= LOCATIONS: Lokalita > Budova/objekt > Miesto (3 levels), frames, collapse, LibreNMS proposal =======================
     function lesc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    var LOC_COLORS = ['#8a6d3b', '#2e8b57', '#8e44ad'];
+    var LOC_COLORS = ['#8a6d3b', '#2e8b57', '#8e44ad', '#d35400'], LOC_LEVEL = [TXT.loc_l0, TXT.loc_l1, TXT.loc_l2, TXT.loc_l3];
     function locById(id) { for (var i = 0; i < locs.length; i++) if (locs[i].id === id) return locs[i]; return null; }
     function locDepth(l) { var d = 0, p = l.parent; while (p && d < 5) { d++; var q = locById(p); p = q ? q.parent : null; } return d; }
     function locOf(nid) { for (var i = 0; i < locs.length; i++) if (locs[i].members.indexOf(nid) >= 0) return locs[i]; return null; }
@@ -1158,7 +1160,7 @@
     function locKids(id) { return locs.filter(function (l) { return l.parent === id; }); }
     function locAll(l) { var out = l.members.slice(); locKids(l.id).forEach(function (k) { out = out.concat(locAll(k)); }); return out; }
     function locPath(l) { return locChain(l).map(function (x) { return x.name; }).join(' › '); }
-    function locColor(l) { return l.color || LOC_COLORS[locDepth(l) % 3]; }
+    function locColor(l) { return l.color || LOC_COLORS[locDepth(l) % 4]; }
     function locRep(nid) {   // the top-most collapsed location the node is in (the node is drawn as that location)
         var l = locOf(nid); if (!l) return null;
         var c = locChain(l); for (var i = 0; i < c.length; i++) if (c[i].collapsed) return c[i];
@@ -1229,7 +1231,7 @@
             if (!ids.length) return;
             var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
             ids.forEach(function (id) { var bb = network.getBoundingBox(id); x1 = Math.min(x1, bb.left); y1 = Math.min(y1, bb.top); x2 = Math.max(x2, bb.right); y2 = Math.max(y2, bb.bottom); });
-            var d = locDepth(l), pad = 18 + 22 * (2 - Math.min(2, d)), top = pad + 24;
+            var d = locDepth(l), pad = 16 + 20 * (3 - Math.min(3, d)), top = pad + 24;
             out.push({id: l.id, title: l.name, color: locColor(l), depth: d, ids: ids, x: x1 - pad, y: y1 - top, w: x2 - x1 + 2 * pad, h: y2 - y1 + pad + top});
         });
         return out;
@@ -1329,7 +1331,7 @@
     }
     function newLocId() { var m = 0; locs.forEach(function (l) { m = Math.max(m, parseInt(l.id.slice(1), 10) || 0); }); return 'l' + (m + 1); }
     function parentOptions(skip) {
-        return '<option value="">' + lesc(TXT.loc_top) + '</option>' + locSorted().filter(function (l) { return locDepth(l) < 2 && l.id !== skip && (!skip || locChain(l).every(function (x) { return x.id !== skip; })); })
+        return '<option value="">' + lesc(TXT.loc_top) + '</option>' + locSorted().filter(function (l) { return locDepth(l) < 3 && l.id !== skip && (!skip || locChain(l).every(function (x) { return x.id !== skip; })); })
             .map(function (l) { return '<option value="' + l.id + '">' + lesc(locPath(l)) + '</option>'; }).join('');
     }
     function drawLocDlg() {
@@ -1337,11 +1339,11 @@
         $('nl-sel').textContent = sel.length;
         $('nl-target').innerHTML = locSorted().map(function (l) { return '<option value="' + l.id + '">' + lesc(locPath(l)) + '</option>'; }).join('');
         $('nl-assign').disabled = !sel.length || !locs.length; $('nl-unassign').disabled = !sel.length;
-        $('nl-parent').innerHTML = parentOptions(null);
         var rows = locSorted().map(function (l) {
             var d = locDepth(l), n = locAll(l).length;
             return '<tr data-id="' + l.id + '"><td style="padding-left:' + (6 + d * 22) + 'px">' + (d ? '└ ' : '') +
                 '<input class="form-control input-sm nl-name" value="' + lesc(l.name) + '" style="display:inline-block;width:200px"></td>' +
+                '<td class="small text-muted">' + lesc(LOC_LEVEL[Math.min(3, d)]) + '</td>' +
                 '<td><select class="form-control input-sm nl-par">' + parentOptions(l.id) + '</select></td>' +
                 '<td><input type="color" class="nl-col" value="' + locColor(l) + '" style="width:36px;height:26px;padding:0;border:0"></td>' +
                 '<td class="text-center">' + n + '</td>' +
@@ -1375,13 +1377,20 @@
         locs.forEach(function (x) { x.members = x.members.filter(function (m) { return ids.indexOf(m) < 0; }); });
         if (l) l.members = l.members.concat(ids);
     }
+    // Lokalita › Budova › Poschodie › Serverovna: fill what you need, existing names are reused, the selected go to the last one
     $('nl-add').onclick = function () {
-        var name = $('nl-new').value.trim(); if (!name) { $('nl-new').focus(); return; }
+        var names = [0, 1, 2, 3].map(function (i) { return $('nl-n' + i).value.trim().slice(0, 80); }).filter(Boolean);
+        if (!names.length) { $('nl-n0').focus(); return; }
         remember();
-        var l = {id: newLocId(), name: name.slice(0, 80), parent: $('nl-parent').value || null, color: null, collapsed: false, members: []};
-        locs.push(l);
+        var parent = null, l = null;
+        names.forEach(function (name) {
+            l = locs.filter(function (x) { return (x.parent || null) === parent && x.name.toLowerCase() === name.toLowerCase(); })[0];
+            if (!l) { l = {id: newLocId(), name: name, parent: parent, color: null, collapsed: false, members: []}; locs.push(l); }
+            parent = l.id;
+        });
         var ids = selForLoc(); if (ids.length && $('nl-withsel').checked) assign(ids, l);
-        $('nl-new').value = ''; saveLoc();
+        [1, 2, 3].forEach(function (i) { $('nl-n' + i).value = ''; });   // the site stays filled: next building / floor of the same site is quick
+        saveLoc();
     };
     $('nl-assign').onclick = function () { var l = locById($('nl-target').value), ids = selForLoc(); if (!l || !ids.length) return; remember(); assign(ids, l); saveLoc(); };
     $('nl-unassign').onclick = function () { var ids = selForLoc(); if (!ids.length) return; remember(); assign(ids, null); saveLoc(); };
