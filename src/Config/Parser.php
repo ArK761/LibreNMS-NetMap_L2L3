@@ -34,7 +34,8 @@ class Parser
     /** Dell OS10 / N-series / Cisco-like: blocks "interface X" ... "exit" or "!". */
     private static function cli(string $config): array
     {
-        $out = ['vendor' => 'cli', 'lags' => [], 'desc' => []];
+        $out = ['vendor' => 'cli', 'lags' => [], 'desc' => [], 'ports' => []];
+        $curPort = null;
         $cur = null;
         $curLag = null;
 
@@ -46,6 +47,7 @@ class Parser
             if (preg_match('/^interface\s+(.+)$/i', $line, $m)) {
                 $cur = null;
                 $curLag = null;
+                $curPort = null;
                 $name = trim($m[1]);
                 if (preg_match('/^range\s/i', $name)) {
                     continue; // "interface range ..." is not expanded
@@ -56,16 +58,24 @@ class Parser
                     $cur = self::norm($name);
                 } else {
                     $cur = self::norm($name);
+                    if (preg_match('/^(ethernet|gigabitethernet|tengigabitethernet|twentyfivegige|fortygige|hundredgige|eth|gi|te|tw|fo|hu|fa)\s*\d/i', $name)) {
+                        $curPort = $name;
+                        $out['ports'][$name] ??= false;   // false = shut down / not enabled
+                    }
                 }
                 continue;
             }
             if ($line === 'exit' || $line === '!' || $line === 'end') {
+                $curPort = null;
                 $cur = null;
                 $curLag = null;
                 continue;
             }
             if ($cur === null) {
                 continue;
+            }
+            if ($curPort !== null && strtolower($line) === 'no shutdown') {
+                $out['ports'][$curPort] = true;
             }
             if (preg_match('/^description\s+(.*)$/i', $line, $m)) {
                 $text = trim($m[1], " \t\"'");
@@ -86,7 +96,7 @@ class Parser
     /** MikroTik RouterOS export: /interface bonding (slaves=), /interface ethernet (comment=). */
     private static function mikrotik(string $config): array
     {
-        $out = ['vendor' => 'routeros', 'lags' => [], 'desc' => []];
+        $out = ['vendor' => 'routeros', 'lags' => [], 'desc' => [], 'ports' => []];
         $config = preg_replace('/\\\\\n\s*/', '', $config) ?? $config; // long lines are wrapped with a backslash
         $section = '';
 
@@ -100,6 +110,9 @@ class Parser
                 continue;
             }
             $kv = self::keyValues($line);
+            if (preg_match('#^/interface (ethernet|ether)#', $section) && isset($kv['default-name']) && preg_match('/^(ether|sfp|qsfp|combo)/i', $kv['default-name'])) {
+                $out['ports'][$kv['default-name']] = ($kv['disabled'] ?? 'no') !== 'yes';
+            }
 
             if ($section === '/interface bonding' && str_starts_with($line, 'add') && isset($kv['name'])) {
                 $out['lags'][$kv['name']] = self::lag([self::norm($kv['name'])]);

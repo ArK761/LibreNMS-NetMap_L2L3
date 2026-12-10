@@ -91,3 +91,6 @@
 
 ## 0.5.4
 - Front panel ports are read with a plain query (no model casts); Diagnostics shows the error if reading fails.
+
+## 0.5.5
+- Front panel is drawn from the ports in the device config (Oxidized): every physical port, enabled ones lit, uplink class from the model (e.g. S5248: 48 + uplinks). LibreNMS ports remain the fallback.

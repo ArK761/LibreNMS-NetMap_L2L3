@@ -30,4 +30,24 @@ class FaceplateTest extends TestCase
 
         $this->assertSame([40, 40], array_column($p, 1));
     }
+
+    public function testPanelFromDellOs10ConfigKeepsEveryPortAndUplinkClass(): void
+    {
+        $cfg = "interface mgmt1/1/1\n no shutdown\n!\ninterface vlan1\n no shutdown\n!\n";
+        for ($i = 1; $i <= 54; $i++) {
+            $cfg .= "interface ethernet1/1/$i\n".($i % 2 ? " no shutdown\n" : " shutdown\n")." switchport mode trunk\n!\n";
+        }
+        $cfg .= "interface ethernet1/1/35:1\n no shutdown\n!\ninterface port-channel5\n no shutdown\n!\n";
+        $parsed = \ArK761\NetMapL2L3\Config\Parser::parse($cfg);
+        $panel = Faceplate::fromConfig($parsed['ports'], 's5248Fon');
+
+        $this->assertSame(54, count($panel));
+        $this->assertSame('ethernet1/1/1', $panel[0][0]);
+        $this->assertSame('ethernet1/1/54', $panel[53][0]);
+        $this->assertSame(10, $panel[0][1]);
+        $this->assertSame(10, $panel[47][1]);
+        $this->assertSame(40, $panel[48][1]);
+        $this->assertSame(1, $panel[0][2]);
+        $this->assertSame(0, $panel[1][2]);
+    }
 }

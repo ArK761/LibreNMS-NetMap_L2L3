@@ -37,4 +37,35 @@ class Faceplate
     {
         return (bool) preg_match('/^(ethernet|eth|gi|te|fa|hu|fo|tw|xe|ge-|et-|sfp|qsfp|port\s*\d|\d+\/\d+)/i', $name);
     }
+
+    /**
+     * Front panel from the ports named in the device config (every physical port, used or not).
+     *
+     * @param  array<string, bool>  $ports  port name => enabled ("no shutdown")
+     * @return array<int, array{0:string,1:int,2:int}>
+     */
+    public static function fromConfig(array $ports, string $hardware = ''): array
+    {
+        $base = [];
+        foreach ($ports as $name => $on) {
+            $b = preg_replace('/:\d+$/', '', (string) $name);   // breakout ethernet1/1/35:1 -> one physical port
+            $base[$b] = ($base[$b] ?? false) || $on;
+        }
+        uksort($base, 'strnatcasecmp');
+        $down = 1;       // speed class of the ordinary ports, derived from the model: Dell S3xxx = 1G, S4xxx/S5xxx = 10/25G
+        $count = null;   // number of ordinary ports: S5248 -> 48, the rest are uplinks
+        if (preg_match('/s(\d)\d(\d{2})/i', $hardware, $m)) {
+            $down = (int) $m[1] >= 4 ? 10 : 1;
+            $count = (int) $m[2];
+        }
+        $out = [];
+        foreach (array_slice($base, 0, self::MAX_PORTS, true) as $name => $on) {
+            preg_match('/(\d+)$/', $name, $n);
+            $no = (int) ($n[1] ?? 0);
+            $class = $count !== null ? ($no > $count ? 40 : $down) : (preg_match('/^(hu|hundred|fo|forty|et-)/i', $name) ? 40 : (preg_match('/^(te|ten|tw|twenty|sfp)/i', $name) ? 10 : 1));
+            $out[] = [(string) $name, $class, $on ? 1 : 0];
+        }
+
+        return $out;
+    }
 }

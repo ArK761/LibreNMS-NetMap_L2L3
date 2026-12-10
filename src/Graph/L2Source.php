@@ -65,6 +65,17 @@ class L2Source
         } catch (\Throwable) {
             $panels = [];
         }
+        // the device config (Oxidized) lists every physical port: it is the preferred source for the front panel
+        foreach ($allowed as $d) {
+            try {
+                $cfg = DeviceConfig::get($d);
+                if (! empty($cfg['ok']) && ! empty($cfg['parsed']['ports'])) {
+                    $panels[(int) $d->device_id] = Faceplate::fromConfig($cfg['parsed']['ports'], (string) $d->hardware);
+                }
+            } catch (\Throwable) {
+                // fall back to what LibreNMS knows
+            }
+        }
 
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
