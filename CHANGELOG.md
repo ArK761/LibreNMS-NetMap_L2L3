@@ -121,3 +121,9 @@
 
 ## 0.6.4
 - Groups: Alt + drag moves one device inside its group (change order and distance); the frame follows.
+
+## 0.7.0
+- Own objects that are not in LibreNMS: cloud, internet line, firewall, router, server, switch, other (icon + name).
+  Links to them need no port (cloud <-> switch, cloud <-> internet). Double click edits, Delete removes the object with its links.
+- Undo button (and Ctrl+Z) for moves, align, groups and link look.
+- The "Reset layout" button is removed (it deleted the layout without asking). The server keeps a backup if a reset is done.

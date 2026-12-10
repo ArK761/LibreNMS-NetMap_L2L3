@@ -223,7 +223,11 @@ class MapController extends Controller
             return response()->json(['ok' => false, 'error' => $row], 422);
         }
         foreach (['a_node', 'b_node'] as $k) {
-            if (! Device::hasAccess($request->user())->find((int) substr($row[$k], 2))) {
+            $id = (int) substr($row[$k], 2);
+            $ok = $row[$k][0] === 'm'
+                ? DB::connection(P::DB_CONNECTION)->table('manual_nodes')->where('id', $id)->exists()
+                : (bool) Device::hasAccess($request->user())->find($id);
+            if (! $ok) {
                 return response()->json(['ok' => false, 'error' => 'nodes'], 404);
             }
         }
@@ -263,7 +267,7 @@ class MapController extends Controller
         $out = [];
         $used = [];
         foreach (is_array($in) ? $in : [] as $g) {
-            $ids = array_values(array_unique(array_filter((array) $g, fn ($id) => is_string($id) && preg_match('/^d:\d{1,10}$/', $id) && ! isset($used[$id]))));
+            $ids = array_values(array_unique(array_filter((array) $g, fn ($id) => is_string($id) && preg_match('/^[dm]:\d{1,10}$/', $id) && ! isset($used[$id]))));
             if (count($ids) >= 2 && count($ids) <= 50 && count($out) < 200) {
                 foreach ($ids as $id) {
                     $used[$id] = true;
@@ -388,7 +392,23 @@ class MapController extends Controller
         $table = DB::connection(P::DB_CONNECTION)->table('layouts');
 
         if ($request->input('action') === 'reset_layout') {
+            // keep a backup ("b:l2"), so the reset can be undone
+            $row = (array) ($table->where(['user_id' => $uid, 'map' => $map])->first() ?? []);
+            if ($row) {
+                $table->where(['user_id' => $uid, 'map' => 'b:'.$map])->delete();
+                $table->insert(array_merge($row, ['map' => 'b:'.$map, 'updated_at' => now()]));
+                $table->where(['user_id' => $uid, 'map' => $map])->delete();
+            }
+
+            return response()->json(['ok' => true, 'backup' => (bool) $row]);
+        }
+        if ($request->input('action') === 'restore_layout') {
+            $row = (array) ($table->where(['user_id' => $uid, 'map' => 'b:'.$map])->first() ?? []);
+            if (! $row) {
+                return response()->json(['ok' => false, 'error' => 'no_backup']);
+            }
             $table->where(['user_id' => $uid, 'map' => $map])->delete();
+            $table->insert(array_merge($row, ['map' => $map, 'updated_at' => now()]));
 
             return response()->json(['ok' => true]);
         }
@@ -449,7 +469,7 @@ class MapController extends Controller
 
     private function post(Request $request, string $tab)
     {
-        if ($tab === 'map' && in_array($request->input('action'), ['save_layout', 'reset_layout', 'save_styles'], true)) {
+        if ($tab === 'map' && in_array($request->input('action'), ['save_layout', 'reset_layout', 'restore_layout', 'save_styles'], true)) {
             return $this->saveLayout($request);
         }
 
@@ -471,6 +491,32 @@ class MapController extends Controller
 
         if ($tab === 'map' && in_array($request->input('action'), ['add_link', 'delete_link'], true)) {
             return $this->manualLink($request);
+        }
+
+        if ($tab === 'map' && in_array($request->input('action'), ['add_node', 'delete_node'], true)) {
+            // own objects: cloud, internet line, ... (deleting one deletes its links too)
+            $db = DB::connection(P::DB_CONNECTION);
+            $id = (int) $request->input('id');
+            if ($request->input('action') === 'delete_node') {
+                $n = $db->table('manual_nodes')->where('id', $id)->delete();
+                $db->table('manual_links')->where('a_node', 'm:'.$id)->orWhere('b_node', 'm:'.$id)->delete();
+                Cache::forever('netmap-l2l3.manual-rev', uniqid('', true));
+
+                return response()->json(['ok' => $n > 0]);
+            }
+            $row = ManualLinks::cleanNode(json_decode((string) $request->input('node', '{}'), true) ?: []);
+            if (is_string($row)) {
+                return response()->json(['ok' => false, 'error' => $row], 422);
+            }
+            $now = now();
+            if ($id > 0 && $db->table('manual_nodes')->where('id', $id)->exists()) {
+                $db->table('manual_nodes')->where('id', $id)->update($row + ['updated_at' => $now]);
+            } else {
+                $id = (int) $db->table('manual_nodes')->insertGetId($row + ['created_at' => $now, 'updated_at' => $now]);
+            }
+            Cache::forever('netmap-l2l3.manual-rev', uniqid('', true));
+
+            return response()->json(['ok' => true, 'id' => $id, 'node' => 'm:'.$id]);
         }
 
         if ($tab === 'map' && $request->input('action') === 'add_devices') {

@@ -110,7 +110,8 @@ class ManualLinks
         $kind = ($in['kind'] ?? '') === 'lag' ? 'lag' : 'link';
         $a = (string) ($in['a_node'] ?? '');
         $b = (string) ($in['b_node'] ?? '');
-        if (! preg_match('/^d:\d{1,10}$/', $a) || ! preg_match('/^d:\d{1,10}$/', $b) || $a === $b) {
+        // d:<id> = LibreNMS device, m:<id> = own object drawn by hand (cloud, internet line, ...)
+        if (! preg_match('/^[dm]:\d{1,10}$/', $a) || ! preg_match('/^[dm]:\d{1,10}$/', $b) || $a === $b) {
             return 'nodes';
         }
         $port = fn ($v) => mb_substr(trim((string) $v), 0, 64);
@@ -139,7 +140,8 @@ class ManualLinks
         } else {
             $row['a_port'] = $port($in['a_port'] ?? '') ?: null;
             $row['b_port'] = $port($in['b_port'] ?? '') ?: null;
-            if ($row['a_port'] === null || $row['b_port'] === null) {
+            // an own object (cloud, internet) has no ports: the port is needed only on a real device
+            if (($row['a_port'] === null && $a[0] === 'd') || ($row['b_port'] === null && $b[0] === 'd')) {
                 return 'ports';
             }
         }
@@ -159,6 +161,38 @@ class ManualLinks
             'b_ports' => json_decode((string) ($r['b_ports'] ?? '[]'), true) ?: [],
             'kind' => (string) ($r['kind'] ?? 'link'), 'speed' => isset($r['speed']) ? (int) $r['speed'] : null,
             'label' => $r['label'] ?? null, 'note' => $r['note'] ?? null,
+        ];
+    }
+
+    public const NODE_KINDS = ['cloud', 'internet', 'firewall', 'router', 'server', 'switch', 'other'];
+
+    /** Cleans an own object coming from the browser. @return array|string the row to store, or an error code */
+    public static function cleanNode(array $in): array|string
+    {
+        $name = mb_substr(trim((string) ($in['name'] ?? '')), 0, 128);
+        if ($name === '') {
+            return 'name';
+        }
+        $ip = trim((string) ($in['ip'] ?? ''));
+
+        return [
+            'name' => $name,
+            'kind' => in_array($in['kind'] ?? '', self::NODE_KINDS, true) ? $in['kind'] : 'other',
+            'ip' => $ip !== '' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? $ip : null,
+            'note' => mb_substr(trim((string) ($in['note'] ?? '')), 0, 1000) ?: null,
+        ];
+    }
+
+    /** Stored own object -> graph node. */
+    public static function nodeFromRow(object|array $r): array
+    {
+        $r = (array) $r;
+        $title = (string) $r['name'].(! empty($r['ip']) ? "\n".$r['ip'] : '').(! empty($r['note']) ? "\n".$r['note'] : '');
+
+        return [
+            'id' => 'm:'.(int) $r['id'], 'label' => (string) $r['name'], 'kind' => (string) $r['kind'], 'group' => 'selected',
+            'status' => 'up', 'device_id' => null, 'manual_id' => (int) $r['id'], 'title' => $title,
+            'ip' => (string) ($r['ip'] ?? ''), 'note' => (string) ($r['note'] ?? ''), 'own' => true,
         ];
     }
 }

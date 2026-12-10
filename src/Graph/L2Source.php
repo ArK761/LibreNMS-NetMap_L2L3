@@ -156,6 +156,11 @@ class L2Source
             'stub_ports' => self::stubs($sel, $rows),
         ]);
 
+        // own objects drawn by hand (cloud, internet line, firewall without LibreNMS ...)
+        foreach (self::ownNodes() as $n) {
+            $graph['nodes'][] = $n;
+        }
+
         // links drawn by hand win over automatic ones between the same ports / port-channel
         $manual = self::manualLinks();
         $graph['edges'] = ManualLinks::apply($graph['edges'], array_fill_keys(array_column($graph['nodes'], 'id'), true), $manual);
@@ -192,6 +197,17 @@ class L2Source
         ];
 
         return $graph;
+    }
+
+    /** @return array<int, array> own objects (graph nodes m:<id>) */
+    private static function ownNodes(): array
+    {
+        try {
+            return DB::connection(NetMapProvider::DB_CONNECTION)->table('manual_nodes')->orderBy('id')->get()
+                ->map(fn ($r) => ManualLinks::nodeFromRow($r))->all();
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /** @return array<int, array> manual links of the L2 map */

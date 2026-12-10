@@ -66,4 +66,20 @@ class ManualLinksTest extends TestCase
         $this->assertSame('["ethernet1\/1\/53","ethernet1\/1\/54"]', $row['a_ports']);
         $this->assertSame(200000000000, $row['speed']);
     }
+
+    public function testOwnObjectNeedsNoPort(): void
+    {
+        $row = ManualLinks::clean(['a_node' => 'm:5', 'b_node' => 'd:1', 'kind' => 'link', 'a_port' => '', 'b_port' => 'ethernet1/1/1']);
+        $this->assertSame('m:5', $row['a_node']);
+        $this->assertSame(null, $row['a_port']);
+        $this->assertSame('ports', ManualLinks::clean(['a_node' => 'm:5', 'b_node' => 'd:1', 'kind' => 'link', 'a_port' => '', 'b_port' => '']));
+        $this->assertSame('m:6', ManualLinks::clean(['a_node' => 'm:5', 'b_node' => 'm:6', 'kind' => 'link'])['b_node']);   // cloud <-> internet
+
+        $this->assertSame('name', ManualLinks::cleanNode(['name' => ' ']));
+        $n = ManualLinks::cleanNode(['name' => 'Internet O2', 'kind' => 'cloud', 'ip' => 'bad', 'note' => '']);
+        $this->assertSame('cloud', $n['kind']);
+        $this->assertSame(null, $n['ip']);
+        $this->assertSame('other', ManualLinks::cleanNode(['name' => 'x', 'kind' => '<script>'])['kind']);
+        $this->assertSame('m:7', ManualLinks::nodeFromRow(['id' => 7, 'name' => 'x', 'kind' => 'cloud', 'ip' => null, 'note' => null])['id']);
+    }
 }
