@@ -65,6 +65,22 @@ class MapController extends Controller
             // devices for "add device" in the map (admins choose what is on the map)
             return response()->json(['devices' => $this->deviceList($request->user()), 'selected' => PluginSettings::selectedDevices()]);
         }
+        if ($request->query('api') === 'locations') {
+            // LibreNMS "Location" of the devices on the map (devices.location_id -> locations.location): a proposal for the map locations
+            $out = [];
+            try {
+                foreach (Device::hasAccess($request->user())->whereIn('device_id', PluginSettings::selectedDevices())->with('location')->get() as $d) {
+                    $loc = trim((string) ($d->location?->location ?? ''));
+                    if ($loc !== '') {
+                        $out['d:'.(int) $d->device_id] = $loc;
+                    }
+                }
+            } catch (Throwable $e) {
+                return response()->json(['error' => $e->getMessage()], 500);
+            }
+
+            return response()->json(['locations' => (object) $out]);
+        }
         if ($request->query('api') === 'portnames') {
             return $this->portNames($request);
         }
@@ -261,7 +277,7 @@ class MapController extends Controller
 
         $st = $row && isset($row->styles) ? (json_decode((string) $row->styles, true) ?: []) : [];
 
-        return ['positions' => (object) $pos, 'styles' => (object) ($st['edges'] ?? []), 'groups' => $st['groups'] ?? []];
+        return ['positions' => (object) $pos, 'styles' => (object) ($st['edges'] ?? []), 'groups' => $st['groups'] ?? [], 'locations' => $st['locations'] ?? []];
     }
 
     /** Groups of devices that move together (e.g. a pair of core switches). @return array<int, string[]> */
@@ -423,7 +439,7 @@ class MapController extends Controller
             $data = strlen($raw) <= 1_000_000 ? json_decode($raw, true) : null;
             $styles = self::cleanStyles($data['edges'] ?? null);
             $groups = self::cleanGroups($data['groups'] ?? null);
-            $json = json_encode(['edges' => (object) $styles, 'groups' => $groups]);
+            $json = json_encode(['edges' => (object) $styles, 'groups' => $groups, 'locations' => \ArK761\NetMapL2L3\Graph\Locations::clean($data['locations'] ?? null)]);
             $now = now();
             if ($table->where(['user_id' => $uid, 'map' => $map])->exists()) {
                 $table->where(['user_id' => $uid, 'map' => $map])->update(['styles' => $json, 'updated_at' => $now]);

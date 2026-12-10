@@ -163,3 +163,11 @@
 - Export of the map: PNG (1x-4x), SVG, vector PDF (A4-A0 or custom mm, orientation), JSON and draw.io. The whole map with layout,
   link look, vertical links, groups and own objects; option "selected only". Local libraries only: jsPDF + svg2pdf.js (MIT),
   Liberation Sans font (OFL) so Slovak letters work in the PDF.
+
+## 0.9.0
+- Locations: up to 3 levels (site › building › place), coloured frames with names, drag a location by its name,
+  collapse (one building icon, links to other locations merged into "N links" with summed speed), "Collapse all",
+  "Open all", "Only: <location>", proposal from the LibreNMS Location field, undo; per user. Export draws the frames
+  (SVG/PNG/PDF/draw.io) and writes them to JSON.
+- "Fit" also fits the frames of locations and groups (names above the devices stay visible).
+- Unit tests for the location data (tests/LocationsTest.php).

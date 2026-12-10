@@ -59,11 +59,37 @@
         <button class="btn btn-default btn-sm" id="netmap-group" disabled title="{{ $t('map.ed_group_tip') }}"><i class="fa fa-object-group"></i> {{ $t('map.ed_group') }}</button>
         <button class="btn btn-default btn-sm" id="netmap-ungroup" disabled><i class="fa fa-object-ungroup"></i> {{ $t('map.ed_ungroup') }}</button>
     </div>
+    <div class="btn-group">
+        <button class="btn btn-default btn-sm" id="netmap-loc-btn" title="{{ $t('map.loc_tip') }}"><i class="fa fa-building"></i> {{ $t('map.loc') }}</button>
+    </div>
+    <select id="netmap-locview" class="form-control input-sm" style="display: inline-block; width: auto; height: 30px"></select>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-snap"> {{ $t('map.snap') }}</label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-showhidden"> {{ $t('map.ed_show_hidden') }}</label>
     <span class="text-muted small" id="netmap-selinfo" style="margin-left: 8px"></span>
     <button class="btn btn-default btn-sm pull-right" id="netmap-exp-btn" style="margin-left: 6px"><i class="fa fa-download"></i> {{ $t('map.exp') }}</button>
     <button class="btn btn-default btn-sm pull-right" id="netmap-diag-btn"><i class="fa fa-stethoscope"></i> {{ $t('map.diag') }}</button>
+</div>
+<div id="netmap-loc" class="panel panel-default" style="display: none">
+    <div class="panel-heading"><button type="button" class="close" id="nl-close">&times;</button><strong>{{ $t('map.loc_title') }}</strong>
+        <span class="text-muted small">{{ $t('map.loc_hint') }}</span></div>
+    <div class="panel-body">
+        <div class="form-inline" style="margin-bottom: 8px">
+            <strong>{{ $t('map.loc_new') }}:</strong>
+            <input id="nl-new" class="form-control input-sm" maxlength="80" placeholder="{{ $t('map.loc_new_ph') }}" style="width: 220px">
+            {{ $t('map.loc_in') }} <select id="nl-parent" class="form-control input-sm"></select>
+            <label class="checkbox-inline"><input type="checkbox" id="nl-withsel" checked> {{ $t('map.loc_withsel') }}</label>
+            <button class="btn btn-primary btn-sm" id="nl-add"><i class="fa fa-plus"></i> {{ $t('map.loc_add') }}</button>
+            <button class="btn btn-default btn-sm" id="nl-librenms" title="{{ $t('map.loc_librenms_tip') }}"><i class="fa fa-magic"></i> {{ $t('map.loc_librenms') }}</button>
+        </div>
+        <div class="form-inline" style="margin-bottom: 8px">
+            <strong>{{ $t('map.loc_selected') }} (<span id="nl-sel">0</span>):</strong>
+            <select id="nl-target" class="form-control input-sm"></select>
+            <button class="btn btn-default btn-sm" id="nl-assign"><i class="fa fa-sign-in"></i> {{ $t('map.loc_assign') }}</button>
+            <button class="btn btn-default btn-sm" id="nl-unassign"><i class="fa fa-sign-out"></i> {{ $t('map.loc_unassign') }}</button>
+        </div>
+        <table class="table table-condensed" style="margin: 0"><thead><tr><th>{{ $t('map.loc_name') }}</th><th>{{ $t('map.loc_parent') }}</th><th>{{ $t('map.loc_color') }}</th><th>{{ $t('map.loc_count') }}</th><th></th><th></th></tr></thead>
+            <tbody id="nl-list"></tbody></table>
+    </div>
 </div>
 <div id="netmap-exp" class="panel panel-default" style="display: none">
     <div class="panel-heading"><button type="button" class="close" id="nx-close">&times;</button><strong>{{ $t('map.exp_title') }}</strong></div>
@@ -284,7 +310,8 @@
         CSRF = @js(csrf_token()),
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
-            'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty')]);
+            'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -296,7 +323,7 @@
         edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
     });
 
-    window.NetMapL2L3 = {network: network, nodes: nodes, edges: edges};   // handle for debugging / browser tests
+    window.NetMapL2L3 = {network: network, nodes: nodes, edges: edges, fit: function () { fitView(null, false); }};   // handle for debugging / browser tests
     var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse', stub: 'dot'};
     function utilColor(u) { return u === null ? '#8aa' : u < 0.3 ? '#5cb85c' : u < 0.6 ? '#f0ad4e' : u < 0.85 ? '#ec7a2f' : '#d9534f'; }
     function human(bps) {
@@ -438,12 +465,12 @@
                     shapeProperties: {useImageSize: true, borderDashes: false},
                     chosen: {node: function (v) { v.shadow = true; v.shadowColor = '#337ab7'; v.shadowSize = 14; v.shadowX = 0; v.shadowY = 0; }}};
         }
-        return {id: n.id, label: cut(n.label, 26), _name: n.label, hidden: !showOutside && (n.group === 'outside' || n.group === 'unknown'), _group: n.group, shape: SHAPE[n.kind] || 'box', size: stub ? 8 : undefined, title: tip(n.title), margin: 8,
+        return {id: n.id, label: cut(n.label, 26), _name: n.label, hidden: !showOutside && (n.group === 'outside' || n.group === 'unknown'), _baseHidden: !showOutside && (n.group === 'outside' || n.group === 'unknown'), _group: n.group, shape: SHAPE[n.kind] || 'box', size: stub ? 8 : undefined, title: tip(n.title), margin: 8,
                 color: {background: bg, border: bd, highlight: {background: bg, border: '#337ab7'}},
                 shapeProperties: {borderDashes: grey ? [4, 4] : false}, _dev: n.device_id, _kind: n.kind};
     }
     // ---------- look of the links (per user): shape, bend, width, colour, dashes, arrows, label, hidden ----------
-    var styles = {}, groups = [], autoBend = {}, showHidden = localStorage.getItem('netmap.showhidden') === '1';
+    var styles = {}, groups = [], locs = [], autoBend = {}, showHidden = localStorage.getItem('netmap.showhidden') === '1';
     var DASH = {solid: false, dashed: [8, 6], dotted: [2, 4]};
     function defWidth(e) { return (e.kind === 'lag' ? 4 : 1) + (e.util || 0) * 5; }
     function hex(c) { return /^#[0-9a-f]{3}$/i.test(c) ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c; }
@@ -465,7 +492,7 @@
                 '\n' + human(e.speed) + (e.util !== null ? ' · ' + Math.round(e.util * 100) + ' %' : '') +
                 (e.source === 'manual' ? (e.note ? '\n' + e.note : '') : '\nin ' + human(e.in_bps) + ' / out ' + human(e.out_bps));
         var clear = 'rgba(0,0,0,0)';
-        return {id: e.id, from: e.from, to: e.to, label: vert ? ' ' : label, font: vert ? {color: 'rgba(0,0,0,0)', strokeWidth: 0, background: 'rgba(0,0,0,0)'} : {color: '#343434', strokeWidth: 0, background: 'rgba(255,255,255,.9)'}, _vlabel: label, _vert: vert, title: tip(t), width: width, hidden: hid && !showHidden, dashes: dash,
+        return {id: e.id, from: e.from, to: e.to, label: vert ? ' ' : label, font: vert ? {color: 'rgba(0,0,0,0)', strokeWidth: 0, background: 'rgba(0,0,0,0)'} : {color: '#343434', strokeWidth: 0, background: 'rgba(255,255,255,.9)'}, _vlabel: label, _vert: vert, title: tip(t), width: width, hidden: hid && !showHidden, _baseHidden: hid && !showHidden, dashes: dash,
                 smooth: shape === 'arc' && bend ? {enabled: true, type: bend > 0 ? 'curvedCW' : 'curvedCCW', roundness: Math.abs(bend)} : {enabled: false},
                 arrows: {to: {enabled: !elbow && (arr === 'to' || arr === 'both'), scaleFactor: .7}, from: {enabled: !elbow && (arr === 'from' || arr === 'both'), scaleFactor: .7}},
                 color: elbow ? {color: clear, highlight: clear, hover: clear} : {color: color, highlight: '#337ab7', hover: '#337ab7'},
@@ -571,6 +598,7 @@
         document.getElementById('netmap-vlan-wrap').style.display = g.show_vlan ? '' : 'none';
         showVlan = !!g.show_vlan;
         fillDevices();
+        applyLoc();
     }
 
     // list of the devices on the map: choose one -> side panel with its ports and port-channels
@@ -594,7 +622,7 @@
                 msg(g.nodes.length ? '' : TXT.empty);
                 var hadPositions = Object.keys(savedPos).length > 0;
                 lastGraph = g; apply(g);
-                if (first) { first = false; network.fit(); }
+                if (first) { first = false; setTimeout(function () { fitView(null, false); }, 300); }
                 document.getElementById('netmap-updated').textContent = TXT.updated + ' ' + new Date(g.generated * 1000).toLocaleTimeString();
             })
             .catch(function (e) { msg(TXT.error + ': ' + e); });
@@ -604,7 +632,7 @@
         first = true; nodes.clear(); edges.clear();
         fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
             .then(function (r) { return r.json(); })
-            .then(function (d) { savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; })
+            .then(function (d) { savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; })
             .catch(function () { savedPos = {}; })
             .then(function () { load(false); });
         clearInterval(timer);
@@ -638,9 +666,21 @@
         // one-time automatic arrangement (physics runs shortly, then stops so nothing moves any more)
         network.setOptions({physics: {enabled: true, solver: 'forceAtlas2Based', forceAtlas2Based: {springLength: 230, gravitationalConstant: -90, avoidOverlap: 0.6}}});
         network.stabilize(300);
-        setTimeout(function () { network.setOptions({physics: {enabled: false}}); network.fit(); }, 2500);
+        setTimeout(function () { network.setOptions({physics: {enabled: false}}); fitView(null, true); }, 2500);
     };
-    document.getElementById('netmap-fit').onclick = function () { network.fit(); };
+    document.getElementById('netmap-fit').onclick = function () { fitView(null, true); };
+    /** Like network.fit(), but the frames of the locations / groups (with the names above the devices) fit in too. */
+    function fitView(ids, anim) {
+        var list = (ids || nodes.getIds()).filter(function (id) { var n = nodes.get(id); return n && !n.hidden; });
+        if (!list.length) return;
+        var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity, inSet = {};
+        function grow(a, b, c, d) { x1 = Math.min(x1, a); y1 = Math.min(y1, b); x2 = Math.max(x2, c); y2 = Math.max(y2, d); }
+        list.forEach(function (id) { inSet[id] = 1; var bb = network.getBoundingBox(id); grow(bb.left, bb.top, bb.right, bb.bottom); });
+        (window.netmapLocFrames ? window.netmapLocFrames() : []).forEach(function (f) { if (f.ids.some(function (id) { return inSet[id]; })) grow(f.x, f.y, f.x + f.w, f.y + f.h); });
+        list.forEach(function (id) { if (groupOf(id) >= 0) { var bb = network.getBoundingBox(id); grow(bb.left - 16, bb.top - 16, bb.right + 16, bb.bottom + 16); } });
+        var el = document.getElementById('netmap-canvas'), k = Math.min(el.clientWidth / (x2 - x1 + 60), el.clientHeight / (y2 - y1 + 60), 1.5);
+        network.moveTo({position: {x: (x1 + x2) / 2, y: (y1 + y2) / 2}, scale: k, animation: anim ? {duration: 400} : false});
+    }
     document.getElementById('netmap-refresh').onclick = function () { load(true); };
     document.getElementById('netmap-save').onclick = function () {
         post({action: 'save_layout', positions: JSON.stringify(network.getPositions())}).then(function (r) {
@@ -650,13 +690,13 @@
     // ---------- Undo: snapshots of positions, link look and groups (Ctrl+Z) ----------
     var undoStack = [];
     function remember() {
-        undoStack.push({pos: network.getPositions(), styles: JSON.parse(JSON.stringify(styles)), groups: JSON.parse(JSON.stringify(groups))});
+        undoStack.push({pos: network.getPositions(), styles: JSON.parse(JSON.stringify(styles)), groups: JSON.parse(JSON.stringify(groups)), locs: JSON.parse(JSON.stringify(locs))});
         if (undoStack.length > 60) undoStack.shift();
     }
     function undo() {
         var u = undoStack.pop();
         if (!u) { msg(TXT.nothing_undo); setTimeout(function () { msg(''); }, 1500); return; }
-        styles = u.styles; groups = u.groups;
+        styles = u.styles; groups = u.groups; locs = u.locs || locs;
         Object.keys(u.pos).forEach(function (id) { if (nodes.get(id)) network.moveNode(id, u.pos[id].x, u.pos[id].y); });
         rerender(); network.redraw();
         post({action: 'save_layout', positions: JSON.stringify(network.getPositions())}).then(function (r) { if (r.ok) savedPos = network.getPositions(); });
@@ -854,7 +894,7 @@
     function saveStylesSoon() {
         clearTimeout(stylesTimer);
         stylesTimer = setTimeout(function () {
-            post({action: 'save_styles', styles: JSON.stringify({edges: styles, groups: groups})}).then(function (r) { if (!r.ok) msg(TXT.error); }).catch(function () { msg(TXT.error); });
+            post({action: 'save_styles', styles: JSON.stringify({edges: styles, groups: groups, locations: locs})}).then(function (r) { if (!r.ok) msg(TXT.error); }).catch(function () { msg(TXT.error); });
         }, 600);
     }
     window.netmapSaveStyles = function () { saveStylesSoon(); };
@@ -980,7 +1020,7 @@
     var vertLines = [];
     function vertical() {
         var out = {}, pairs = {}, lines = [];
-        edges.get({filter: function (o) { var sh = styles[o.id] && styles[o.id].shape; return !o.hidden && (!sh || sh === 'straight'); }}).forEach(function (o) {
+        edges.get({filter: function (o) { var sh = styles[o.id] && styles[o.id].shape; return !o.hidden && !o._agg && (!sh || sh === 'straight'); }}).forEach(function (o) {
             var na = nodes.get(o.from), nb = nodes.get(o.to); if (!na || !nb || na.hidden || nb.hidden || o.from === o.to) return;
             var a, b; try { a = network.getBoundingBox(o.from); b = network.getBoundingBox(o.to); } catch (x) { return; }
             var up = a.bottom <= b.top ? [o.from, a, o.to, b] : b.bottom <= a.top ? [o.to, b, o.from, a] : null; if (!up) return;
@@ -1108,10 +1148,265 @@
         network.redraw(); saveStylesSoon(); updAlign();
     };
 
+    // ======================= LOCATIONS: Lokalita > Budova/objekt > Miesto (3 levels), frames, collapse, LibreNMS proposal =======================
+    function lesc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    var LOC_COLORS = ['#8a6d3b', '#2e8b57', '#8e44ad'];
+    function locById(id) { for (var i = 0; i < locs.length; i++) if (locs[i].id === id) return locs[i]; return null; }
+    function locDepth(l) { var d = 0, p = l.parent; while (p && d < 5) { d++; var q = locById(p); p = q ? q.parent : null; } return d; }
+    function locOf(nid) { for (var i = 0; i < locs.length; i++) if (locs[i].members.indexOf(nid) >= 0) return locs[i]; return null; }
+    function locChain(l) { var c = []; while (l && c.length < 5) { c.unshift(l); l = l.parent ? locById(l.parent) : null; } return c; }   // root first
+    function locKids(id) { return locs.filter(function (l) { return l.parent === id; }); }
+    function locAll(l) { var out = l.members.slice(); locKids(l.id).forEach(function (k) { out = out.concat(locAll(k)); }); return out; }
+    function locPath(l) { return locChain(l).map(function (x) { return x.name; }).join(' › '); }
+    function locColor(l) { return l.color || LOC_COLORS[locDepth(l) % 3]; }
+    function locRep(nid) {   // the top-most collapsed location the node is in (the node is drawn as that location)
+        var l = locOf(nid); if (!l) return null;
+        var c = locChain(l); for (var i = 0; i < c.length; i++) if (c[i].collapsed) return c[i];
+        return null;
+    }
+    function locOpen(l) { return !locChain(l).some(function (x) { return x.collapsed; }); }
+    function locSorted() {   // tree order: parent, its children, ...
+        var out = []; function walk(p) { locs.filter(function (l) { return (l.parent || null) === p; }).sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (l) { out.push(l); walk(l.id); }); }
+        walk(null); return out;
+    }
+    function saveLoc() { saveStylesSoon(); applyLoc(); network.redraw(); fillLocView(); if (locDlg.style.display !== 'none') drawLocDlg(); }
+
+    /** Collapsed locations: members hidden, one building node instead, links to the rest of the map merged into one line "N links". */
+    function applyLoc() {
+        var upd = [], repOf = {};
+        nodes.get().forEach(function (n) {
+            if (n._loc) return;
+            var r = locRep(n.id), want = r ? true : !!n._baseHidden;
+            if (r) repOf[n.id] = r.id;
+            if (!!n.hidden !== want) upd.push({id: n.id, hidden: want});
+        });
+        if (upd.length) {
+            nodes.update(upd);
+            var hid = network.getSelectedNodes().filter(function (id) { return nodes.get(id) && nodes.get(id).hidden; });   // hidden things must not stay selected
+            if (hid.length) { network.selectNodes(network.getSelectedNodes().filter(function (id) { return hid.indexOf(id) < 0; })); setTimeout(updAlign, 0); }
+        }
+        var reps = {}, have = {};
+        Object.keys(repOf).forEach(function (id) { (reps[repOf[id]] = reps[repOf[id]] || []).push(id); });
+        Object.keys(reps).forEach(function (lid) {
+            var l = locById(lid), ids = reps[lid], pos = network.getPositions(ids), cx = 0, cy = 0, nid = 'l:' + lid;
+            ids.forEach(function (i) { cx += pos[i].x; cy += pos[i].y; });
+            have[nid] = 1;
+            var o = {id: nid, label: '', _name: l.name, _loc: lid, _members: ids, _group: 'selected', hidden: false, shape: 'image', shapeProperties: {useImageSize: true},
+                image: objectSvg({kind: 'building', label: l.name + ' (' + ids.length + ')', color: locColor(l), width: 110, height: 78}),
+                title: tip(locPath(l) + '\n' + ids.length + ' ' + TXT.loc_devs + '\n' + TXT.loc_dbl_open),
+                chosen: {node: function (v) { v.shadow = true; v.shadowColor = '#337ab7'; v.shadowSize = 14; v.shadowX = 0; v.shadowY = 0; }}};
+            if (nodes.get(nid)) nodes.update(o); else { o.x = Math.round(cx / ids.length); o.y = Math.round(cy / ids.length); nodes.add(o); }
+        });
+        nodes.get({filter: function (n) { return n._loc && !have[n.id]; }}).forEach(function (n) { nodes.remove(n.id); });
+        var agg = {}, eupd = [], haveE = {};
+        edges.get().forEach(function (e) {
+            if (e._agg) return;
+            var a = repOf[e.from] ? 'l:' + repOf[e.from] : e.from, b = repOf[e.to] ? 'l:' + repOf[e.to] : e.to, col = a !== e.from || b !== e.to;
+            var want = col ? true : !!e._baseHidden;
+            if (!!e.hidden !== want) eupd.push({id: e.id, hidden: want});
+            if (col && a !== b && !e._baseHidden && !nodes.get(a).hidden && !nodes.get(b).hidden) {
+                var k = a < b ? a + '|' + b : b + '|' + a; agg[k] = agg[k] || {a: a, b: b, n: 0, sp: 0}; agg[k].n++; agg[k].sp += (e._raw && e._raw.speed) || 0;
+            }
+        });
+        if (eupd.length) edges.update(eupd);
+        Object.keys(agg).forEach(function (k) {
+            var g = agg[k], id = 'x:' + k, lab = g.n + ' ' + (g.n === 1 ? TXT.loc_link1 : g.n < 5 ? TXT.loc_link2 : TXT.loc_link5) + (g.sp ? '\n' + speedShort(g.sp) : '');
+            haveE[id] = 1;
+            edges.update({id: id, from: g.a, to: g.b, _agg: true, label: lab, _vlabel: lab, width: Math.min(12, 2 + g.n), color: {color: '#555555', highlight: '#337ab7', hover: '#337ab7'},
+                smooth: {enabled: false}, dashes: false, hidden: false, font: {color: '#333', strokeWidth: 0, background: 'rgba(255,255,255,.9)', bold: true},
+                title: tip(lab.replace('\n', ' · ')), _raw: {id: id, from_port: '', to_port: '', speed: g.sp, kind: 'agg', source: 'agg', protocol: ''}, _color: '#555555', _shape: 'straight', _arrows: 'none'});
+        });
+        edges.get({filter: function (e) { return e._agg && !haveE[e.id]; }}).forEach(function (e) { edges.remove(e.id); });
+    }
+
+    /** Frames of the open locations (outer ones bigger), with the name; also used by the export. */
+    var locHits = [];
+    function locFrames() {
+        var out = [];
+        locSorted().forEach(function (l) {
+            if (!locOpen(l)) return;
+            var ids = locAll(l).filter(function (id) { var n = nodes.get(id); return n && !n.hidden; });
+            if (!ids.length) return;
+            var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+            ids.forEach(function (id) { var bb = network.getBoundingBox(id); x1 = Math.min(x1, bb.left); y1 = Math.min(y1, bb.top); x2 = Math.max(x2, bb.right); y2 = Math.max(y2, bb.bottom); });
+            var d = locDepth(l), pad = 18 + 22 * (2 - Math.min(2, d)), top = pad + 24;
+            out.push({id: l.id, title: l.name, color: locColor(l), depth: d, ids: ids, x: x1 - pad, y: y1 - top, w: x2 - x1 + 2 * pad, h: y2 - y1 + pad + top});
+        });
+        return out;
+    }
+    network.on('beforeDrawing', function (ctx) {
+        locHits = [];
+        locFrames().forEach(function (f) {
+            ctx.save(); ctx.strokeStyle = f.color; ctx.lineWidth = 2.2 - f.depth * .5; ctx.globalAlpha = 1; ctx.fillStyle = f.color;
+            ctx.globalAlpha = .045; ctx.fillRect(f.x, f.y, f.w, f.h); ctx.globalAlpha = 1;
+            ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.stroke();
+            ctx.font = 'bold ' + (16 - f.depth * 1.5) + 'px Arial'; ctx.textBaseline = 'middle';
+            var tw = ctx.measureText(f.title).width + 30;
+            ctx.fillStyle = f.color; ctx.fillRect(f.x, f.y, tw, 24);
+            ctx.fillStyle = '#ffffff'; ctx.fillText('▾ ' + f.title, f.x + 7, f.y + 12.5); ctx.restore();
+            locHits.push({id: f.id, x: f.x, y: f.y, w: tw, h: 24, ids: f.ids});
+        });
+    });
+    function locHit(e) {
+        var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top});
+        for (var i = locHits.length - 1; i >= 0; i--) { var h = locHits[i]; if (c.x >= h.x && c.x <= h.x + h.w && c.y >= h.y && c.y <= h.y + h.h) return {h: h, c: c}; }
+        return null;
+    }
+    // drag a location by its name = move everything in it; double click on the name = collapse it
+    var ldrag = null;
+    canvasEl.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        var t = locHit(e); if (!t) return;
+        ldrag = {ids: t.h.ids, last: t.c, moved: false}; remember(); network.selectNodes(t.h.ids); updAlign();
+        e.stopPropagation(); e.preventDefault();
+    }, true);
+    canvasEl.addEventListener('mousedown', function (e) { if (ldrag) { e.stopPropagation(); e.preventDefault(); } }, true);
+    canvasEl.addEventListener('pointermove', function (e) { if (!ldrag && !vdrag) { var t = locHit(e); if (t) canvasEl.style.cursor = 'move'; } });
+    document.addEventListener('pointermove', function (e) {
+        if (!ldrag) return;
+        var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top}), dx = c.x - ldrag.last.x, dy = c.y - ldrag.last.y;
+        var pos = network.getPositions(ldrag.ids);
+        ldrag.ids.forEach(function (id) { network.moveNode(id, pos[id].x + dx, pos[id].y + dy); });
+        ldrag.last = c; ldrag.moved = true;
+    });
+    document.addEventListener('pointerup', function () { if (ldrag) { if (ldrag.moved) saveLayoutSoon(); ldrag = null; } });
+    canvasEl.addEventListener('dblclick', function (e) {
+        var t = locHit(e); if (!t) return;
+        var l = locById(t.h.id); if (!l) return;
+        remember(); l.collapsed = true; network.unselectAll(); saveLoc();
+    });
+    // collapsed location: double click opens it, dragging it moves its devices along
+    network.on('doubleClick', function (p) {
+        if (!p.nodes.length) return;
+        var n = nodes.get(p.nodes[0]); if (!n || !n._loc) return;
+        var l = locById(n._loc); if (!l) return;
+        remember(); locChain(l).forEach(function (x) { x.collapsed = false; }); saveLoc();
+    });
+    var locDragFrom = {};
+    network.on('dragStart', function (p) { locDragFrom = network.getPositions(p.nodes.filter(function (id) { return String(id).indexOf('l:') === 0; })); });
+    network.on('dragEnd', function (p) {
+        Object.keys(locDragFrom).forEach(function (id) {
+            var n = nodes.get(id); if (!n) return;
+            var to = network.getPositions([id])[id], dx = to.x - locDragFrom[id].x, dy = to.y - locDragFrom[id].y, pos = network.getPositions(n._members);
+            n._members.forEach(function (m) { if (pos[m]) network.moveNode(m, pos[m].x + dx, pos[m].y + dy); });
+        });
+        if (Object.keys(locDragFrom).length) saveLayoutSoon();
+        locDragFrom = {};
+    });
+
+    // ---- toolbar: Locations dialog + what to show (all open / all collapsed / only one location) ----
+    var locView = $('netmap-locview'), locDlg = $('netmap-loc');
+    function fillLocView() {
+        locView.innerHTML = '<option value="">' + lesc(TXT.loc_view) + '</option><option value="_open">' + lesc(TXT.loc_all_open) + '</option><option value="_shut">' + lesc(TXT.loc_all_shut) + '</option>' +
+            locSorted().map(function (l) { return '<option value="' + l.id + '">' + lesc(TXT.loc_only + ': ' + locPath(l)) + '</option>'; }).join('');
+        locView.disabled = !locs.length;
+    }
+    locView.onchange = function () {
+        var v = locView.value; if (!v) return;
+        remember();
+        if (v === '_open') locs.forEach(function (l) { l.collapsed = false; });
+        else if (v === '_shut') locs.forEach(function (l) { l.collapsed = !l.parent; });   // top level collapsed = everything in it collapsed
+        else {   // only this location open: its parents and everything inside it open, all other top-level ones collapsed
+            var t = locById(v), keep = {};
+            locChain(t).forEach(function (x) { keep[x.id] = 1; });
+            (function walk(id) { keep[id] = 1; locKids(id).forEach(function (k) { walk(k.id); }); })(t.id);
+            locs.forEach(function (l) { l.collapsed = !keep[l.id]; });
+            setTimeout(function () { var f = locFrames().filter(function (x) { return x.id === v; })[0]; if (f) fitView(f.ids, true); }, 50);
+        }
+        locView.value = ''; saveLoc();
+    };
+    $('netmap-loc-btn').onclick = function () { locDlg.style.display = locDlg.style.display === 'none' ? '' : 'none'; drawLocDlg(); };
+    $('nl-close').onclick = function () { locDlg.style.display = 'none'; };
+    function selForLoc() {   // selected devices / objects; a group comes whole; a collapsed location = its devices
+        var out = [];
+        network.getSelectedNodes().forEach(function (id) {
+            var n = nodes.get(id); if (!n) return;
+            if (n._loc) { out = out.concat(n._members); return; }
+            if (!(n._dev || n._own) || n._group !== 'selected') return;
+            var gi = groupOf(id); out = out.concat(gi >= 0 ? groups[gi] : [id]);
+        });
+        return out.filter(function (x, i) { return out.indexOf(x) === i; });
+    }
+    function newLocId() { var m = 0; locs.forEach(function (l) { m = Math.max(m, parseInt(l.id.slice(1), 10) || 0); }); return 'l' + (m + 1); }
+    function parentOptions(skip) {
+        return '<option value="">' + lesc(TXT.loc_top) + '</option>' + locSorted().filter(function (l) { return locDepth(l) < 2 && l.id !== skip && (!skip || locChain(l).every(function (x) { return x.id !== skip; })); })
+            .map(function (l) { return '<option value="' + l.id + '">' + lesc(locPath(l)) + '</option>'; }).join('');
+    }
+    function drawLocDlg() {
+        var sel = selForLoc();
+        $('nl-sel').textContent = sel.length;
+        $('nl-target').innerHTML = locSorted().map(function (l) { return '<option value="' + l.id + '">' + lesc(locPath(l)) + '</option>'; }).join('');
+        $('nl-assign').disabled = !sel.length || !locs.length; $('nl-unassign').disabled = !sel.length;
+        $('nl-parent').innerHTML = parentOptions(null);
+        var rows = locSorted().map(function (l) {
+            var d = locDepth(l), n = locAll(l).length;
+            return '<tr data-id="' + l.id + '"><td style="padding-left:' + (6 + d * 22) + 'px">' + (d ? '└ ' : '') +
+                '<input class="form-control input-sm nl-name" value="' + lesc(l.name) + '" style="display:inline-block;width:200px"></td>' +
+                '<td><select class="form-control input-sm nl-par">' + parentOptions(l.id) + '</select></td>' +
+                '<td><input type="color" class="nl-col" value="' + locColor(l) + '" style="width:36px;height:26px;padding:0;border:0"></td>' +
+                '<td class="text-center">' + n + '</td>' +
+                '<td><label class="small" style="font-weight:normal"><input type="checkbox" class="nl-shut"' + (l.collapsed ? ' checked' : '') + '> ' + lesc(TXT.loc_collapsed) + '</label></td>' +
+                '<td><button class="btn btn-default btn-xs nl-fit" title="' + lesc(TXT.loc_show) + '"><i class="fa fa-search"></i></button> ' +
+                '<button class="btn btn-danger btn-xs nl-del" title="' + lesc(TXT.loc_delete) + '"><i class="fa fa-trash"></i></button></td></tr>';
+        }).join('');
+        $('nl-list').innerHTML = rows || '<tr><td class="text-muted">' + lesc(TXT.loc_none) + '</td></tr>';
+        Array.prototype.forEach.call($('nl-list').querySelectorAll('tr[data-id]'), function (tr) {
+            var l = locById(tr.getAttribute('data-id'));
+            tr.querySelector('.nl-par').value = l.parent || '';
+            tr.querySelector('.nl-name').onchange = function () { if (this.value.trim()) { remember(); l.name = this.value.trim().slice(0, 80); saveLoc(); } };
+            tr.querySelector('.nl-par').onchange = function () { remember(); l.parent = this.value || null; saveLoc(); };
+            tr.querySelector('.nl-col').onchange = function () { remember(); l.color = this.value; saveLoc(); };
+            tr.querySelector('.nl-shut').onchange = function () { remember(); l.collapsed = this.checked; saveLoc(); };
+            tr.querySelector('.nl-fit').onclick = function () {
+                locChain(l).forEach(function (x) { x.collapsed = false; }); saveLoc();
+                var ids = locAll(l).filter(function (id) { return nodes.get(id); }); if (ids.length) fitView(ids, true);
+            };
+            tr.querySelector('.nl-del').onclick = function () {
+                if (!confirm(TXT.loc_confirm_del.replace(':name', l.name))) return;
+                remember();
+                var up = l.parent ? locById(l.parent) : null;
+                locKids(l.id).forEach(function (k) { k.parent = l.parent; });
+                if (up) up.members = up.members.concat(l.members);
+                locs = locs.filter(function (x) { return x !== l; }); saveLoc();
+            };
+        });
+    }
+    function assign(ids, l) {
+        locs.forEach(function (x) { x.members = x.members.filter(function (m) { return ids.indexOf(m) < 0; }); });
+        if (l) l.members = l.members.concat(ids);
+    }
+    $('nl-add').onclick = function () {
+        var name = $('nl-new').value.trim(); if (!name) { $('nl-new').focus(); return; }
+        remember();
+        var l = {id: newLocId(), name: name.slice(0, 80), parent: $('nl-parent').value || null, color: null, collapsed: false, members: []};
+        locs.push(l);
+        var ids = selForLoc(); if (ids.length && $('nl-withsel').checked) assign(ids, l);
+        $('nl-new').value = ''; saveLoc();
+    };
+    $('nl-assign').onclick = function () { var l = locById($('nl-target').value), ids = selForLoc(); if (!l || !ids.length) return; remember(); assign(ids, l); saveLoc(); };
+    $('nl-unassign').onclick = function () { var ids = selForLoc(); if (!ids.length) return; remember(); assign(ids, null); saveLoc(); };
+    $('nl-librenms').onclick = function () {   // LibreNMS "Location" of every device -> top level locations (only devices not in a location yet)
+        fetch(URL + '?api=locations', {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.json(); }).then(function (r) {
+            var m = r.locations || {}, made = 0, put = 0;
+            remember();
+            Object.keys(m).forEach(function (id) {
+                if (!nodes.get(id) || locOf(id)) return;
+                var name = String(m[id]).slice(0, 80), l = locs.filter(function (x) { return !x.parent && x.name === name; })[0];
+                if (!l) { l = {id: newLocId(), name: name, parent: null, color: null, collapsed: false, members: []}; locs.push(l); made++; }
+                var gi = groupOf(id); (gi >= 0 ? groups[gi] : [id]).forEach(function (x) { if (!locOf(x)) { l.members.push(x); put++; } });
+            });
+            saveLoc(); msg(TXT.loc_proposed.replace(':n', put).replace(':l', made), put ? 'success' : 'info');
+        }).catch(function () { msg(TXT.error); });
+    };
+    network.on('select', function () { if (locDlg.style.display !== 'none') drawLocDlg(); });
+    network.on('deselectNode', function () { if (locDlg.style.display !== 'none') drawLocDlg(); });
+    fillLocView();
+    window.netmapLocFrames = locFrames;
+
     // ---- buttons follow the selection ----
     window.netmapEditorButtons = function () {
         var n = network.getSelectedNodes(), e = network.getSelectedEdges(), devs = selDevices();
-        if (!n.length && e.length === 1) openEdge(e[0]); else closeEdge();
+        if (!n.length && e.length === 1 && !(edges.get(e[0]) || {})._agg) openEdge(e[0]); else closeEdge();
         if (window.netmapObjPanel) window.netmapObjPanel(n.length === 1 && nodes.get(n[0]) && nodes.get(n[0])._own ? n[0] : null);
         $('netmap-group').disabled = devs.length < 2;
         $('netmap-ungroup').disabled = !n.some(function (x) { return groupOf(x) >= 0; });
@@ -1120,7 +1415,7 @@
 
     // ---- Delete key: "?" points, a link (manual = delete, automatic = hide), devices off the map ----
     function deleteEdge(id) {
-        var o = edges.get(id); if (!o) return;
+        var o = edges.get(id); if (!o || o._agg) return;
         if (o._raw.source === 'manual') {
             if (!ADMIN || !confirm(ED.confirm_del)) return;
             post({action: 'delete_link', id: o._raw.manual_id}).then(function (r) { if (r.ok) { closeEdge(); load(true); } else msg(TXT.error); }).catch(function () { msg(TXT.error); });
@@ -1425,10 +1720,10 @@
         var btn = this, f = expFmt();
         if (!window.NetMapExport) { msg(TXT.error); return; }
         btn.disabled = true; msg(TXT.exp_wait, 'info');
-        window.NetMapExport.run({network: network, nodes: nodes, edges: edges, styles: function () { return styles; }, groups: function () { return groups; }, vertLines: function () { return vertLines; }},
+        window.NetMapExport.run({network: network, nodes: nodes, edges: edges, styles: function () { return styles; }, groups: function () { return groups; }, vertLines: function () { return vertLines; }, locFrames: function () { return window.netmapLocFrames ? window.netmapLocFrames() : []; }},
             {format: f, scale: parseInt(document.getElementById('nx-scale').value, 10), paper: document.getElementById('nx-paper').value, orient: document.getElementById('nx-orient').value,
              w: parseFloat(document.getElementById('nx-w').value), h: parseFloat(document.getElementById('nx-h').value), onlySelected: document.getElementById('nx-sel').checked},
-            {version: @js($version), map: map, base: URL + '?v=' + encodeURIComponent(@js($version)), title: 'NetMapL2L3 · ' + map.toUpperCase() + ' · ' + new Date().toLocaleString()})
+            {version: @js($version), map: map, base: URL + '?v=' + encodeURIComponent(@js($version)), locations: locs, title: 'NetMapL2L3 · ' + map.toUpperCase() + ' · ' + new Date().toLocaleString()})
             .then(function () { msg(TXT.exp_done, 'success'); }, function (e) { msg(e && e.message === 'empty' ? TXT.exp_empty : TXT.error + ': ' + (e && e.message)); })
             .then(function () { btn.disabled = false; });
     };

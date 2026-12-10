@@ -61,6 +61,24 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 - Front panels are drawn from the device config (Oxidized) or, for MikroTik, from the model name (e.g. CRS326-24S+2Q+);
   green ports are UP in LibreNMS.
 
+## Locations
+
+Button **Locations** on the map (every user has own locations, like groups and the link look):
+
+- Up to **3 levels**, e.g. *Rastislavova › Server room DC01 › Rack A3* or *SNP › Monoblok01 › 1st floor server room*.
+- **New**: name + "in" (parent) + *put the selected into it*. **Put into location / Take out of location** for the selected
+  devices; a group always goes whole. A device is in one location only (the most specific one).
+- On the map every location is a coloured frame with its name (outer levels bigger). **Drag the name** = move everything
+  in the location. **Double click the name** = collapse it.
+- **Collapsed** location = one building icon "Name (N)"; links to the rest of the map are merged into one line
+  **"N links"** with the summed speed. Double click the building = open it; dragging it moves its devices along.
+- **Locations: show…**: *Collapse all* (overview with the number of links between the locations), *Open all*,
+  *Only: <location>* (that one open, all others collapsed, zoomed to it).
+- **Proposal from LibreNMS**: the *Location* field of every device (devices.location_id -> locations.location) creates
+  top-level locations, only for devices that are not in a location yet.
+- Name, parent, colour and collapsed state can be changed in the list; deleting a location keeps the devices
+  (they go to the parent location). Undo (Ctrl+Z) works. The export includes the location frames (JSON: `locations`).
+
 ## Export
 
 Button **Export** on the map (every user who can see the map). It exports the whole map, not only the view, with the layout,

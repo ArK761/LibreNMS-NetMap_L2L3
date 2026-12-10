@@ -98,6 +98,10 @@
             g.forEach(function (id) { var bb = box[id]; if (bb) { x1 = Math.min(x1, bb.left); y1 = Math.min(y1, bb.top); x2 = Math.max(x2, bb.right); y2 = Math.max(y2, bb.bottom); } });
             if (x1 !== Infinity) frames.push({members: g.filter(function (id) { return box[id]; }), x: x1 - 14, y: y1 - 14, w: x2 - x1 + 28, h: y2 - y1 + 28});
         });
+        (ctx.locFrames ? ctx.locFrames() : []).forEach(function (f) {   // locations: solid coloured frames with the name
+            var ids = f.ids.filter(function (id) { return box[id]; });
+            if (ids.length) frames.unshift({members: ids, x: f.x, y: f.y, w: f.w, h: f.h, title: f.title, color: f.color, depth: f.depth, loc: f.id});
+        });
         var X1 = Infinity, Y1 = Infinity, X2 = -Infinity, Y2 = -Infinity;
         function grow(x1, y1, x2, y2) { X1 = Math.min(X1, x1); Y1 = Math.min(Y1, y1); X2 = Math.max(X2, x2); Y2 = Math.max(Y2, y2); }
         nodes.forEach(function (n) { grow(n.bb.left, n.bb.top, n.bb.right, n.bb.bottom); });
@@ -162,6 +166,13 @@
         o += '<rect x="' + num(sc.x) + '" y="' + num(sc.y) + '" width="' + num(sc.w) + '" height="' + num(sc.h) + '" fill="#ffffff"/>';
         if (title) o += '<text x="' + num(sc.x + 12) + '" y="' + num(sc.y + 20) + '" font-family="' + FONT + '" font-size="13" fill="#666666">' + esc(title) + '</text>';
         sc.frames.forEach(function (f) {
+            if (f.loc) {
+                var fs = 16 - f.depth * 1.5, tw = String(f.title).length * fs * .62 + 30;
+                o += '<rect x="' + num(f.x) + '" y="' + num(f.y) + '" width="' + num(f.w) + '" height="' + num(f.h) + '" fill="' + f.color + '" fill-opacity="0.045" stroke="' + f.color + '" stroke-width="' + num(2.2 - f.depth * .5) + '"/>' +
+                    '<rect x="' + num(f.x) + '" y="' + num(f.y) + '" width="' + num(tw) + '" height="24" fill="' + f.color + '"/>' +
+                    '<text x="' + num(f.x + 8) + '" y="' + num(f.y + 17) + '" font-family="' + FONT + '" font-size="' + fs + '" font-weight="bold" fill="#ffffff">' + esc(f.title) + '</text>';
+                return;
+            }
             o += '<rect x="' + num(f.x) + '" y="' + num(f.y) + '" width="' + num(f.w) + '" height="' + num(f.h) + '" fill="#337ab7" fill-opacity="0.05" stroke="#337ab7" stroke-width="1.5" stroke-dasharray="6 4"/>';
         });
         sc.edges.forEach(function (e) { o += edgeSvg(e, sc.box); });
@@ -182,7 +193,8 @@
                 return {id: e.id, from: e.from, to: e.to, from_port: r.from_port || null, to_port: r.to_port || null, speed: r.speed || null, kind: r.kind || null,
                     source: r.source || null, protocol: r.protocol || null, members: r.members || null, label: e.label, shape: e.kind, look: e.style};
             }),
-            groups: sc.frames.map(function (f) { return f.members; })
+            groups: sc.frames.filter(function (f) { return !f.loc; }).map(function (f) { return f.members; }),
+            locations: (meta.locations || []).map(function (l) { return {id: l.id, name: l.name, parent: l.parent, color: l.color, collapsed: l.collapsed, members: l.members}; })
         }, null, 2);
     }
 
@@ -193,7 +205,8 @@
         function geo(x, y, w, h) { return '<mxGeometry x="' + num(x - sc.x) + '" y="' + num(y - sc.y) + '" width="' + num(w) + '" height="' + num(h) + '" as="geometry"/>'; }
         function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
         sc.frames.forEach(function (f) {
-            cells.push('<mxCell id="' + id() + '" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#F3F7FB;strokeColor=#337AB7;" vertex="1" parent="1">' + geo(f.x, f.y, f.w, f.h) + '</mxCell>');
+            if (f.loc) cells.push('<mxCell id="' + id() + '" value="' + esc(f.title) + '" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=' + f.color + ';strokeWidth=2;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=' + (16 - f.depth * 1.5) + ';fontColor=' + f.color + ';" vertex="1" parent="1">' + geo(f.x, f.y, f.w, f.h) + '</mxCell>');
+            else cells.push('<mxCell id="' + id() + '" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#F3F7FB;strokeColor=#337AB7;" vertex="1" parent="1">' + geo(f.x, f.y, f.w, f.h) + '</mxCell>');
         });
         sc.nodes.forEach(function (n) {
             var i = ids[n.id] = id(), st;
