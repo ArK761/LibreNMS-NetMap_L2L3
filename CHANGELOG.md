@@ -74,3 +74,6 @@
 ## 0.4.3
 - Fix: the same port-channel drawn twice when one end reported only some members (now one link per pair of port-channels, members merged; far end named by its port-channel).
 - Fix: port-channel speed = members x member speed (200G was shown as 100G).
+
+## 0.5.0
+- Switches are drawn as a front panel (model name + real physical ports from LibreNMS: two rows, SFP/QSFP bigger, LED = link state) instead of a plain box.

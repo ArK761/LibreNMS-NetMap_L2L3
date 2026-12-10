@@ -60,9 +60,13 @@ class L2Source
         $lagData = self::lagInfo($allowed);   // member port id => [lag port id, lag name, source]
         $lags = $lagData['map'];
 
+        $panels = self::panels($allowedIds);
+
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
             $devices[] = [
+                'hardware' => trim((string) $d->hardware),
+                'panel' => $panels[(int) $d->device_id] ?? [],
                 'device_id' => (int) $d->device_id,
                 'name' => (string) $d->displayName(),
                 'type' => (string) $d->type,
@@ -218,5 +222,30 @@ class L2Source
         }
 
         return $out;
+    }
+
+    /** Physical ports of the selected devices for the front-panel picture. @return array<int, array> */
+    private static function panels(array $deviceIds): array
+    {
+        try {
+            $rows = Port::whereIn('device_id', $deviceIds)->where('deleted', 0)
+                ->get(['device_id', 'ifName', 'ifDescr', 'ifType', 'ifSpeed', 'ifHighSpeed', 'ifOperStatus']);
+        } catch (\Throwable) {
+            return [];
+        }
+        $by = [];
+        foreach ($rows as $p) {
+            if (! in_array(strtolower((string) $p->ifType), ['ethernetcsmacd', 'gigabitethernet', 'fastethernet', 'ethernet-csmacd'], true)) {
+                continue;
+            }
+            $by[(int) $p->device_id][] = [
+                'name' => (string) ($p->ifName ?: $p->ifDescr),
+                'speed' => max((float) $p->ifSpeed, (float) $p->ifHighSpeed * 1e6),
+                'up' => strtolower((string) $p->ifOperStatus) === 'up',
+                'type' => (string) $p->ifType,
+            ];
+        }
+
+        return array_map([Faceplate::class, 'compact'], $by);
     }
 }

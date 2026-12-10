@@ -122,9 +122,49 @@
 
     function tip(text) { var e = document.createElement('div'); e.style.whiteSpace = 'pre'; e.textContent = text; return e; }
 
+
+    /** Front panel of a switch drawn from the real ports: two rows (odd/even) like a real box, SFP/QSFP ports bigger, LED = link state. */
+    function panelSvg(n) {
+        var P = n.panel, g1 = [], g10 = [], g40 = [];
+        P.forEach(function (p) { (p[1] >= 40 ? g40 : p[1] >= 10 ? g10 : g1).push(p); });
+        var cols = Math.ceil(g1.length / 2) + Math.ceil(g10.length / 2) + g40.length;
+        var cw = Math.max(9, Math.min(16, Math.floor(340 / Math.max(1, cols + 2)))), ph = Math.round(cw * .72), gap = 3;
+        var x = 14, top = 30, parts = [];
+        function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+        function port(px, py, w, h, p, cls) {
+            var edge = cls >= 40 ? '#e0954a' : cls >= 10 ? '#5aa0e6' : '#8b9099';
+            parts.push('<rect x="' + px + '" y="' + py + '" width="' + w + '" height="' + h + '" rx="1.5" fill="' + (p[2] ? '#3fbf5a' : '#15181c') + '" stroke="' + edge + '" stroke-width="1.2"/>');
+        }
+        function block(list, cls, w) {
+            var rows = cls >= 40 ? 1 : 2, c = Math.ceil(list.length / rows);
+            list.forEach(function (p, i) {
+                var col = cls >= 40 ? i : Math.floor(i / 2), row = cls >= 40 ? 0 : i % 2;
+                port(x + col * (w + gap), top + row * (ph + gap) + (cls >= 40 ? (ph + gap) / 2 : 0), w, cls >= 40 ? ph + 2 : ph, p, cls);
+            });
+            x += c * (w + gap) + 8;
+        }
+        if (g1.length) block(g1, 1, cw);
+        if (g10.length) block(g10, 10, cw);
+        if (g40.length) block(g40, 40, Math.round(cw * 1.6));
+        var W = Math.max(150, x + 6), H = top + 2 * ph + gap + 12, down = n.status === 'down';
+        var title = esc(cut(n.hardware || n.label, Math.floor(W / 6.5)));
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
+            '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="4" fill="#2b2f36" stroke="' + (down ? '#d9534f' : '#8b9099') + '" stroke-width="' + (down ? 3 : 1.5) + '"/>' +
+            '<rect x="1" y="1" width="' + (W - 2) + '" height="20" rx="4" fill="#4a505a"/>' +
+            '<circle cx="11" cy="11" r="3.5" fill="' + (down ? '#d9534f' : '#3fbf5a') + '"/>' +
+            '<text x="20" y="15" font-family="Arial,Helvetica,sans-serif" font-size="11" fill="#f1f3f5">' + title + '</text>' +
+            parts.join('') + '</svg>';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
     function toNode(n) {
         var grey = n.group !== 'selected', stub = n.kind === 'stub', down = n.status === 'down';
         var bg = grey ? '#e6e6e6' : down ? '#f2dede' : '#dff0d8', bd = grey ? '#aaa' : down ? '#d9534f' : '#5cb85c';
+        if (n.panel && n.panel.length && n.kind === 'switch') {
+            return {id: n.id, label: cut(n.label, 30), hidden: false, _group: n.group, shape: 'image', image: panelSvg(n), title: tip(n.title), _dev: n.device_id,
+                    shapeProperties: {useImageSize: true, borderDashes: false}, font: {vadjust: 2},
+                    chosen: {node: function (v) { v.shadow = true; v.shadowColor = '#337ab7'; v.shadowSize = 14; v.shadowX = 0; v.shadowY = 0; }}};
+        }
         return {id: n.id, label: cut(n.label, 26), hidden: !showOutside && (n.group === 'outside' || n.group === 'unknown'), _group: n.group, shape: SHAPE[n.kind] || 'box', size: stub ? 8 : undefined, title: tip(n.title), margin: 8,
                 color: {background: bg, border: bd, highlight: {background: bg, border: '#337ab7'}},
                 shapeProperties: {borderDashes: grey ? [4, 4] : false}, _dev: n.device_id};
@@ -149,7 +189,7 @@
     function place(list) {
         var inner = list.filter(function (o) { return o._group === 'selected'; }), outer = list.filter(function (o) { return o._group !== 'selected'; });
         var existing = nodes.get().filter(function (n) { return n.x !== undefined; }).length;
-        var r1 = Math.max(170, 60 * inner.length), r2 = r1 + 230;
+        var r1 = Math.max(280, 150 * inner.length), r2 = r1 + 320;
         inner.forEach(function (o, i) { var a = 2 * Math.PI * i / Math.max(1, inner.length) - Math.PI / 2; o.x = Math.round(r1 * Math.cos(a)); o.y = Math.round(r1 * Math.sin(a)); });
         outer.forEach(function (o, i) { var a = 2 * Math.PI * (i + .5) / Math.max(1, outer.length) - Math.PI / 2; o.x = Math.round(r2 * Math.cos(a)); o.y = Math.round(r2 * Math.sin(a)); });
     }
