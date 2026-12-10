@@ -968,8 +968,11 @@
         Object.keys(pairs).forEach(function (k) {
             var P = pairs[k];
             P.l.sort(function (x, y) { return String(x._raw.from_port || '').localeCompare(String(y._raw.from_port || ''), undefined, {numeric: true}) || String(x.id).localeCompare(String(y.id)); });
-            var step = Math.min(34, (P.hi - P.lo - 10) / Math.max(1, P.l.length));   // from the left edge, one next to another
-            P.l.forEach(function (o, i) { out[o.id] = 1; lines.push({o: o, x: P.lo + 10 + i * step, y1: P.top, y2: P.bot}); });
+            var step = Math.min(34, (P.hi - P.lo - 10) / Math.max(1, P.l.length)), k = 0;   // from the left edge, one next to another
+            P.l.forEach(function (o) {   // a line moved by the user (vx 0..1) stays where it was put
+                var vx = styles[o.id] && styles[o.id].vx, x = vx !== undefined ? P.lo + vx * (P.hi - P.lo) : P.lo + 10 + (k++) * step;
+                out[o.id] = 1; lines.push({o: o, x: x, y1: P.top, y2: P.bot, lo: P.lo, hi: P.hi});
+            });
         });
         vertLines = lines;
         var ch = Object.keys(out).filter(function (id) { return !vertSet[id]; }).concat(Object.keys(vertSet).filter(function (id) { return !out[id]; }));
@@ -978,6 +981,29 @@
             setTimeout(function () { edges.update(ch.map(function (id) { var o = edges.get(id); return o ? toEdge(o._raw) : null; }).filter(Boolean)); }, 0);
         }
     }
+    // grab a vertical line with the left mouse button and drag it left / right
+    var vdrag = null;
+    function vertAt(e) {
+        var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top}), tol = 7 / network.getScale();
+        return vertLines.filter(function (v) { return vertSet[v.o.id] && Math.abs(c.x - v.x) < tol + v.o.width / 2 && c.y > v.y1 && c.y < v.y2; })[0];
+    }
+    canvasEl.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
+        var v = vertAt(e); if (!v) return;
+        vdrag = {id: v.o.id, moved: false}; remember();
+        network.unselectAll(); network.selectEdges([v.o.id]); network.body.emitter.emit('select', {nodes: [], edges: [v.o.id]});
+        e.stopPropagation(); e.preventDefault();
+    }, true);
+    canvasEl.addEventListener('mousedown', function (e) { if (vdrag) { e.stopPropagation(); e.preventDefault(); } }, true);
+    canvasEl.addEventListener('pointermove', function (e) { if (!vdrag) canvasEl.style.cursor = vertAt(e) ? 'ew-resize' : ''; });
+    document.addEventListener('pointermove', function (e) {
+        if (!vdrag) return;
+        var v = vertLines.filter(function (l) { return l.o.id === vdrag.id; })[0]; if (!v) return;
+        var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top});
+        styles[vdrag.id] = Object.assign({}, styles[vdrag.id] || {}, {vx: Math.round(Math.max(0, Math.min(1, (c.x - v.lo) / Math.max(1, v.hi - v.lo))) * 10000) / 10000});
+        vdrag.moved = true; network.redraw();
+    });
+    document.addEventListener('pointerup', function () { if (vdrag) { if (vdrag.moved) saveStylesSoon(); vdrag = null; } });
     network.on('click', function (p) {   // a click on a hand-drawn vertical line selects that link
         if (p.nodes.length) return;
         var c = p.pointer.canvas, tol = 6 / network.getScale();

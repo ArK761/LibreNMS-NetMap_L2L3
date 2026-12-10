@@ -155,3 +155,6 @@
 
 ## 0.7.7
 - Vertical links start at the left edge and go one next to another to the right.
+
+## 0.7.8
+- Vertical links can be dragged left / right with the mouse (cursor changes over the line); the place is saved per user, Undo works.

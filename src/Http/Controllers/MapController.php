@@ -294,6 +294,9 @@ class MapController extends Controller
             if (isset($st['bend']) && is_numeric($st['bend'])) {
                 $c['bend'] = round(max(-1, min(1, (float) $st['bend'])), 3);
             }
+            if (isset($st['vx']) && is_numeric($st['vx'])) {   // place of a vertical link: 0 = left edge .. 1 = right edge
+                $c['vx'] = round(max(0, min(1, (float) $st['vx'])), 4);
+            }
             if (isset($st['width']) && is_numeric($st['width'])) {
                 $c['width'] = round(max(0.5, min(30, (float) $st['width'])), 1);
             }
