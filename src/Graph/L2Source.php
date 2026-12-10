@@ -322,7 +322,7 @@ class L2Source
         try {
             // plain query builder: no model casts (newer LibreNMS turns ifOperStatus into an enum)
             $rows = \Illuminate\Support\Facades\DB::table('ports')->whereIn('device_id', $deviceIds)->where('deleted', 0)
-                ->get(['device_id', 'ifName', 'ifDescr', 'ifType', 'ifSpeed', 'ifHighSpeed', 'ifOperStatus'])
+                ->get(['device_id', 'ifName', 'ifDescr', 'ifType', 'ifSpeed', 'ifOperStatus'])
                 ->map(fn ($r) => new class($r)
                 {
                     public function __construct(private object $r) {}
@@ -359,7 +359,7 @@ class L2Source
                 self::$panelStats['kept']++;
                 $by[(int) $p->device_id][] = [
                     'name' => $name,
-                    'speed' => max((float) $p->getRawOriginal('ifSpeed'), (float) $p->getRawOriginal('ifHighSpeed') * 1e6),
+                    'speed' => (float) $p->getRawOriginal('ifSpeed'),
                     'up' => strtolower((string) $p->getRawOriginal('ifOperStatus')) === 'up',   // newer LibreNMS casts this column to an enum
                     'type' => $type,
                 ];

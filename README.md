@@ -40,10 +40,14 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 
 - **Select**: click, Ctrl+click, or hold the right mouse button (or Shift) and drag a rectangle.
 - **Align / distribute** the selected devices; a group is one block (moved as a whole, its inside stays). Optional grid snapping.
-- **Add object** (admins): own objects that are not in LibreNMS - cloud, internet line, firewall, router, server, switch, other;
-  links to them need no port. Click one: name, shape, width, height, colour. Double click edits, Delete removes it with its links.
+- **Add object** (admins): own objects that are not in LibreNMS - cloud, internet line, firewall, router, server, switch, WiFi AP, PC,
+  laptop, IP phone, printer, camera, storage/NAS, database, UPS, building/site, load balancer, VPN/tunnel, users, other;
+  links to them need no port. Click one: name, shape, width, height, colour; or drag the small square at its bottom-right corner
+  to resize it (Shift keeps the proportions). The name is centred under the icon. Double click edits, Delete removes it with its links.
+- **Right click on an empty place** (admins): *Add device here* / *Add object here* - it appears exactly there.
 - **Undo** (Ctrl+Z): moves, align, groups and link look. There is no layout reset button any more.
 - **Add device** / **Remove from map** (admins): devices are added or removed right in the map (same as in Settings).
+  A new device (also one without an Oxidized config) is placed in the middle of the view on a free spot - never under another one - and selected.
 - **Group** (two or more devices): they are stacked one under another, aligned left, framed and move together. **Alt + drag** moves one device inside its group (order, distance). **Ungroup** splits them.
 - **Add link** (admins, exactly two devices selected): a plain link (one port on each side, e.g. SFP 10G) or a port-channel
   (name + member ports on each side, speed of one member). A manual link replaces the automatic one between the same ports / port-channel.

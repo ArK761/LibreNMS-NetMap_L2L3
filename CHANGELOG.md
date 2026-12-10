@@ -133,3 +133,10 @@
 
 ## 0.7.2
 - Align / distribute work with groups: every group is one block, it moves as a whole and its inside stays as it is.
+
+## 0.7.3
+- Fix: a newly added device could land under another switch or outside the view and looked missing. New devices/objects go to a free spot in the middle of the view (or where you right-clicked), get selected and the layout is saved.
+- Right click on an empty place in the map: "Add device here" / "Add object here".
+- Objects: resize by dragging the corner handle (Shift = keep proportions), name centred under the icon (font grows with the icon), sliders up to 1000 x 800.
+- 13 new object icons: WiFi AP, PC, laptop, IP phone, printer, camera, storage/NAS, database, UPS, building/site, load balancer, VPN/tunnel, users.
+- Fix: front panel query failed on LibreNMS without the ports.ifHighSpeed column (diagnostics showed "Unknown column 'ifHighSpeed'"); ifSpeed is used.

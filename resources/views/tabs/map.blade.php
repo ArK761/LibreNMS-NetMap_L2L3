@@ -103,13 +103,10 @@
             <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_name') }}</label><input class="form-control input-sm" id="no-name" maxlength="128"></div>
             <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_kind') }}</label>
                 <select class="form-control input-sm" id="no-kind">
-                    <option value="cloud">{{ $t('map.ed_k_cloud') }}</option><option value="internet">{{ $t('map.ed_k_internet') }}</option>
-                    <option value="firewall">{{ $t('map.ed_k_firewall') }}</option><option value="router">{{ $t('map.ed_k_router') }}</option>
-                    <option value="server">{{ $t('map.ed_k_server') }}</option><option value="switch">{{ $t('map.ed_k_switch') }}</option>
-                    <option value="other">{{ $t('map.ed_k_other') }}</option>
+                    <option value="cloud">{{ $t('map.ed_k_cloud') }}</option><option value="internet">{{ $t('map.ed_k_internet') }}</option><option value="firewall">{{ $t('map.ed_k_firewall') }}</option><option value="router">{{ $t('map.ed_k_router') }}</option><option value="server">{{ $t('map.ed_k_server') }}</option><option value="switch">{{ $t('map.ed_k_switch') }}</option><option value="ap">{{ $t('map.ed_k_ap') }}</option><option value="pc">{{ $t('map.ed_k_pc') }}</option><option value="laptop">{{ $t('map.ed_k_laptop') }}</option><option value="phone">{{ $t('map.ed_k_phone') }}</option><option value="printer">{{ $t('map.ed_k_printer') }}</option><option value="camera">{{ $t('map.ed_k_camera') }}</option><option value="storage">{{ $t('map.ed_k_storage') }}</option><option value="database">{{ $t('map.ed_k_database') }}</option><option value="ups">{{ $t('map.ed_k_ups') }}</option><option value="building">{{ $t('map.ed_k_building') }}</option><option value="loadbalancer">{{ $t('map.ed_k_loadbalancer') }}</option><option value="vpn">{{ $t('map.ed_k_vpn') }}</option><option value="users">{{ $t('map.ed_k_users') }}</option><option value="other">{{ $t('map.ed_k_other') }}</option>
                 </select></div>
-            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_w') }}: <span id="no-w-v"></span></label><input type="range" id="no-w" min="30" max="600" step="2"></div>
-            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_h') }}: <span id="no-h-v"></span></label><input type="range" id="no-h" min="20" max="400" step="2"></div>
+            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_w') }}: <span id="no-w-v"></span></label><input type="range" id="no-w" min="30" max="1000" step="2"></div>
+            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_h') }}: <span id="no-h-v"></span></label><input type="range" id="no-h" min="20" max="800" step="2"></div>
             <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_color') }}</label>
                 <div><input type="color" id="no-color" style="width: 60px; height: 26px; padding: 0; vertical-align: middle">
                 <button class="btn btn-default btn-xs" id="no-color-auto">{{ $t('map.ed_auto') }}</button>
@@ -228,13 +225,7 @@
     <div class="panel-body">
         <div class="form-group"><label>{{ $t('map.ed_obj_kind') }}</label>
             <select class="form-control input-sm" id="nod-kind">
-                <option value="cloud">{{ $t('map.ed_k_cloud') }}</option>
-                <option value="internet">{{ $t('map.ed_k_internet') }}</option>
-                <option value="firewall">{{ $t('map.ed_k_firewall') }}</option>
-                <option value="router">{{ $t('map.ed_k_router') }}</option>
-                <option value="server">{{ $t('map.ed_k_server') }}</option>
-                <option value="switch">{{ $t('map.ed_k_switch') }}</option>
-                <option value="other">{{ $t('map.ed_k_other') }}</option>
+                <option value="cloud">{{ $t('map.ed_k_cloud') }}</option><option value="internet">{{ $t('map.ed_k_internet') }}</option><option value="firewall">{{ $t('map.ed_k_firewall') }}</option><option value="router">{{ $t('map.ed_k_router') }}</option><option value="server">{{ $t('map.ed_k_server') }}</option><option value="switch">{{ $t('map.ed_k_switch') }}</option><option value="ap">{{ $t('map.ed_k_ap') }}</option><option value="pc">{{ $t('map.ed_k_pc') }}</option><option value="laptop">{{ $t('map.ed_k_laptop') }}</option><option value="phone">{{ $t('map.ed_k_phone') }}</option><option value="printer">{{ $t('map.ed_k_printer') }}</option><option value="camera">{{ $t('map.ed_k_camera') }}</option><option value="storage">{{ $t('map.ed_k_storage') }}</option><option value="database">{{ $t('map.ed_k_database') }}</option><option value="ups">{{ $t('map.ed_k_ups') }}</option><option value="building">{{ $t('map.ed_k_building') }}</option><option value="loadbalancer">{{ $t('map.ed_k_loadbalancer') }}</option><option value="vpn">{{ $t('map.ed_k_vpn') }}</option><option value="users">{{ $t('map.ed_k_users') }}</option><option value="other">{{ $t('map.ed_k_other') }}</option>
             </select></div>
         <div class="form-group"><label>{{ $t('map.ed_obj_name') }}</label><input class="form-control input-sm" id="nod-name" maxlength="128" placeholder="{{ $t('map.ed_obj_name_ph') }}"></div>
         <div class="form-group"><label>IP <span class="text-muted small">({{ $t('map.ed_optional') }})</span></label><input class="form-control input-sm" id="nod-ip" maxlength="15"></div>
@@ -269,7 +260,7 @@
         CSRF = @js(csrf_token()),
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo')]);
-    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
+    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
@@ -345,14 +336,15 @@
     }
 
     /** Own objects (cloud, internet, ...): an icon (any width/height/colour) with the name under it, left aligned like the switches. */
-    var OBJ_COLOR = {cloud: '#337ab7', internet: '#2e8b57', firewall: '#c0392b', router: '#337ab7', server: '#5b6470', switch: '#5b6470', other: '#777777'};
+    var OBJ_COLOR = {cloud: '#337ab7', internet: '#2e8b57', firewall: '#c0392b', router: '#337ab7', server: '#5b6470', switch: '#5b6470', ap: '#8e44ad', pc: '#5b6470', laptop: '#5b6470',
+        phone: '#16a085', printer: '#5b6470', camera: '#d35400', storage: '#2c3e50', database: '#2c3e50', ups: '#e6a817', building: '#8a6d3b', loadbalancer: '#337ab7', vpn: '#2e8b57', users: '#337ab7', other: '#777777'};
     function light(c) {   // pale fill from the line colour
         var n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = function (v) { return Math.round(v + (255 - v) * .86); };
         return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')';
     }
     function objectSvg(n) {
         var name = n.label || '', S = n.color || OBJ_COLOR[n.kind] || '#777777', F = light(S);
-        var iw = n.width || 96, ih = n.height || 68, W = Math.max(iw + 4, Math.round(name.length * 7.6 + 6)), H = ih + 24;
+        var iw = n.width || 96, ih = n.height || 68, fs = Math.min(22, Math.max(12.5, Math.round(iw / 12))), W = Math.max(iw + 4, Math.round(name.length * fs * .75 + 8)), H = ih + 12 + fs;
         var K = {
             cloud: '<path d="M22 60 a14 14 0 0 1 2-27.8 a19 19 0 0 1 36-6 a15 15 0 0 1 20 13.5 a11 11 0 0 1 -2 20.3 z" fill="F" stroke="S" stroke-width="2.5"/>',
             internet: '<circle cx="48" cy="34" r="30" fill="F" stroke="S" stroke-width="2.5"/><ellipse cx="48" cy="34" rx="13" ry="30" fill="none" stroke="S" stroke-width="2"/>' +
@@ -365,13 +357,40 @@
                 '<path d="M24 22 h48 M24 40 h48" stroke="#8b9099" stroke-width="2"/><circle cx="66" cy="13" r="2.5" fill="#3fbf5a"/><circle cx="66" cy="31" r="2.5" fill="#3fbf5a"/><circle cx="66" cy="49" r="2.5" fill="#3fbf5a"/>',
             switch: '<rect x="4" y="16" width="88" height="36" rx="3" fill="#2b2f36" stroke="S" stroke-width="2"/>' +
                 '<path d="M14 28 h8 M26 28 h8 M38 28 h8 M50 28 h8 M62 28 h8 M14 40 h8 M26 40 h8 M38 40 h8 M50 40 h8 M62 40 h8" stroke="#5aa0e6" stroke-width="6"/>',
+            ap: '<rect x="18" y="40" width="60" height="22" rx="4" fill="F" stroke="S" stroke-width="2.5"/><circle cx="48" cy="34" r="3" fill="S"/>' +
+                '<path d="M38 25 a14 14 0 0 1 20 0 M31 18 a24 24 0 0 1 34 0 M24 11 a34 34 0 0 1 48 0" stroke="S" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="28" cy="51" r="2.5" fill="#3fbf5a"/>',
+            pc: '<rect x="14" y="4" width="68" height="44" rx="3" fill="F" stroke="S" stroke-width="2.5"/><rect x="20" y="10" width="56" height="32" fill="#fff" stroke="S" stroke-width="1"/>' +
+                '<path d="M42 48 l-4 12 h20 l-4 -12 M30 62 h36" stroke="S" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+            laptop: '<rect x="20" y="8" width="56" height="38" rx="3" fill="F" stroke="S" stroke-width="2.5"/><rect x="25" y="13" width="46" height="28" fill="#fff" stroke="S" stroke-width="1"/>' +
+                '<path d="M10 52 h76 l-6 8 h-64 z" fill="F" stroke="S" stroke-width="2.5" stroke-linejoin="round"/>',
+            phone: '<rect x="26" y="20" width="56" height="42" rx="5" fill="F" stroke="S" stroke-width="2.5"/><rect x="10" y="10" width="14" height="52" rx="6" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<rect x="34" y="26" width="40" height="10" fill="#fff" stroke="S" stroke-width="1"/><path d="M36 44 h6 M47 44 h6 M58 44 h6 M36 52 h6 M47 52 h6 M58 52 h6" stroke="S" stroke-width="4"/>',
+            printer: '<rect x="28" y="4" width="40" height="20" fill="#fff" stroke="S" stroke-width="2"/><rect x="10" y="22" width="76" height="28" rx="4" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<rect x="26" y="40" width="44" height="24" fill="#fff" stroke="S" stroke-width="2"/><path d="M32 48 h32 M32 56 h24" stroke="S" stroke-width="1.5"/><circle cx="76" cy="30" r="2.5" fill="#3fbf5a"/>',
+            camera: '<rect x="8" y="16" width="62" height="30" rx="5" fill="F" stroke="S" stroke-width="2.5"/><path d="M70 24 l18 -8 v30 l-18 -8 z" fill="F" stroke="S" stroke-width="2.5" stroke-linejoin="round"/>' +
+                '<circle cx="24" cy="31" r="7" fill="#fff" stroke="S" stroke-width="2"/><path d="M38 46 v10 h-16 v8" stroke="S" stroke-width="2.5" fill="none"/>',
+            storage: '<rect x="14" y="4" width="68" height="18" rx="3" fill="F" stroke="S" stroke-width="2.5"/><rect x="14" y="25" width="68" height="18" rx="3" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<rect x="14" y="46" width="68" height="18" rx="3" fill="F" stroke="S" stroke-width="2.5"/><path d="M22 13 h30 M22 34 h30 M22 55 h30" stroke="S" stroke-width="2"/>' +
+                '<circle cx="72" cy="13" r="2.5" fill="#3fbf5a"/><circle cx="72" cy="34" r="2.5" fill="#3fbf5a"/><circle cx="72" cy="55" r="2.5" fill="#3fbf5a"/>',
+            database: '<path d="M18 12 v44 a30 9 0 0 0 60 0 v-44" fill="F" stroke="S" stroke-width="2.5"/><ellipse cx="48" cy="12" rx="30" ry="9" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<path d="M18 27 a30 9 0 0 0 60 0 M18 42 a30 9 0 0 0 60 0" stroke="S" stroke-width="2" fill="none"/>',
+            ups: '<rect x="20" y="4" width="56" height="60" rx="4" fill="F" stroke="S" stroke-width="2.5"/><path d="M52 12 l-14 24 h12 l-6 20 l18 -28 h-12 z" fill="S"/>',
+            building: '<path d="M10 64 v-44 l24 -14 v58 M34 64 v-48 h52 v48 M4 64 h88" fill="F" stroke="S" stroke-width="2.5" stroke-linejoin="round"/>' +
+                '<path d="M18 26 h8 M18 38 h8 M18 50 h8 M44 26 h8 M60 26 h8 M76 26 h4 M44 38 h8 M60 38 h8 M76 38 h4 M44 50 h8 M60 50 h8 M76 50 h4" stroke="S" stroke-width="4"/>',
+            loadbalancer: '<rect x="4" y="18" width="88" height="32" rx="16" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<path d="M20 34 h18 M38 34 l20 -9 h14 M38 34 h34 M38 34 l20 9 h14 M66 21 l6 4 l-6 4 M66 30 l6 4 l-6 4 M66 39 l6 4 l-6 4" stroke="S" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+            vpn: '<path d="M4 22 h88 v24 h-88 z" fill="F" stroke="S" stroke-width="2.5"/><path d="M4 30 h88 M4 38 h88" stroke="S" stroke-width="1" stroke-dasharray="4 4"/>' +
+                '<rect x="38" y="30" width="20" height="16" rx="2" fill="#fff" stroke="S" stroke-width="2.5"/><path d="M42 30 v-5 a6 6 0 0 1 12 0 v5" stroke="S" stroke-width="2.5" fill="none"/>',
+            users: '<circle cx="34" cy="20" r="11" fill="F" stroke="S" stroke-width="2.5"/><path d="M12 62 v-6 a22 18 0 0 1 44 0 v6 z" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<circle cx="64" cy="24" r="9" fill="F" stroke="S" stroke-width="2.5"/><path d="M58 40 a20 16 0 0 1 26 16 v6 h-24" fill="F" stroke="S" stroke-width="2.5"/>',
             other: '<rect x="4" y="4" width="88" height="60" rx="8" fill="F" stroke="S" stroke-width="2.5"/>'
         };
         var ic = (K[n.kind] || K.other).replace(/="S"/g, '="' + S + '"').replace(/="F"/g, '="' + F + '"')
             .replace(/<(path|rect|circle|ellipse)/g, '<$1 vector-effect="non-scaling-stroke"');   // lines keep their width when stretched
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
-            '<g transform="translate(2,2) scale(' + (iw / 96) + ',' + (ih / 68) + ')">' + ic + '</g>' +
-            '<text x="2" y="' + (H - 6) + '" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="bold" fill="#333">' + String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text></svg>';
+            // icon in the middle, the name centred under it (stays under the icon however big it gets)
+            '<g transform="translate(' + ((W - iw) / 2) + ',2) scale(' + (iw / 96) + ',' + (ih / 68) + ')">' + ic + '</g>' +
+            '<text x="' + (W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="' + fs + '" font-weight="bold" fill="#333">' + String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text></svg>';
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
     function genericPanel() {   // no port list known: a plain 24 x 1G + 4 x 10G switch
@@ -451,6 +470,16 @@
         outer.forEach(function (o, i) { var a = 2 * Math.PI * (i + .5) / Math.max(1, outer.length) - Math.PI / 2; o.x = Math.round(r2 * Math.cos(a)); o.y = Math.round(r2 * Math.sin(a)); });
     }
 
+    var dropAt = null, dropIds = null;   // where the next added devices/objects go (canvas point), set by the add dialogs
+    window.netmapDropAt = function (pt, ids) { dropAt = pt; dropIds = {}; ids.forEach(function (i) { dropIds[i] = 1; }); };
+    function freeSpot(x, y) {   // first place at/under (x, y) that does not touch another node
+        var boxes = nodes.getIds().map(function (id) { try { return network.getBoundingBox(id); } catch (e) { return null; } }).filter(Boolean);
+        for (var k = 0; k < 60; k++) {
+            var yy = y + k * 60, hit = boxes.some(function (b) { return x > b.left - 200 && x < b.right + 200 && yy > b.top - 90 && yy < b.bottom + 90; });
+            if (!hit) return {x: x, y: yy};
+        }
+        return {x: x, y: y};
+    }
     function apply(g) {
         var ids = {}, fresh = [];
         g.nodes.forEach(function (n) {
@@ -462,7 +491,25 @@
                 if (p) nodes.add(o);
             } else { nodes.update(o); }
         });
-        if (fresh.length) { place(fresh); nodes.add(fresh); }
+        if (fresh.length) {
+            // new devices/objects must never hide: put them where the user asked (right click) or in the middle of the view,
+            // one under another, away from everything that is already on the map
+            var had = nodes.length > 0, mine = [], rest = [];
+            fresh.forEach(function (o) { ((dropIds && dropIds[o.id]) || (had && o._group === 'selected') ? mine : rest).push(o); });
+            if (rest.length) place(rest);
+            if (mine.length) {
+                var at = dropAt || network.getViewPosition(), y = at.y;
+                mine.forEach(function (o) { var f = freeSpot(at.x, y); o.x = f.x; o.y = f.y; y = f.y + 120; });
+            }
+            nodes.add(fresh);
+            if (mine.length && had) {
+                dropAt = null; dropIds = null;
+                network.selectNodes(mine.map(function (o) { return o.id; }));
+                var vis = mine.map(function (o) { return network.canvasToDOM({x: o.x, y: o.y}); }), cw = canvasEl.clientWidth, ch = canvasEl.clientHeight;
+                if (vis.some(function (d) { return d.x < 0 || d.y < 0 || d.x > cw || d.y > ch; })) network.focus(mine[0].id, {animation: true});
+                saveLayoutSoon(); updAlign();
+            }
+        }
         nodes.getIds().forEach(function (id) { if (!ids[id]) nodes.remove(id); });
 
         var eids = {};
@@ -623,10 +670,31 @@
         if (!banding) return;
         var b = bandRect(e); band.style.left = b.x1 + 'px'; band.style.top = b.y1 + 'px'; band.style.width = (b.x2 - b.x1) + 'px'; band.style.height = (b.y2 - b.y1) + 'px';
     });
+    var ctx = document.createElement('div');
+    ctx.className = 'dropdown-menu'; ctx.style.cssText = 'position:absolute;display:none;z-index:6;min-width:200px';
+    canvasEl.appendChild(ctx);
+    function hideCtx() { ctx.style.display = 'none'; }
+    document.addEventListener('mousedown', function (e) { if (!ctx.contains(e.target)) hideCtx(); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideCtx(); });
+    function showCtx(dx, dy) {   // right click on an empty place: add a device or an own object right there
+        var at = network.DOMtoCanvas({x: dx, y: dy}), items = window.netmapCtxItems ? window.netmapCtxItems(at) : [];
+        if (!items.length) return;
+        ctx.innerHTML = ''; items.forEach(function (it) {
+            var li = document.createElement('li'), a = document.createElement('a');
+            a.href = '#'; a.innerHTML = '<i class="fa ' + it.icon + ' fa-fw"></i> ' + it.text;
+            a.onclick = function (ev) { ev.preventDefault(); hideCtx(); it.run(); };
+            li.appendChild(a); ctx.appendChild(li);
+        });
+        ctx.style.left = dx + 'px'; ctx.style.top = dy + 'px'; ctx.style.display = 'block';
+    }
     document.addEventListener('mouseup', function (e) {
         if (!banding) return;
         banding = false; band.style.display = 'none';
         var b = bandRect(e), pos = network.getPositions();
+        if (b.x2 - b.x1 < 5 && b.y2 - b.y1 < 5) {   // a click, not a rectangle
+            if (e.button === 2 && !network.getNodeAt({x: b.x1, y: b.y1}) && !network.getEdgeAt({x: b.x1, y: b.y1})) showCtx(b.x1, b.y1);
+            return;
+        }
         var ids = Object.keys(pos).filter(function (id) {
             var d = network.canvasToDOM(pos[id]), n = nodes.get(id);
             return n && !n.hidden && d.x >= b.x1 && d.x <= b.x2 && d.y >= b.y1 && d.y <= b.y2;
@@ -1038,21 +1106,21 @@
 
         // own objects: cloud, internet line, ...
         var objId = 0;
-        function openObj(n) {
-            objId = n ? n._own : 0;
+        function openObj(n, at) {
+            objId = n ? n._own : 0; addAt = at || network.getViewPosition();
             $('nod-title').textContent = n ? ED.obj_edit : ED.obj_new;
             $('nod-kind').value = n ? n._kind : 'cloud'; $('nod-name').value = n ? nm(n) : '';
             $('nod-ip').value = n && n._raw ? n._raw.ip || '' : ''; $('nod-note').value = n && n._raw ? n._raw.note || '' : '';
             $('nod-err').textContent = ''; $('nod-delete').style.visibility = n ? 'visible' : 'hidden';
             showDlg('netmap-odlg', true); $('nod-name').focus();
         }
-        $('netmap-addobj').onclick = function () { openObj(null); };
+        $('netmap-addobj').onclick = function () { openObj(null, null); };
         $('nod-close').onclick = $('nod-cancel').onclick = function () { showDlg('netmap-odlg', false); };
         $('nod-save').onclick = function () {
             var cur = objId ? nodes.get('m:' + objId) : null, r = cur ? cur._raw : {};
             var node = {kind: $('nod-kind').value, name: $('nod-name').value, ip: $('nod-ip').value, note: $('nod-note').value, width: r.width, height: r.height, color: r.color};
             post({action: 'add_node', id: objId || '', node: JSON.stringify(node)}).then(function (r) {
-                if (r.ok) { showDlg('netmap-odlg', false); load(true); msg(TXT.saved, 'success'); }
+                if (r.ok) { if (!objId) window.netmapDropAt(addAt, ['m:' + r.id]); showDlg('netmap-odlg', false); load(true); msg(TXT.saved, 'success'); }
                 else $('nod-err').textContent = ED['err_' + r.error] || TXT.error;
             }).catch(function () { $('nod-err').textContent = TXT.error; });
         };
@@ -1084,6 +1152,38 @@
                     .then(function (x) { if (!x.ok) msg(ED['err_' + x.error] || TXT.error); }).catch(function () { msg(TXT.error); });
             }, 600);
         }
+        // drag the small square at the bottom-right corner of a selected object = resize it (Shift keeps the proportions)
+        function cornerOf(id) {
+            var n = nodes.get(id); if (!n || !n._own) return null;
+            var r = n._raw, iw = r.width || 96, ih = r.height || 68, p = network.getPositions([id])[id];
+            return {x: p.x + iw / 2, y: p.y + ih / 2 - (Math.min(22, Math.max(12.5, Math.round(iw / 12))) + 8) / 2, p: p, iw: iw, ih: ih};
+        }
+        function oneObj() { var s = network.getSelectedNodes(); return s.length === 1 && nodes.get(s[0]) && nodes.get(s[0])._own ? s[0] : null; }
+        network.on('afterDrawing', function (ctx) {
+            var id = oneObj(), c = id && cornerOf(id); if (!c) return;
+            var r = 6 / network.getScale();
+            ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#337ab7'; ctx.lineWidth = 2 / network.getScale();
+            ctx.fillRect(c.x - r, c.y - r, 2 * r, 2 * r); ctx.strokeRect(c.x - r, c.y - r, 2 * r, 2 * r); ctx.restore();
+        });
+        var sizing = null;
+        canvasEl.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0) return;
+            var id = oneObj(), c = id && cornerOf(id); if (!c) return;
+            var d = network.canvasToDOM(c), r = canvasEl.getBoundingClientRect();
+            if (Math.abs(d.x - (e.clientX - r.left)) > 9 || Math.abs(d.y - (e.clientY - r.top)) > 9) return;
+            if (curObj !== id) openObjPanel(id);
+            sizing = {id: id, iw: c.iw, ih: c.ih, sx: e.clientX, sy: e.clientY}; remember(); e.stopPropagation(); e.preventDefault();
+        }, true);
+        canvasEl.addEventListener('mousedown', function (e) { if (sizing) { e.stopPropagation(); e.preventDefault(); } }, true);
+        document.addEventListener('pointermove', function (e) {
+            if (!sizing) return;
+            var k = network.getScale(), w = sizing.iw + 2 * (e.clientX - sizing.sx) / k, h = sizing.ih + 2 * (e.clientY - sizing.sy) / k;
+            if (e.shiftKey) { var f = Math.max(w / sizing.iw, h / sizing.ih); w = sizing.iw * f; h = sizing.ih * f; }
+            w = Math.round(Math.max(30, Math.min(1000, w))); h = Math.round(Math.max(20, Math.min(800, h)));
+            objChange({width: w, height: h});
+            $('no-w').value = w; $('no-h').value = h; $('no-w-v').textContent = w; $('no-h-v').textContent = h;
+        });
+        document.addEventListener('pointerup', function () { if (sizing) { sizing = null; network.selectNodes([curObj]); } });
         $('no-close').onclick = function () { network.unselectAll(); window.netmapObjPanel(null); updAlign(); };
         $('no-name').oninput = function () { if (this.value.trim()) objChange({label: this.value}); };
         $('no-kind').onchange = function () { objChange({kind: this.value}); if (!nodes.get(curObj)._raw.color) $('no-color').value = OBJ_COLOR[this.value] || '#777777'; };
@@ -1102,20 +1202,30 @@
                 return '<label><input type="checkbox" value="' + d.id + '"> <strong>' + esc(d.name) + '</strong> <span class="text-muted">' + esc(d.ip || d.host) + (d.type ? ' · ' + esc(d.type) : '') + '</span></label>';
             }).join('') : '<span class="text-muted">' + ED.none_left + '</span>';
         }
-        $('netmap-adddev').onclick = function () {
+        var addAt = null;   // canvas point where the added devices/objects go
+        window.netmapCtxItems = function (at) {
+            return [{icon: 'fa-plus', text: ED.here_dev, run: function () { openAddDev(at); }},
+                    {icon: 'fa-cloud', text: ED.here_obj, run: function () { openObj(null, at); }}];
+        };
+        $('netmap-adddev').onclick = function () { openAddDev(null); };
+        function openAddDev(at) {
+            addAt = at || network.getViewPosition();
             $('ndd-filter').value = ''; $('ndd-list').innerHTML = '...'; showDlg('netmap-ddlg', true); $('ndd-filter').focus();
             getJson('?api=devices').then(function (r) {
                 var on = {}; (r.selected || []).forEach(function (i) { on[i] = 1; });
                 devList = (r.devices || []).filter(function (d) { return !on[d.id]; }); drawDevs();
             }).catch(function () { $('ndd-list').textContent = TXT.error; });
-        };
+        }
         $('ndd-filter').oninput = drawDevs;
         $('ndd-close').onclick = $('ndd-cancel').onclick = function () { showDlg('netmap-ddlg', false); };
         $('ndd-save').onclick = function () {
             var ids = Array.prototype.slice.call(document.querySelectorAll('#ndd-list input:checked')).map(function (c) { return parseInt(c.value, 10); });
             if (!ids.length) { showDlg('netmap-ddlg', false); return; }
             post({action: 'add_devices', ids: JSON.stringify(ids)}).then(function (r) {
-                if (r.ok) { showDlg('netmap-ddlg', false); load(true); msg(TXT.saved, 'success'); } else msg(TXT.error);
+                if (r.ok) {
+                    window.netmapDropAt(addAt, ids.map(function (i) { return 'd:' + i; }));
+                    showDlg('netmap-ddlg', false); load(true); msg(TXT.saved, 'success');
+                } else msg(TXT.error);
             }).catch(function () { msg(TXT.error); });
         };
         $('netmap-dlg-bg').onclick = function () { showDlg('netmap-dlg', false); showDlg('netmap-ddlg', false); showDlg('netmap-odlg', false); };
