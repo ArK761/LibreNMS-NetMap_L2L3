@@ -118,3 +118,6 @@
 
 ## 0.6.3
 - Link look: "Flip" button puts an arc on the other side.
+
+## 0.6.4
+- Groups: Alt + drag moves one device inside its group (change order and distance); the frame follows.

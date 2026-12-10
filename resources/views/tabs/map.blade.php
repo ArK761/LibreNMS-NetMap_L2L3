@@ -761,6 +761,7 @@
     canvasEl.addEventListener('pointerdown', function (e) {   // before vis starts dragging: select the whole group
         if (e.button !== 0 || bending || e.ctrlKey || e.metaKey || e.shiftKey) return;   // Ctrl+click = pick single devices, also inside a group
         var id = network.getNodeAt(domPoint(e)), gi = id !== undefined ? groupOf(id) : -1;
+        if (gi >= 0 && e.altKey) { network.selectNodes([id]); return; }   // Alt + drag = move one device inside its group
         if (gi >= 0 && network.getSelectedNodes().indexOf(id) < 0) network.selectNodes(groups[gi].filter(function (x) { return nodes.get(x); }));
     }, true);
     $('netmap-group').onclick = function () {

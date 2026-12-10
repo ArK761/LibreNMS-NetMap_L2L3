@@ -41,7 +41,7 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 - **Select**: click, Ctrl+click, or hold the right mouse button (or Shift) and drag a rectangle.
 - **Align / distribute** the selected devices; optional grid snapping.
 - **Add device** / **Remove from map** (admins): devices are added or removed right in the map (same as in Settings).
-- **Group** (two or more devices): they are stacked one under another, aligned left, framed and move together. **Ungroup** splits them.
+- **Group** (two or more devices): they are stacked one under another, aligned left, framed and move together. **Alt + drag** moves one device inside its group (order, distance). **Ungroup** splits them.
 - **Add link** (admins, exactly two devices selected): a plain link (one port on each side, e.g. SFP 10G) or a port-channel
   (name + member ports on each side, speed of one member). A manual link replaces the automatic one between the same ports / port-channel.
 - **Link look** (click a link): shape (straight, arc, elbow horizontal/vertical), bend (slider or drag the handle in the middle of the link),

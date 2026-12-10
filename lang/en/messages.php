@@ -57,7 +57,7 @@ return [
         'ed_dev_filter' => 'Search by name or IP...',
         'ed_adddev_go' => 'Add to map',
         'ed_group' => 'Group',
-        'ed_group_tip' => 'Selected devices one under another, aligned left; then they move together',
+        'ed_group_tip' => 'Selected devices one under another, aligned left; then they move together. Alt + drag moves one device inside the group.',
         'ed_ungroup' => 'Ungroup',
         'ed_hide' => 'Hide link',
         'ed_unhide' => 'Show link',

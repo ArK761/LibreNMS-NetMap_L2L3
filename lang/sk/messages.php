@@ -57,7 +57,7 @@ return [
         'ed_dev_filter' => 'Hľadať podľa mena alebo IP...',
         'ed_adddev_go' => 'Pridať na mapu',
         'ed_group' => 'Zoskupiť',
-        'ed_group_tip' => 'Označené zariadenia pod seba, zarovnané vľavo; potom sa hýbu spolu',
+        'ed_group_tip' => 'Označené zariadenia pod seba, zarovnané vľavo; potom sa hýbu spolu. Alt + ťahanie posunie len jedno zariadenie v skupine.',
         'ed_ungroup' => 'Zrušiť skupinu',
         'ed_hide' => 'Skryť linku',
         'ed_unhide' => 'Zobraziť linku',
