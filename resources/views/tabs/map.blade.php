@@ -29,6 +29,7 @@
         <option value="">{{ $t('map.pick_device') }}</option>
     </select>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-ports"> {{ $t('map.show_ports') }}</label>
+    <label class="checkbox-inline"><input type="checkbox" id="netmap-model"> {{ $t('map.show_model') }}</label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-outside"> {{ $t('map.show_outside') }}</label>
     <label class="checkbox-inline" id="netmap-vlan-wrap"><input type="checkbox" id="netmap-vlan" checked> {{ $t('map.vlan_layer') }}</label>
     <span class="text-muted small" id="netmap-updated" style="margin-left: 10px"></span>
@@ -250,6 +251,7 @@
     }
     function nm(n) { return n ? (n._name || n.label || '') : ''; }
     function cut(t, n) { return t.length > n ? t.substr(0, n - 1) + '…' : t; }
+    var showModel = localStorage.getItem('netmap.model') !== '0';
     var showPorts = localStorage.getItem('netmap.ports') === '1', showOutside = localStorage.getItem('netmap.outside2') === '1';
 
     function tip(text) { var e = document.createElement('div'); e.style.whiteSpace = 'pre'; e.textContent = text; return e; }
@@ -279,14 +281,15 @@
         if (g10.length) block(g10, 10, cw);
         if (g40.length) block(g40, 40, Math.round(cw * 1.6));
         var name = n.label || '', model = (n.hardware || '').split(/\s+/)[0] || '';
-        var W = Math.max(150, x + 6, Math.round(name.length * 7.2 + model.length * 5.6 + 44)), H = top + 2 * ph + gap + 12, down = n.status === 'down';
-        var title = '<tspan font-weight="bold">' + esc(name) + '</tspan>';
+        var W = Math.max(150, x + 6, Math.round((showModel ? model.length : 0) * 6.4 + 30), Math.round(name.length * 7.6 + 6)), B = top + 2 * ph + gap + 12, H = B + 20, down = n.status === 'down';
+        var title = showModel ? esc(model) : '';
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
-            '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="4" fill="#2b2f36" stroke="' + (down ? '#d9534f' : '#8b9099') + '" stroke-width="' + (down ? 3 : 1.5) + '"/>' +
+            // the name of the switch under the box, left aligned
+            '<text x="2" y="' + (B + 15) + '" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="bold" fill="#333">' + esc(name) + '</text>' +
+            '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (B - 2) + '" rx="4" fill="#2b2f36" stroke="' + (down ? '#d9534f' : '#8b9099') + '" stroke-width="' + (down ? 3 : 1.5) + '"/>' +
             '<rect x="1" y="1" width="' + (W - 2) + '" height="20" rx="4" fill="#4a505a"/>' +
             '<circle cx="11" cy="11" r="3.5" fill="' + (down ? '#d9534f' : '#3fbf5a') + '"/>' +
-            '<text x="20" y="15" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#ffffff">' + title + '</text>' +
-            (model ? '<text x="' + (W - 8) + '" y="15" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="9.5" fill="#c8ccd2">' + esc(model) + '</text>' : '') +
+            '<text x="20" y="15" font-family="Arial,Helvetica,sans-serif" font-size="11" fill="#f1f3f5">' + title + '</text>' +
             parts.join('') + '</svg>';
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
@@ -441,6 +444,8 @@
     function rerender() { if (lastGraph) apply(lastGraph); }
     var cbPorts = document.getElementById('netmap-ports'), cbOut = document.getElementById('netmap-outside');
     cbPorts.checked = showPorts; cbOut.checked = showOutside;
+    var cbModel = document.getElementById('netmap-model'); cbModel.checked = showModel;
+    cbModel.onchange = function () { showModel = cbModel.checked; localStorage.setItem('netmap.model', showModel ? '1' : '0'); rerender(); };
     cbPorts.onchange = function () { showPorts = cbPorts.checked; localStorage.setItem('netmap.ports', showPorts ? '1' : '0'); rerender(); };
     cbOut.onchange = function () { showOutside = cbOut.checked; localStorage.setItem('netmap.outside2', showOutside ? '1' : '0'); rerender(); };
     document.getElementById('netmap-auto').onclick = function () {
@@ -833,13 +838,18 @@
             var n = Math.max(members('a').length, members('b').length), sp = parseFloat($('nd-speed').value) || 0;
             $('nd-sum').textContent = ($('nd-label').value || 'Po?') + ': ' + n + ' ' + ED.members + (sp ? ' × ' + speedShort(sp) + ' = ' + speedShort(n * sp) : '');
         }
-        function fillList(side, ports, checked) {
-            $('nd-' + side + '-list').innerHTML = ports.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('');
+        function fillList(side, ports, checked) {   // ports: [{n: name, d: description, u: link up}]
+            var dot = function (p) { return '<span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ' + (p.u ? '#3fbf5a' : '#ccc') + '"></span> '; };
+            $('nd-' + side + '-list').innerHTML = ports.map(function (p) {
+                return '<option value="' + esc(p.n) + '">' + esc(p.n + (p.d ? ' — ' + p.d : '') + (p.u ? ' (up)' : '')) + '</option>';
+            }).join('');
             $('nd-' + side + '-members').innerHTML = ports.map(function (p) {
-                return '<label><input type="checkbox" value="' + esc(p) + '"' + (checked.indexOf(p) >= 0 ? ' checked' : '') + '> ' + esc(p) + '</label>';
+                return '<label title="' + esc(p.d) + '"><input type="checkbox" value="' + esc(p.n) + '"' + (checked.indexOf(p.n) >= 0 ? ' checked' : '') + '> ' + dot(p) + esc(p.n) +
+                    (p.d ? ' <span class="text-muted">— ' + esc(p.d) + '</span>' : '') + '</label>';
             }).join('');
             $('nd-' + side + '-members').onchange = sum;
-            var extra = checked.filter(function (p) { return ports.indexOf(p) < 0; });
+            var names = ports.map(function (p) { return p.n; });
+            var extra = checked.filter(function (p) { return names.indexOf(p) < 0; });
             $('nd-' + side + '-extra').value = extra.join(', ');
         }
         ['a', 'b'].forEach(function (sd) {

@@ -87,6 +87,7 @@ return [
 
         'auto_layout' => 'Auto-rozloženie',
 
+        'show_model' => 'Model',
         'show_ports' => 'Názvy portov',
         'show_outside' => 'Susedia mimo výberu',
 

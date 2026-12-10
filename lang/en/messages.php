@@ -87,6 +87,7 @@ return [
 
         'auto_layout' => 'Auto layout',
 
+        'show_model' => 'Model',
         'show_ports' => 'Port names',
         'show_outside' => 'Neighbours outside selection',
 

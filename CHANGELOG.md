@@ -111,3 +111,7 @@
 - Ctrl+click (and Shift) picks single devices also inside a group, so a link can be added between grouped switches.
 - The device name is in the header of the front panel, left aligned; the model is on the right.
 - Port LEDs: second way of reading the link state from LibreNMS; MikroTik combo ports (CRS312-4C+8XG).
+
+## 0.6.2
+- The switch name is under the front panel, left aligned; the model is in the header and can be switched off ("Model" in the top bar).
+- Add link dialog: every port shows its description (LibreNMS ifAlias, else the config) and a green dot when it is UP.

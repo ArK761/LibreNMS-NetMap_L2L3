@@ -318,25 +318,27 @@ class MapController extends Controller
         return $out;
     }
 
-    /** Port names of one device for the "add link" dialog: physical ports + port-channels, from LibreNMS and the config. */
+    /** Ports of one device for the "add link" dialog: physical ports + port-channels with description and link state, from LibreNMS and the config. */
     private function portNames(Request $request)
     {
         $device = Device::hasAccess($request->user())->find((int) $request->query('device'));
         if (! $device) {
             return response()->json(['error' => 'device not found'], 404);
         }
-        $ports = [];
+        $ports = [];   // name => [description, up]
         $lags = [];
         try {
-            foreach (DB::table('ports')->where('device_id', $device->device_id)->where('deleted', 0)->get(['ifName', 'ifDescr', 'ifType']) as $p) {
+            foreach (DB::table('ports')->where('device_id', $device->device_id)->where('deleted', 0)->get(['ifName', 'ifDescr', 'ifAlias', 'ifType', 'ifOperStatus']) as $p) {
                 $name = (string) ($p->ifName ?: $p->ifDescr);
                 if ($name === '') {
                     continue;
                 }
+                $alias = trim((string) $p->ifAlias);
+                $info = [$alias !== $name && $alias !== (string) $p->ifDescr ? $alias : '', strtolower((string) $p->ifOperStatus) === 'up'];
                 if (Lag::isLag($p->ifType, $name)) {
-                    $lags[$name] = true;
+                    $lags[$name] = $info;
                 } elseif (! Lag::isVirtual($p->ifType) || \ArK761\NetMapL2L3\Graph\Faceplate::looksPhysical($name)) {
-                    $ports[$name] = true;
+                    $ports[$name] = $info;
                 }
             }
         } catch (Throwable) {
@@ -344,20 +346,38 @@ class MapController extends Controller
         }
         try {
             $cfg = DeviceConfig::get($device);
+            $desc = $cfg['parsed']['desc'] ?? [];   // normalised port name => description
             foreach (array_keys($cfg['parsed']['ports'] ?? []) as $name) {
-                $ports[(string) $name] = true;
+                $ports[(string) $name] ??= ['', false];
             }
             foreach ($cfg['parsed']['lags'] ?? [] as $key => $lag) {
-                $lags[is_int($key) ? 'port-channel'.$key : (string) $key] = true;
+                $lags[is_int($key) ? 'port-channel'.$key : (string) $key] ??= ['', false];
             }
+            $fill = function (array $list) use ($desc): array {
+                foreach ($list as $name => $info) {
+                    $k = \ArK761\NetMapL2L3\Config\Parser::norm((string) $name);
+                    if ($info[0] === '' && ! empty($desc[$k])) {
+                        $list[$name][0] = (string) $desc[$k];
+                    }
+                }
+
+                return $list;
+            };
+            $ports = $fill($ports);
+            $lags = $fill($lags);
         } catch (Throwable) {
         }
-        $ports = array_keys($ports);
-        $lags = array_keys($lags);
-        natcasesort($ports);
-        natcasesort($lags);
+        $out = function (array $list): array {
+            uksort($list, 'strnatcasecmp');
+            $r = [];
+            foreach ($list as $name => $info) {
+                $r[] = ['n' => (string) $name, 'd' => mb_substr((string) $info[0], 0, 80), 'u' => (bool) $info[1]];
+            }
 
-        return response()->json(['device' => (int) $device->device_id, 'ports' => array_values($ports), 'lags' => array_values($lags)]);
+            return $r;
+        };
+
+        return response()->json(['device' => (int) $device->device_id, 'ports' => $out($ports), 'lags' => $out($lags)]);
     }
 
     /** Saved positions are per user; every logged in user may save their own. */
