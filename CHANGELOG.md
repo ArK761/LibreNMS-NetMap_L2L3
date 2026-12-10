@@ -55,3 +55,6 @@
 
 ## 0.3.5
 - The update no longer runs route:cache (it froze the route list of all plugins); it clears the route cache instead.
+
+## 0.3.6
+- The update no longer writes the repository into composer.json (LibreNMS resets it every night). The repository belongs into the global Composer config, see README.

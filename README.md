@@ -12,9 +12,23 @@ Plugin for [LibreNMS](https://www.librenms.org/): dynamic **L2 map** (switches a
 - Dynamic map, saved layout per user, export PNG / SVG / PDF (large formats) / JSON / draw.io.
 
 ## Installation (first time, on the LibreNMS server)
+The package is not on Packagist, so Composer has to be told where it is. Put the repository into the **global**
+Composer config of the `librenms` user (NOT into `composer.json`: LibreNMS resets that file every night and a missing
+repository makes the nightly plugin reinstall fail for ALL plugins):
+```bash
+sudo -u librenms composer config -g repositories.netmap-l2l3 --json '{"type":"vcs","url":"https://github.com/ArK761/LibreNMS-NetMap_L2L3","no-api":true}'
+```
+Then:
 ```bash
 cd /opt/librenms
 sudo -u librenms ./lnms plugin:add ark761/netmap-l2l3 dev-main
+```
+Create the plugin database once (MariaDB admin):
+```sql
+CREATE DATABASE netmap_l2l3 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON netmap_l2l3.* TO 'librenms'@'localhost';
+```
+```bash
 sudo -u librenms ./lnms netmap:install
 ```
 Then enable it in **Overview → Plugins → Plugin Admin**.

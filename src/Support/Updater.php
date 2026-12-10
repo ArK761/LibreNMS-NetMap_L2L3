@@ -235,11 +235,8 @@ class Updater
             'echo "=== 1/3 Download '.$version.' ==="',
             // stale Composer metadata would report "Nothing to modify" -> clear it first (never fatal)
             "($php scripts/composer_wrapper.php clear-cache || composer clear-cache || true)",
-            // GitHub API without a token is limited to 60 requests/hour -> Composer then falls back to SSH and fails.
-            // "no-api" = plain git clone over https, no limit, no token (self-healing, repeated on every update).
-            "($php scripts/composer_wrapper.php config repositories.netmap-l2l3 --json ".escapeshellarg(json_encode([
-                'type' => 'vcs', 'url' => 'https://github.com/'.self::REPO, 'no-api' => true,
-            ], JSON_UNESCAPED_SLASHES))." || true)",
+            // The repository of this plugin must be in the GLOBAL composer config of the librenms user
+            // (composer config -g repositories.netmap-l2l3 ...), like the one of LibreFDB-History: LibreNMS resets composer.json every night.
             "$php lnms plugin:add ".self::PACKAGE." $version",
             'echo "=== 2/3 Database update ==="',
             "$php lnms netmap:install",
