@@ -149,3 +149,6 @@
 ## 0.7.5
 - Links between devices standing one under another are straight vertical lines, several links side by side from left to right; clickable.
 - "Name: below / in header" on the map: the switch name in the dark header next to the model (only the name when Model is off).
+
+## 0.7.6
+- Vertical links also for links with their own look (colour, label, width) and shape "straight"; only an explicit arc or elbow keeps its shape.

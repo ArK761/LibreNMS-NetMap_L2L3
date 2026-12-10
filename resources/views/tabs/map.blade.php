@@ -435,7 +435,7 @@
         var shape = st.shape || (autoBend[e.id] ? 'arc' : 'straight');
         var bend = st.bend !== undefined ? st.bend : (autoBend[e.id] || 0);
         var color = hid ? '#bbbbbb' : (st.color || defColor(e)), width = st.width || defWidth(e);
-        var vert = !st.shape && !!vertSet[e.id];   // devices one under another: drawn by hand as a straight vertical line
+        var vert = (!st.shape || st.shape === 'straight') && !!vertSet[e.id];   // devices one under another: drawn by hand as a straight vertical line
         var elbow = shape === 'elbow_h' || shape === 'elbow_v' || vert, arr = st.arrows || 'none';
         var dash = st.dash ? DASH[st.dash] : (e.kind === 'stub' || hid ? [5, 5] : false);
         var label = st.nolabel ? '' : (st.label || autoLabel(e)) + (hid ? ' ' + ED.hidden_tag : '');
@@ -958,7 +958,7 @@
     var vertLines = [];
     function vertical() {
         var out = {}, pairs = {}, lines = [];
-        edges.get({filter: function (o) { return !o.hidden && !(styles[o.id] && styles[o.id].shape); }}).forEach(function (o) {
+        edges.get({filter: function (o) { var sh = styles[o.id] && styles[o.id].shape; return !o.hidden && (!sh || sh === 'straight'); }}).forEach(function (o) {
             var na = nodes.get(o.from), nb = nodes.get(o.to); if (!na || !nb || na.hidden || nb.hidden || o.from === o.to) return;
             var a, b; try { a = network.getBoundingBox(o.from); b = network.getBoundingBox(o.to); } catch (x) { return; }
             var up = a.bottom <= b.top ? [o.from, a, o.to, b] : b.bottom <= a.top ? [o.to, b, o.from, a] : null; if (!up) return;
