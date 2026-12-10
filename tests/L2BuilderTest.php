@@ -250,6 +250,45 @@ class L2BuilderTest extends TestCase
         $this->assertSame(['lag', 'link'], $kinds);
     }
 
+    public function testPartiallyReportedPortChannelIsOneEdgeNotTwo(): void
+    {
+        // sw1 reports both member cables, sw2 only one (and sw2's other member is not seen at all)
+        $rows = [
+            $this->m(1, 11, 'eth53', 5, 2, 'eth53'), $this->m(1, 12, 'eth54', 5, 2, 'eth54'),
+            $this->m(2, 21, 'eth53', 5, 1, 'eth53'),
+            $this->m(2, 22, 'eth54', 5, null, 'eth54'),
+        ];
+        // sw2 eth54 row has no remote device -> must not create a second edge between sw1 and sw2
+        $rows[3]['remote_device_id'] = 1;
+        $rows[3]['remote_port'] = 'eth54';
+        $g = L2Builder::build([$this->dev(1, 'sw1'), $this->dev(2, 'sw2')], $rows, ['selected' => [1, 2]]);
+
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame('lag', $g['edges'][0]['kind']);
+        $this->assertSame(2, $g['edges'][0]['members']);
+    }
+
+    public function testRemoteEndOfPortChannelIsNamedAfterItsPortChannel(): void
+    {
+        $rows = [$this->m(1, 11, 'eth53', 5, 2, 'eth53'), $this->m(2, 21, 'eth53', 7, 1, 'eth53')];
+        $g = L2Builder::build([$this->dev(1, 'sw1'), $this->dev(2, 'sw2')], $rows, ['selected' => [1, 2]]);
+
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame(true, in_array($g['edges'][0]['from_port'].'/'.$g['edges'][0]['to_port'], ['Po5/Po7', 'Po7/Po5'], true));
+    }
+
+    public function testPortChannelSpeedIsMembersTimesMemberSpeedEvenIfOneEndReportsLess(): void
+    {
+        $a1 = $this->m(1, 11, 'e53', 5, 2, 'e53'); $a1['local_speed'] = 100_000_000_000;
+        $a2 = $this->m(1, 12, 'e54', 5, 2, 'e54'); $a2['local_speed'] = 100_000_000_000;
+        $b1 = $this->m(2, 21, 'e53', 5, 1, 'e53'); $b1['local_speed'] = 100_000_000_000;
+        $a1['remote_speed'] = 100_000_000_000; $a2['remote_speed'] = 0;
+        $g = L2Builder::build([$this->dev(1, 'sw1'), $this->dev(2, 'sw2')], [$a1, $a2, $b1], ['selected' => [1, 2]]);
+
+        $this->assertCount(1, $g['edges']);
+        $this->assertSame(200_000_000_000, (int) $g['edges'][0]['speed']);
+    }
+
     public function testStatsExplainWhatWasNotDrawn(): void
     {
         $junk = $this->link(1, 'Te1/0/9', null, 'x', ['remote_hostname' => 'Not Advertised', 'local_port_id' => 19]);

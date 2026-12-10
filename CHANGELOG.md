@@ -70,3 +70,7 @@
 - Fix: align no longer stacks nodes on one spot (keeps order, enforces minimum spacing).
 - Fix: restored auto-save of layout after dragging and snap-to-grid (accidentally removed in 0.4.1).
 - Rectangle selection with the right mouse button held (Shift+left still works).
+
+## 0.4.3
+- Fix: the same port-channel drawn twice when one end reported only some members (now one link per pair of port-channels, members merged; far end named by its port-channel).
+- Fix: port-channel speed = members x member speed (200G was shown as 100G).

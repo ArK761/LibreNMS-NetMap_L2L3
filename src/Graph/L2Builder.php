@@ -109,7 +109,7 @@ class L2Builder
         }
 
         foreach ($edges as &$e) {
-            unset($e['endpoints']);
+            unset($e['endpoints'], $e['member_speed']);
         }
         unset($e);
 
@@ -131,8 +131,28 @@ class L2Builder
     {
         $out = [];
         $groups = [];
+        $lagByName = [];
+        $lagById = [];
+        foreach ($links as $l) {
+            if ((int) ($l['local_lag_id'] ?? 0)) {
+                $lg = ['id' => (int) $l['local_lag_id'], 'name' => (string) ($l['local_lag_name'] ?? 'LAG')];
+                $lagByName[(int) $l['local_device_id'].'|'.strtolower((string) ($l['local_port'] ?? ''))] = $lg;
+                if (! empty($l['local_port_id'])) {
+                    $lagById[(int) $l['local_port_id']] = $lg;
+                }
+            }
+        }
         foreach ($links as $l) {
             $d = (int) $l['local_device_id'];
+            // which port-channel does the port on the other end belong to (if we know that device)?
+            if (! empty($l['remote_device_id'])) {
+                $rl = (! empty($l['remote_port_id']) ? ($lagById[(int) $l['remote_port_id']] ?? null) : null)
+                    ?? $lagByName[(int) $l['remote_device_id'].'|'.strtolower((string) ($l['remote_port'] ?? ''))] ?? null;
+                if ($rl) {
+                    $l['remote_lag_id'] = $rl['id'];
+                    $l['remote_lag_name'] = $rl['name'];
+                }
+            }
             $configured = array_key_exists($d, $selection);
             $set = $configured ? array_flip(array_map('intval', $selection[$d])) : [];
             $lag = (int) ($l['local_lag_id'] ?? 0);
@@ -173,8 +193,11 @@ class L2Builder
             }
         }
         $first = $rows[0];
+        $remoteLag = (string) ($first['remote_lag_name'] ?? '');
 
         return [
+            'remote_lag' => $remoteLag,
+            'member_speed' => max($sum('local_speed'), $sum('remote_speed')) / max(1, count($rows)),
             'local_device_id' => $first['local_device_id'],
             'local_port_id' => (int) $first['local_lag_id'],
             'local_port' => (string) ($first['local_lag_name'] ?? 'LAG'),
@@ -183,7 +206,7 @@ class L2Builder
             'local_out_bps' => $sum('local_out_bps'),
             'remote_device_id' => $first['remote_device_id'] ?? null,
             'remote_port_id' => null,
-            'remote_port' => implode(', ', array_keys($ports)),
+            'remote_port' => $remoteLag !== '' ? $remoteLag : implode(', ', array_keys($ports)),
             'remote_hostname' => (string) ($first['remote_hostname'] ?? ''),
             'remote_speed' => (int) $sum('remote_speed') ?: null,
             'remote_in_bps' => $sum('remote_in_bps'),
@@ -226,6 +249,10 @@ class L2Builder
         $speed = self::minSpeed($l['local_speed'] ?? null, $l['remote_speed'] ?? null);
         $in = max((float) ($l['local_in_bps'] ?? 0), (float) ($l['remote_out_bps'] ?? 0));
         $out = max((float) ($l['local_out_bps'] ?? 0), (float) ($l['remote_in_bps'] ?? 0));
+        if (($l['kind'] ?? '') === 'lag' && ! empty($l['member_speed'])) {
+            // port-channel: members x speed of one member (one end may report fewer members than the other)
+            $speed = (int) round($l['member_speed'] * (int) ($l['members'] ?? 1));
+        }
         $util = $speed ? min(1.0, max($in, $out) / $speed) : null;
 
         return [
@@ -245,6 +272,8 @@ class L2Builder
             'kind' => (string) ($l['kind'] ?? 'link'),
             'members' => (int) ($l['members'] ?? 1),
             'lag_src' => (string) ($l['lag_src'] ?? ''),
+            'remote_lag' => (string) ($l['remote_lag'] ?? ''),
+            'member_speed' => (float) ($l['member_speed'] ?? 0),
             'endpoints' => array_map(fn ($p) => $from.'|'.strtolower($p[0]).'#'.$to.'|'.strtolower($p[1]), $l['member_pairs'] ?? []),
         ];
     }
@@ -259,6 +288,15 @@ class L2Builder
     /** Same key for both directions of one link: endpoints sorted, ports by name. */
     private static function edgeKey(array &$edge): string
     {
+        if ($edge['kind'] === 'lag' && $edge['remote_lag'] !== '') {
+            // both ends are known port-channels: one link per pair of port-channels
+            $a = $edge['from'].'|'.strtolower($edge['from_port']);
+            $b = $edge['to'].'|'.strtolower($edge['remote_lag']);
+            $key = 'P#'.($a < $b ? $a.'#'.$b : $b.'#'.$a);
+            $edge['id'] = 'e:'.substr(md5($key), 0, 12);
+
+            return $key;
+        }
         if ($edge['kind'] === 'lag') {
             // same key from both ends: every member cable as an unordered pair of endpoints
             $cables = array_map(function ($c) {
@@ -287,11 +325,21 @@ class L2Builder
             // the other end of the same port-channel: take its port-channel name as the remote name
             $a['to_port'] = $b['from_port'];
             $a['to_port_id'] = $b['from_port_id'];
-            $a['speed'] = $a['speed'] ?: $b['speed'];
+            $norm = function (array $e): array {
+                return array_map(function ($c) {
+                    [$x, $y] = explode('#', $c);
+
+                    return $x < $y ? $x.'#'.$y : $y.'#'.$x;
+                }, $e['endpoints'] ?? []);
+            };
+            $a['endpoints'] = array_values(array_unique(array_merge($norm($a), $norm($b))));
+            $a['members'] = max((int) $a['members'], (int) $b['members'], count($a['endpoints']));
+            $ms = max($a['member_speed'], $b['member_speed']);
+            $a['speed'] = $ms > 0 ? (int) round($ms * $a['members']) : max((int) $a['speed'], (int) $b['speed']);
         }
         $a['from_port_id'] ??= $b['from_port_id'];
         $a['to_port_id'] ??= $b['to_port_id'];
-        $a['speed'] ??= $b['speed'];
+        $a['speed'] = $a['speed'] ?? $b['speed'];
         $a['in_bps'] = max($a['in_bps'], $b['in_bps']);
         $a['out_bps'] = max($a['out_bps'], $b['out_bps']);
         if ($a['speed']) {
