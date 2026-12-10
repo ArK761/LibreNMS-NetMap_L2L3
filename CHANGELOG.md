@@ -145,3 +145,7 @@
 - Fix: a device hidden under another one (old saved position) is moved to a free spot automatically on every load, the layout is saved.
 - A just added device ignores an old saved position and also moves when it was a grey neighbour before.
 - Firewalls with known ports get a front panel (red header) like switches, so they are easy to see.
+
+## 0.7.5
+- Links between devices standing one under another are straight vertical lines, several links side by side from left to right; clickable.
+- "Name: below / in header" on the map: the switch name in the dark header next to the model (only the name when Model is off).

@@ -30,6 +30,9 @@
     </select>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-ports"> {{ $t('map.show_ports') }}</label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-model"> {{ $t('map.show_model') }}</label>
+    <label class="checkbox-inline" style="padding-left: 0">{{ $t('map.name_pos') }}
+        <select id="netmap-namepos" class="form-control input-sm" style="display: inline-block; width: auto; height: 24px; padding: 0 4px">
+            <option value="below">{{ $t('map.name_below') }}</option><option value="header">{{ $t('map.name_header') }}</option></select></label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-outside"> {{ $t('map.show_outside') }}</label>
     <label class="checkbox-inline" id="netmap-vlan-wrap"><input type="checkbox" id="netmap-vlan" checked> {{ $t('map.vlan_layer') }}</label>
     <span class="text-muted small" id="netmap-updated" style="margin-left: 10px"></span>
@@ -293,6 +296,7 @@
     function nm(n) { return n ? (n._name || n.label || '') : ''; }
     function cut(t, n) { return t.length > n ? t.substr(0, n - 1) + '…' : t; }
     var showModel = localStorage.getItem('netmap.model') !== '0';
+    var nameHead = localStorage.getItem('netmap.namepos') === 'header';   // switch name in the dark header (next to the model) instead of under the box
     var showPorts = localStorage.getItem('netmap.ports') === '1', showOutside = localStorage.getItem('netmap.outside2') === '1';
 
     function tip(text) { var e = document.createElement('div'); e.style.whiteSpace = 'pre'; e.textContent = text; return e; }
@@ -322,11 +326,12 @@
         if (g10.length) block(g10, 10, cw);
         if (g40.length) block(g40, 40, Math.round(cw * 1.6));
         var name = n.label || '', model = (n.hardware || '').split(/\s+/)[0] || '';
-        var W = Math.max(150, x + 6, Math.round((showModel ? model.length : 0) * 6.4 + 30), Math.round(name.length * 7.6 + 6)), B = top + 2 * ph + gap + 12, H = B + 20, down = n.status === 'down';
-        var title = showModel ? esc(model) : '';
+        var head = nameHead ? name.length * 7.2 + (showModel && model ? 3 * 6.4 + model.length * 6.4 : 0) : (showModel ? model.length * 6.4 : 0);
+        var W = Math.max(150, x + 6, Math.round(head + 30), nameHead ? 0 : Math.round(name.length * 7.6 + 6)), B = top + 2 * ph + gap + 12, H = nameHead ? B : B + 20, down = n.status === 'down';
+        var title = nameHead ? '<tspan font-weight="bold">' + esc(name) + '</tspan>' + (showModel && model ? ' · ' + esc(model) : '') : (showModel ? esc(model) : '');
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
             // the name of the switch under the box, left aligned
-            '<text x="2" y="' + (B + 15) + '" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="bold" fill="#333">' + esc(name) + '</text>' +
+            (nameHead ? '' : '<text x="2" y="' + (B + 15) + '" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="bold" fill="#333">' + esc(name) + '</text>') +
             '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (B - 2) + '" rx="4" fill="#2b2f36" stroke="' + (down ? '#d9534f' : '#8b9099') + '" stroke-width="' + (down ? 3 : 1.5) + '"/>' +
             '<rect x="1" y="1" width="' + (W - 2) + '" height="20" rx="4" fill="' + (n.kind === 'firewall' ? '#8e3b3b' : '#4a505a') + '"/>' +
             '<circle cx="11" cy="11" r="3.5" fill="' + (down ? '#d9534f' : '#3fbf5a') + '"/>' +
@@ -424,19 +429,21 @@
     function autoLabel(e) {
         return (showPorts ? shortPort(e.from_port) + ' ↔ ' + shortPort(e.to_port) + (e.speed ? '\n' : '') : (e.kind === 'lag' ? shortPort(e.from_port) + ' ×' + e.members + '\n' : '')) + speedShort(e.speed);
     }
+    var vertSet = {};
     function toEdge(e) {
         var st = styles[e.id] || {}, hid = !!st.hidden;
         var shape = st.shape || (autoBend[e.id] ? 'arc' : 'straight');
         var bend = st.bend !== undefined ? st.bend : (autoBend[e.id] || 0);
         var color = hid ? '#bbbbbb' : (st.color || defColor(e)), width = st.width || defWidth(e);
-        var elbow = shape === 'elbow_h' || shape === 'elbow_v', arr = st.arrows || 'none';
+        var vert = !st.shape && !!vertSet[e.id];   // devices one under another: drawn by hand as a straight vertical line
+        var elbow = shape === 'elbow_h' || shape === 'elbow_v' || vert, arr = st.arrows || 'none';
         var dash = st.dash ? DASH[st.dash] : (e.kind === 'stub' || hid ? [5, 5] : false);
         var label = st.nolabel ? '' : (st.label || autoLabel(e)) + (hid ? ' ' + ED.hidden_tag : '');
         var t = (e.from_port || '?') + ' ↔ ' + (e.to_port || '?') + '\n' + (e.source === 'manual' ? ED.manual_tag : e.protocol.toUpperCase()) +
                 '\n' + human(e.speed) + (e.util !== null ? ' · ' + Math.round(e.util * 100) + ' %' : '') +
                 (e.source === 'manual' ? (e.note ? '\n' + e.note : '') : '\nin ' + human(e.in_bps) + ' / out ' + human(e.out_bps));
         var clear = 'rgba(0,0,0,0)';
-        return {id: e.id, from: e.from, to: e.to, label: label, title: tip(t), width: width, hidden: hid && !showHidden, dashes: dash,
+        return {id: e.id, from: e.from, to: e.to, label: vert ? ' ' : label, font: vert ? {color: 'rgba(0,0,0,0)', strokeWidth: 0, background: 'rgba(0,0,0,0)'} : {color: '#343434', strokeWidth: 0, background: 'rgba(255,255,255,.9)'}, _vlabel: label, _vert: vert, title: tip(t), width: width, hidden: hid && !showHidden, dashes: dash,
                 smooth: shape === 'arc' && bend ? {enabled: true, type: bend > 0 ? 'curvedCW' : 'curvedCCW', roundness: Math.abs(bend)} : {enabled: false},
                 arrows: {to: {enabled: !elbow && (arr === 'to' || arr === 'both'), scaleFactor: .7}, from: {enabled: !elbow && (arr === 'from' || arr === 'both'), scaleFactor: .7}},
                 color: elbow ? {color: clear, highlight: clear, hover: clear} : {color: color, highlight: '#337ab7', hover: '#337ab7'},
@@ -600,6 +607,8 @@
     var cbPorts = document.getElementById('netmap-ports'), cbOut = document.getElementById('netmap-outside');
     cbPorts.checked = showPorts; cbOut.checked = showOutside;
     var cbModel = document.getElementById('netmap-model'); cbModel.checked = showModel;
+    var selName = document.getElementById('netmap-namepos'); selName.value = nameHead ? 'header' : 'below';
+    selName.onchange = function () { nameHead = selName.value === 'header'; localStorage.setItem('netmap.namepos', selName.value); rerender(); };
     cbModel.onchange = function () { showModel = cbModel.checked; localStorage.setItem('netmap.model', showModel ? '1' : '0'); rerender(); };
     cbPorts.onchange = function () { showPorts = cbPorts.checked; localStorage.setItem('netmap.ports', showPorts ? '1' : '0'); rerender(); };
     cbOut.onchange = function () { showOutside = cbOut.checked; localStorage.setItem('netmap.outside2', showOutside ? '1' : '0'); rerender(); };
@@ -903,7 +912,7 @@
     }
     function handlePos() {
         var o = curEdge && edges.get(curEdge);
-        if (!o || o.hidden || (o._shape !== 'arc' && o._shape !== 'straight')) return null;
+        if (!o || o.hidden || o._vert || (o._shape !== 'arc' && o._shape !== 'straight')) return null;
         var p = network.getPositions([o.from, o.to]);
         return p[o.from] && p[o.to] ? {o: o, a: p[o.from], b: p[o.to], m: viaMid(p[o.from], p[o.to], o._shape === 'arc' ? o._bend : 0)} : null;
     }
@@ -945,8 +954,55 @@
         ctx.lineTo(m.x + size * Math.cos(a + 2.5), m.y + size * Math.sin(a + 2.5)); ctx.lineTo(m.x + size * Math.cos(a - 2.5), m.y + size * Math.sin(a - 2.5));
         ctx.closePath(); ctx.fill();
     }
+    // ---- links between devices standing one under another: straight vertical lines, side by side from left to right ----
+    var vertLines = [];
+    function vertical() {
+        var out = {}, pairs = {}, lines = [];
+        edges.get({filter: function (o) { return !o.hidden && !(styles[o.id] && styles[o.id].shape); }}).forEach(function (o) {
+            var na = nodes.get(o.from), nb = nodes.get(o.to); if (!na || !nb || na.hidden || nb.hidden || o.from === o.to) return;
+            var a, b; try { a = network.getBoundingBox(o.from); b = network.getBoundingBox(o.to); } catch (x) { return; }
+            var up = a.bottom <= b.top ? [o.from, a, o.to, b] : b.bottom <= a.top ? [o.to, b, o.from, a] : null; if (!up) return;
+            var lo = Math.max(up[1].left, up[3].left) + 12, hi = Math.min(up[1].right, up[3].right) - 12; if (hi - lo < 20) return;
+            var k = up[0] + '|' + up[2]; (pairs[k] = pairs[k] || {lo: lo, hi: hi, top: up[1].bottom, bot: up[3].top, l: []}).l.push(o);
+        });
+        Object.keys(pairs).forEach(function (k) {
+            var P = pairs[k];
+            P.l.sort(function (x, y) { return String(x._raw.from_port || '').localeCompare(String(y._raw.from_port || ''), undefined, {numeric: true}) || String(x.id).localeCompare(String(y.id)); });
+            P.l.forEach(function (o, i) { out[o.id] = 1; lines.push({o: o, x: P.lo + (i + 1) * (P.hi - P.lo) / (P.l.length + 1), y1: P.top, y2: P.bot}); });
+        });
+        vertLines = lines;
+        var ch = Object.keys(out).filter(function (id) { return !vertSet[id]; }).concat(Object.keys(vertSet).filter(function (id) { return !out[id]; }));
+        if (ch.length) {   // only when the set changes: switch those vis lines to invisible / back
+            vertSet = out;
+            setTimeout(function () { edges.update(ch.map(function (id) { var o = edges.get(id); return o ? toEdge(o._raw) : null; }).filter(Boolean)); }, 0);
+        }
+    }
+    network.on('click', function (p) {   // a click on a hand-drawn vertical line selects that link
+        if (p.nodes.length) return;
+        var c = p.pointer.canvas, tol = 6 / network.getScale();
+        var hit = vertLines.filter(function (v) { return Math.abs(c.x - v.x) < tol + v.o.width / 2 && c.y > v.y1 && c.y < v.y2; })[0];
+        if (hit && (!p.edges.length || p.edges[0] !== hit.o.id)) { network.unselectAll(); network.selectEdges([hit.o.id]); network.body.emitter.emit('select', {nodes: [], edges: [hit.o.id]}); }
+    });
     network.on('beforeDrawing', function (ctx) {
+        vertical();
         var selE = network.getSelectedEdges();
+        vertLines.forEach(function (v) {
+            if (!vertSet[v.o.id]) return;
+            var o = v.o, col = selE.indexOf(o.id) >= 0 ? '#337ab7' : o._color;
+            ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = o.width; ctx.setLineDash(o.dashes || []);
+            ctx.beginPath(); ctx.moveTo(v.x, v.y1); ctx.lineTo(v.x, v.y2); ctx.stroke(); ctx.setLineDash([]);
+            var sz = 6 + o.width * 1.5, top = o.from === v.o.from && network.getBoundingBox(o.from).bottom <= v.y1 + 1;
+            var A = {x: v.x, y: v.y1}, B = {x: v.x, y: v.y2}, F = top ? A : B, T = top ? B : A;
+            if (o._arrows === 'to' || o._arrows === 'both') arrowHead(ctx, F, T, sz);
+            if (o._arrows === 'from' || o._arrows === 'both') arrowHead(ctx, T, F, sz);
+            if (o._vlabel) {
+                ctx.font = 'bold 11px Arial'; ctx.textBaseline = 'middle';
+                var ls = String(o._vlabel).split('\n'), w = Math.max.apply(null, ls.map(function (l) { return ctx.measureText(l).width; })), my = (v.y1 + v.y2) / 2;
+                ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(v.x + 4, my - ls.length * 7, w + 4, ls.length * 14);
+                ctx.fillStyle = '#333'; ls.forEach(function (l, i) { ctx.fillText(l, v.x + 6, my - (ls.length - 1) * 7 + i * 14); });
+            }
+            ctx.restore();
+        });
         edges.get({filter: function (o) { return (o._shape === 'elbow_h' || o._shape === 'elbow_v') && !o.hidden; }}).forEach(function (o) {
             var p = network.getPositions([o.from, o.to]), a = p[o.from], b = p[o.to]; if (!a || !b) return;
             var pts = o._shape === 'elbow_h' ? [a, {x: (a.x + b.x) / 2, y: a.y}, {x: (a.x + b.x) / 2, y: b.y}, b] : [a, {x: a.x, y: (a.y + b.y) / 2}, {x: b.x, y: (a.y + b.y) / 2}, b];

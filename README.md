@@ -45,6 +45,8 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
   links to them need no port. Click one: name, shape, width, height, colour; or drag the small square at its bottom-right corner
   to resize it (Shift keeps the proportions). The name is centred under the icon. Double click edits, Delete removes it with its links.
 - **Right click on an empty place** (admins): *Add device here* / *Add object here* - it appears exactly there.
+- **Devices one under another**: their links are drawn as straight vertical lines, several links side by side from left to right (a link with its own shape set keeps it). Click a line to select it.
+- **Name**: *below* the front panel or *in header* (next to the model; only the name when Model is off).
 - **Undo** (Ctrl+Z): moves, align, groups and link look. There is no layout reset button any more.
 - **Add device** / **Remove from map** (admins): devices are added or removed right in the map (same as in Settings).
   A new device (also one without an Oxidized config) is placed in the middle of the view on a free spot - never under another one - and selected.
