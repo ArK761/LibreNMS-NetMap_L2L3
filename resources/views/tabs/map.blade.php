@@ -968,7 +968,8 @@
         Object.keys(pairs).forEach(function (k) {
             var P = pairs[k];
             P.l.sort(function (x, y) { return String(x._raw.from_port || '').localeCompare(String(y._raw.from_port || ''), undefined, {numeric: true}) || String(x.id).localeCompare(String(y.id)); });
-            P.l.forEach(function (o, i) { out[o.id] = 1; lines.push({o: o, x: P.lo + (i + 1) * (P.hi - P.lo) / (P.l.length + 1), y1: P.top, y2: P.bot}); });
+            var step = Math.min(34, (P.hi - P.lo - 10) / Math.max(1, P.l.length));   // from the left edge, one next to another
+            P.l.forEach(function (o, i) { out[o.id] = 1; lines.push({o: o, x: P.lo + 10 + i * step, y1: P.top, y2: P.bot}); });
         });
         vertLines = lines;
         var ch = Object.keys(out).filter(function (id) { return !vertSet[id]; }).concat(Object.keys(vertSet).filter(function (id) { return !out[id]; }));

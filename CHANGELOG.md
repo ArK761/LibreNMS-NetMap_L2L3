@@ -152,3 +152,6 @@
 
 ## 0.7.6
 - Vertical links also for links with their own look (colour, label, width) and shape "straight"; only an explicit arc or elbow keeps its shape.
+
+## 0.7.7
+- Vertical links start at the left edge and go one next to another to the right.
