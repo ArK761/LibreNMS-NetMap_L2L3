@@ -39,7 +39,7 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 ## Working with the map
 
 - **Select**: click, Ctrl+click, or hold the right mouse button (or Shift) and drag a rectangle.
-- **Align / distribute** the selected devices; optional grid snapping.
+- **Align / distribute** the selected devices; a group is one block (moved as a whole, its inside stays). Optional grid snapping.
 - **Add object** (admins): own objects that are not in LibreNMS - cloud, internet line, firewall, router, server, switch, other;
   links to them need no port. Click one: name, shape, width, height, colour. Double click edits, Delete removes it with its links.
 - **Undo** (Ctrl+Z): moves, align, groups and link look. There is no layout reset button any more.

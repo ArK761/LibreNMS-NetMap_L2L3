@@ -130,3 +130,6 @@
 
 ## 0.7.1
 - Object look panel (click an own object): name, type/shape, width and height (independently, e.g. a wide cloud), colour; live and saved automatically.
+
+## 0.7.2
+- Align / distribute work with groups: every group is one block, it moves as a whole and its inside stays as it is.

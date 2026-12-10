@@ -642,9 +642,9 @@
     }
     document.getElementById('netmap-del').onclick = dropStubs;
     function updAlign() {
-        var n = network.getSelectedNodes().length;
-        document.querySelectorAll('.netmap-al').forEach(function (b) { b.disabled = n < 2; });
-        document.querySelectorAll('.netmap-al3').forEach(function (b) { b.disabled = n < 3; });
+        var n = network.getSelectedNodes().length, nu = n ? units().length : 0;   // a group counts as one block
+        document.querySelectorAll('.netmap-al').forEach(function (b) { b.disabled = nu < 2; });
+        document.querySelectorAll('.netmap-al3').forEach(function (b) { b.disabled = nu < 3; });
         document.getElementById('netmap-del').disabled = !selStubs().length;
         if (window.netmapEditorButtons) window.netmapEditorButtons();
         document.getElementById('netmap-selinfo').textContent = n ? TXT.selected + ': ' + n : '';
@@ -665,31 +665,47 @@
         var b = network.getBoundingBox(id);
         return b ? {w: b.right - b.left, h: b.bottom - b.top} : {w: 120, h: 40};
     }
-    function align(axis) {   // axis 'y' = same height (horizontal row), 'x' = same column
-        var s = sel(), sum = 0; if (s.ids.length < 2) return;
-        remember();
-        s.ids.forEach(function (i) { sum += s.pos[i][axis]; });
-        var v = Math.round(sum / s.ids.length), other = axis === 'y' ? 'x' : 'y', dim = axis === 'y' ? 'w' : 'h', pad = axis === 'y' ? 40 : 30;
-        // keep the order along the other axis and never let two nodes overlap (gap from their real size)
-        var ids = s.ids.slice().sort(function (a, b) { return s.pos[a][other] - s.pos[b][other]; }), last = null, lastSize = 0, np = {};
-        ids.forEach(function (i) {
-            var o = Math.round(s.pos[i][other]), sz = size(i)[dim];
-            if (last !== null && o < last + (lastSize + sz) / 2 + pad) o = Math.round(last + (lastSize + sz) / 2 + pad);
-            last = o; lastSize = sz; np[i] = o;
+    /** The selection as blocks: a grouped device brings its whole group (moved as one piece, the inside stays as it is). */
+    function units() {
+        var ids = network.getSelectedNodes(), done = {}, out = [];
+        ids.forEach(function (id) {
+            if (done[id]) return;
+            var gi = typeof groupOf === 'function' ? groupOf(id) : -1;
+            var members = gi >= 0 ? groups[gi].filter(function (x) { return nodes.get(x); }) : [id];
+            members.forEach(function (x) { done[x] = 1; });
+            var box = {left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity};
+            members.forEach(function (x) { var bb = network.getBoundingBox(x); if (bb) { box.left = Math.min(box.left, bb.left); box.top = Math.min(box.top, bb.top); box.right = Math.max(box.right, bb.right); box.bottom = Math.max(box.bottom, bb.bottom); } });
+            out.push({ids: members, box: box, cx: (box.left + box.right) / 2, cy: (box.top + box.bottom) / 2, w: box.right - box.left, h: box.bottom - box.top});
         });
-        ids.forEach(function (i) { network.moveNode(i, axis === 'y' ? np[i] : v, axis === 'y' ? v : np[i]); });
+        return out;
+    }
+    function shift(u, dx, dy) {
+        var pos = network.getPositions(u.ids);
+        u.ids.forEach(function (i) { network.moveNode(i, Math.round(pos[i].x + dx), Math.round(pos[i].y + dy)); });
+    }
+    function align(axis) {   // axis 'y' = same height (horizontal row), 'x' = same column; groups move as one block
+        var U = units(); if (U.length < 2) return;
+        remember();
+        var c = axis === 'y' ? 'cy' : 'cx', oc = axis === 'y' ? 'cx' : 'cy', dim = axis === 'y' ? 'w' : 'h', pad = axis === 'y' ? 60 : 50;   // room for the group frames
+        var v = U.reduce(function (s, u) { return s + u[c]; }, 0) / U.length;
+        U.sort(function (a, b) { return a[oc] - b[oc]; });
+        var last = null, lastSize = 0;
+        U.forEach(function (u) {   // keep the order along the other axis, never let two blocks overlap
+            var o = u[oc];
+            if (last !== null && o < last + (lastSize + u[dim]) / 2 + pad) o = last + (lastSize + u[dim]) / 2 + pad;
+            last = o; lastSize = u[dim];
+            shift(u, axis === 'y' ? o - u.cx : v - u.cx, axis === 'y' ? v - u.cy : o - u.cy);
+        });
         network.redraw();
         saveLayoutSoon();
     }
-    function distribute(axis) {
-        var s = sel(); if (s.ids.length < 3) return;
+    function distribute(axis) {   // equal gaps between the blocks
+        var U = units(); if (U.length < 3) return;
         remember();
-        var ids = s.ids.slice().sort(function (a, b) { return s.pos[a][axis] - s.pos[b][axis]; });
-        var lo = s.pos[ids[0]][axis], hi = s.pos[ids[ids.length - 1]][axis], step = (hi - lo) / (ids.length - 1);
-        ids.forEach(function (i, k) {
-            var v = Math.round(lo + step * k);
-            network.moveNode(i, axis === 'x' ? v : s.pos[i].x, axis === 'y' ? v : s.pos[i].y);
-        });
+        var c = axis === 'x' ? 'cx' : 'cy';
+        U.sort(function (a, b) { return a[c] - b[c]; });
+        var lo = U[0][c], hi = U[U.length - 1][c], step = (hi - lo) / (U.length - 1);
+        U.forEach(function (u, k) { var d = lo + step * k - u[c]; shift(u, axis === 'x' ? d : 0, axis === 'x' ? 0 : d); });
         network.redraw();
         saveLayoutSoon();
     }
