@@ -69,7 +69,8 @@ class L2Source
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
             $devices[] = [
-                'panel_rows' => self::$panelStats['rows'] ?? null,
+                'panel_rows' => self::$panelStats['rows'] ?? 0,
+                'panel_error' => self::$panelStats['error'] ?? null,
                 'hardware' => trim((string) $d->hardware),
                 'panel' => $panels[(int) $d->device_id] ?? [],
                 'device_id' => (int) $d->device_id,
@@ -238,14 +239,32 @@ class L2Source
 
     private static function panels(array $deviceIds): array
     {
+        self::$panelStats = ['rows' => 0, 'kept' => 0, 'types' => [], 'error' => null];
         try {
-            $rows = Port::whereIn('device_id', $deviceIds)->where('deleted', 0)
-                ->get(['device_id', 'ifName', 'ifDescr', 'ifType', 'ifSpeed', 'ifHighSpeed', 'ifOperStatus']);
-        } catch (\Throwable) {
+            // plain query builder: no model casts (newer LibreNMS turns ifOperStatus into an enum)
+            $rows = \Illuminate\Support\Facades\DB::table('ports')->whereIn('device_id', $deviceIds)->where('deleted', 0)
+                ->get(['device_id', 'ifName', 'ifDescr', 'ifType', 'ifSpeed', 'ifHighSpeed', 'ifOperStatus'])
+                ->map(fn ($r) => new class($r)
+                {
+                    public function __construct(private object $r) {}
+
+                    public function __get($k)
+                    {
+                        return $this->r->$k ?? null;
+                    }
+
+                    public function getRawOriginal($k)
+                    {
+                        return $this->r->$k ?? null;
+                    }
+                });
+        } catch (\Throwable $e) {
+            self::$panelStats['error'] = get_class($e).': '.substr($e->getMessage(), 0, 200);
+
             return [];
         }
         $by = [];
-        self::$panelStats = ['rows' => count($rows), 'kept' => 0, 'types' => []];
+        self::$panelStats['rows'] = count($rows);
         foreach ($rows as $p) {
             try {
                 $type = (string) $p->getRawOriginal('ifType');

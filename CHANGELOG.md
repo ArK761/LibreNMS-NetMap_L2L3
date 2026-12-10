@@ -88,3 +88,6 @@
 
 ## 0.5.3
 - Front panel: ports that a vendor reports as ifType "other" are kept when their name looks like a front-panel port; Diagnostics shows port rows read and ifTypes per device.
+
+## 0.5.4
+- Front panel ports are read with a plain query (no model casts); Diagnostics shows the error if reading fails.
