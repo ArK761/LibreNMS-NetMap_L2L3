@@ -17,7 +17,7 @@ class Faceplate
     public static function compact(array $ports): array
     {
         $ports = array_values(array_filter($ports, fn ($p) => ! Lag::isLag($p['type'] ?? null, $p['name'])
-            && (! Lag::isVirtual($p['type'] ?? null) || self::looksPhysical($p['name']))   // some vendors report their real ports as "other"));
+            && (! Lag::isVirtual($p['type'] ?? null) || self::looksPhysical($p['name']))));   // some vendors report real ports as "other"
         usort($ports, fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
         $ports = array_slice($ports, 0, self::MAX_PORTS);
 
