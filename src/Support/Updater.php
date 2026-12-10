@@ -244,7 +244,8 @@ class Updater
             'echo "=== 2/3 Database update ==="',
             "$php lnms netmap:install",
             'echo "=== 3/3 Refresh LibreNMS caches ==="',
-            "$php artisan route:cache",
+            // never freeze a route list from here: if another plugin was not loadable at that moment its routes would be lost
+            "$php artisan route:clear",
             // composer keeps the file times from GitHub -> compiled Blade views would look "newer" and stay stale
             "$php artisan view:clear",
         ], self::logDir().'/'.date('Ymd-His').'.log', "Update from $from to $to");

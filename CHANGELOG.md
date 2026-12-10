@@ -52,3 +52,6 @@
 ## 0.3.4
 - Configs are fetched with the LibreNMS Oxidized client (App\\ApiClients\\Oxidized: findNode + getNodeConfig), exactly like the device Config tab. Plain HTTP stays as a fallback.
 - Verified against the LibreNMS source: ports_stack (high_port_id/low_port_id), links, ports, Device::hasAccess.
+
+## 0.3.5
+- The update no longer runs route:cache (it froze the route list of all plugins); it clears the route cache instead.
