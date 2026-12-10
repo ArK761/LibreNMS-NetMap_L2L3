@@ -65,3 +65,8 @@
 
 ## 0.4.1
 - Fix: Diagnostics showed "(no data yet)" because the cached graph came from an older version. The cache key now contains the plugin version and the panel loads a fresh graph when needed.
+
+## 0.4.2
+- Fix: align no longer stacks nodes on one spot (keeps order, enforces minimum spacing).
+- Fix: restored auto-save of layout after dragging and snap-to-grid (accidentally removed in 0.4.1).
+- Rectangle selection with the right mouse button held (Shift+left still works).

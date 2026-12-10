@@ -17,7 +17,7 @@ return [
         'diag_title' => 'Z čoho je mapa zložená',
         'diag_copy' => 'Kopírovať',
         'copied' => 'Skopírované do schránky.',
-        'port_hint' => 'Klikni na switch (alebo ho vyber v zozname), uvidíš jeho porty a zaklikáš, čo sa má kresliť. Viac uzlov: Ctrl+klik, alebo Shift+ťahanie obdĺžnika, potom ich zarovnaj.',
+        'port_hint' => 'Klikni na switch (alebo ho vyber v zozname), uvidíš jeho porty a zaklikáš, čo sa má kresliť. Viac uzlov: Ctrl+klik, alebo podržaním pravého tlačidla myši (alebo Shift) ťahaj obdĺžnik, potom ich zarovnaj.',
 
         'pick_device' => 'Porty zariadenia...',
 

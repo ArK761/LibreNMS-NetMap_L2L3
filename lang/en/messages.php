@@ -17,7 +17,7 @@ return [
         'diag_title' => 'What the map is built from',
         'diag_copy' => 'Copy',
         'copied' => 'Copied to clipboard.',
-        'port_hint' => 'Click a switch (or choose it in the list) to see its ports and tick what to draw. Several nodes: Ctrl+click, or Shift+drag a rectangle - then align them.',
+        'port_hint' => 'Click a switch (or choose it in the list) to see its ports and tick what to draw. Several nodes: Ctrl+click, or hold the right mouse button (or Shift) and drag a rectangle - then align them.',
 
         'pick_device' => 'Ports of device...',
 

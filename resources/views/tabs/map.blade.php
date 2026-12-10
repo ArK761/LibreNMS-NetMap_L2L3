@@ -294,8 +294,9 @@
         var r = canvasEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
         return {x1: Math.min(bx, x), x2: Math.max(bx, x), y1: Math.min(by, y), y2: Math.max(by, y)};
     }
-    canvasEl.addEventListener('mousedown', function (e) {   // Shift + drag = rectangle selection
-        if (!e.shiftKey || e.button !== 0) return;
+    canvasEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    canvasEl.addEventListener('mousedown', function (e) {   // hold the RIGHT button (or Shift + left) and drag = rectangle selection
+        if (!(e.button === 2 || (e.shiftKey && e.button === 0))) return;
         var r = canvasEl.getBoundingClientRect(); bx = e.clientX - r.left; by = e.clientY - r.top; banding = true;
         band.style.display = 'block'; band.style.left = bx + 'px'; band.style.top = by + 'px'; band.style.width = '0'; band.style.height = '0';
         e.stopPropagation(); e.preventDefault();
@@ -335,8 +336,15 @@
     function sel() { var ids = network.getSelectedNodes(); return {ids: ids, pos: network.getPositions(ids)}; }
     function align(axis) {   // axis 'y' = same height (horizontal row), 'x' = same column
         var s = sel(), sum = 0; s.ids.forEach(function (i) { sum += s.pos[i][axis]; });
-        var v = Math.round(sum / s.ids.length);
-        s.ids.forEach(function (i) { network.moveNode(i, axis === 'x' ? v : s.pos[i].x, axis === 'y' ? v : s.pos[i].y); });
+        var v = Math.round(sum / s.ids.length), other = axis === 'y' ? 'x' : 'y', gap = axis === 'y' ? 170 : 110;
+        // keep the order along the other axis and never let two nodes land on the same spot
+        var ids = s.ids.slice().sort(function (a, b) { return s.pos[a][other] - s.pos[b][other]; }), last = null, np = {};
+        ids.forEach(function (i) {
+            var o = Math.round(s.pos[i][other]);
+            if (last !== null && o < last + gap) o = last + gap;
+            last = o; np[i] = o;
+        });
+        ids.forEach(function (i) { network.moveNode(i, axis === 'y' ? np[i] : v, axis === 'y' ? v : np[i]); });
         saveLayoutSoon();
     }
     function distribute(axis) {
@@ -353,6 +361,15 @@
     document.getElementById('netmap-di-h').onclick = function () { distribute('x'); };
     document.getElementById('netmap-di-v').onclick = function () { distribute('y'); };
 
+    // the layout is remembered automatically: saved shortly after a node was moved (optionally snapped to a grid)
+    network.on('dragEnd', function (p) {
+        if (!p.nodes.length) return;
+        if (snap.checked) {
+            var ids = network.getSelectedNodes().length ? network.getSelectedNodes() : p.nodes, pos = network.getPositions(ids);
+            ids.forEach(function (i) { network.moveNode(i, Math.round(pos[i].x / 20) * 20, Math.round(pos[i].y / 20) * 20); });
+        }
+        saveLayoutSoon();
+    });
     var snap = document.getElementById('netmap-snap'); snap.checked = localStorage.getItem('netmap.snap') === '1';
     snap.onchange = function () { localStorage.setItem('netmap.snap', snap.checked ? '1' : '0'); };
 
