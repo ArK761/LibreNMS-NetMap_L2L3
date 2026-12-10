@@ -50,4 +50,33 @@ class FaceplateTest extends TestCase
         $this->assertSame(1, $panel[0][2]);
         $this->assertSame(0, $panel[1][2]);
     }
+
+    public function testMikrotikPortsComeFromTheModelName(): void
+    {
+        $p = Faceplate::fromMikrotikModel('CRS354-48G-4S+2Q+', ['ether5' => false]);
+        $this->assertSame(54, count($p));
+        $this->assertSame('ether1', $p[0][0]);
+        $this->assertSame(1, $p[0][1]);
+        $this->assertSame(0, $p[4][2]);
+        $this->assertSame('sfp-sfpplus1', $p[48][0]);
+        $this->assertSame(10, $p[48][1]);
+        $this->assertSame(40, $p[53][1]);
+
+        $this->assertSame(26, count(Faceplate::fromMikrotikModel('RouterOS CRS326-24S+2Q+')));
+        $this->assertSame(15, count(Faceplate::fromMikrotikModel('CCR2004-1G-12S+2XS')));
+        $this->assertSame([], Faceplate::fromMikrotikModel('s5248Fon'));
+    }
+
+    public function testDellModelRuleDoesNotMatchMikrotik(): void
+    {
+        $p = Faceplate::fromConfig(['sfp-sfpplus1' => true, 'sfp-sfpplus2' => true], 'CRS354-48G-4S+2Q+');
+        $this->assertSame([10, 10], array_column($p, 1));
+    }
+
+    public function testOnlyPortsThatAreUpInLibrenmsAreLit(): void
+    {
+        $panel = [['ethernet1/1/1', 10, 1], ['ethernet1/1/2', 10, 1], ['ethernet1/1/35', 10, 0]];
+        $p = Faceplate::withOperStatus($panel, ['ethernet1/1/1' => true, 'ethernet1/1/2' => false, 'ethernet1/1/35:1' => true]);
+        $this->assertSame([1, 0, 1], array_column($p, 2));
+    }
 }

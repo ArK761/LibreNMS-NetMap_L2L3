@@ -94,3 +94,15 @@
 
 ## 0.5.5
 - Front panel is drawn from the ports in the device config (Oxidized): every physical port, enabled ones lit, uplink class from the model (e.g. S5248: 48 + uplinks). LibreNMS ports remain the fallback.
+
+## 0.6.0
+- Map editor: add links by hand between two devices (plain link or port-channel with member ports), edit and delete them;
+  a manual link replaces the automatic one between the same ports / port-channel.
+- Look of every link per user: straight, arc (drag the handle) or elbow line, width, colour, dashes, arrows, label; hide automatic links.
+- Several links between the same two devices are spread into arcs automatically.
+- Add devices to the map and remove them right in the map; group devices (stacked, aligned left, they move together).
+- Front panel: only ports that are UP in LibreNMS are green; MikroTik ports from the model name (CRS326-24S+2Q+ ...);
+  the Dell model rule no longer matches MikroTik names.
+- Fixed the Diagnostics lines of the front panel (port rows / errors were not shown).
+- Align keeps wide front panels apart.
+- Single click on a link selects it (look panel), double click opens the port in LibreNMS.

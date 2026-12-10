@@ -36,6 +36,22 @@ Then enable it in **Overview → Plugins → Plugin Admin**.
 The plugin keeps its data in its own database (`netmap_l2l3`, same MariaDB server and user as LibreNMS by default;
 override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 
+## Working with the map
+
+- **Select**: click, Ctrl+click, or hold the right mouse button (or Shift) and drag a rectangle.
+- **Align / distribute** the selected devices; optional grid snapping.
+- **Add device** / **Remove from map** (admins): devices are added or removed right in the map (same as in Settings).
+- **Group** (two or more devices): they are stacked one under another, aligned left, framed and move together. **Ungroup** splits them.
+- **Add link** (admins, exactly two devices selected): a plain link (one port on each side, e.g. SFP 10G) or a port-channel
+  (name + member ports on each side, speed of one member). A manual link replaces the automatic one between the same ports / port-channel.
+- **Link look** (click a link): shape (straight, arc, elbow horizontal/vertical), bend (slider or drag the handle in the middle of the link),
+  width, colour, solid/dashed/dotted, arrows, own label or no label. Saved per user. Several links between the same devices are spread into arcs automatically.
+- **Delete** key: removes a selected manual link, hides a selected automatic link (show again with *Show hidden links*),
+  removes selected "?" points (un-ticks the port) or takes selected devices off the map.
+- Double click a link opens its port in LibreNMS, double click a device opens the device.
+- Front panels are drawn from the device config (Oxidized) or, for MikroTik, from the model name (e.g. CRS326-24S+2Q+);
+  green ports are UP in LibreNMS.
+
 ## Updates
 Plugin menu → **Updates** → *Update* (administrator only). The plugin downloads the new version from
 this repository with `lnms plugin:add`, updates its database and clears the view cache.

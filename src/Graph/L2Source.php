@@ -10,6 +10,7 @@ use ArK761\NetMapL2L3\Config\LagMapper;
 use ArK761\NetMapL2L3\NetMapProvider;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Reads what LibreNMS already knows (devices, ports, CDP/LLDP links) with its Eloquent models,
@@ -23,7 +24,7 @@ class L2Source
         $selected = PluginSettings::selectedDevices();
         $showUnknown = (bool) PluginSettings::get('show_unknown');
         $scope = $user && $user->can('global-read') ? 'all' : 'u'.($user?->user_id ?? 0);
-        $key = 'netmap-l2l3.l2.'.md5(NetMapProvider::VERSION.'|'.$scope.'|'.implode(',', $selected).'|'.(int) $showUnknown.'|'.json_encode(PluginSettings::portSelection()));
+        $key = 'netmap-l2l3.l2.'.md5(NetMapProvider::VERSION.'|'.$scope.'|'.implode(',', $selected).'|'.(int) $showUnknown.'|'.json_encode(PluginSettings::portSelection()).'|'.(string) Cache::get('netmap-l2l3.manual-rev', '0'));
 
         if ($fresh) {
             Cache::forget($key);
@@ -65,23 +66,33 @@ class L2Source
         } catch (\Throwable) {
             $panels = [];
         }
+        $panelSrc = [];
+        $upCount = [];
         // the device config (Oxidized) lists every physical port: it is the preferred source for the front panel
         foreach ($allowed as $d) {
             try {
                 $cfg = DeviceConfig::get($d);
-                if (! empty($cfg['ok']) && ! empty($cfg['parsed']['ports'])) {
+                $mt = Faceplate::fromMikrotikModel((string) $d->hardware, $cfg['parsed']['ports'] ?? []);
+                if ($mt) {
+                    $panels[(int) $d->device_id] = $mt;
+                    $panelSrc[(int) $d->device_id] = 'model';
+                } elseif (! empty($cfg['ok']) && ! empty($cfg['parsed']['ports'])) {
                     $panels[(int) $d->device_id] = Faceplate::fromConfig($cfg['parsed']['ports'], (string) $d->hardware);
+                    $panelSrc[(int) $d->device_id] = 'config';
                 }
             } catch (\Throwable) {
                 // fall back to what LibreNMS knows
             }
+            // green = link UP in LibreNMS (not "enabled in the config"); unknown = dark
+            if (($panelSrc[(int) $d->device_id] ?? '') !== '') {
+                $panels[(int) $d->device_id] = Faceplate::withOperStatus($panels[(int) $d->device_id], self::$operUp[(int) $d->device_id] ?? []);
+            }
+            $upCount[(int) $d->device_id] = count(array_filter($panels[(int) $d->device_id] ?? [], fn ($p) => $p[2] === 1));
         }
 
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
             $devices[] = [
-                'panel_rows' => self::$panelStats['rows'] ?? 0,
-                'panel_error' => self::$panelStats['error'] ?? null,
                 'hardware' => trim((string) $d->hardware),
                 'panel' => $panels[(int) $d->device_id] ?? [],
                 'device_id' => (int) $d->device_id,
@@ -129,6 +140,10 @@ class L2Source
             'stub_ports' => self::stubs($sel, $rows),
         ]);
 
+        // links drawn by hand win over automatic ones between the same ports / port-channel
+        $manual = self::manualLinks();
+        $graph['edges'] = ManualLinks::apply($graph['edges'], array_fill_keys(array_column($graph['nodes'], 'id'), true), $manual);
+
         // what the map was built from (shown in the "Diagnostics" panel, copy & paste friendly)
         $perDevice = [];
         foreach ($allowed as $d) {
@@ -144,6 +159,11 @@ class L2Source
                 'oxidized' => $cfg,
                 'panel_ports' => count($panels[(int) $d->device_id] ?? []),
                 'panel_types' => collect(self::$panelStats['types'] ?? [])->filter(fn ($c, $k) => str_starts_with($k, (int) $d->device_id.'|'))->mapWithKeys(fn ($c, $k) => [substr($k, strlen((string) $d->device_id) + 1) => $c])->all(),
+                'panel_rows' => self::$panelStats['rows'] ?? 0,
+                'panel_error' => self::$panelStats['error'] ?? null,
+                'panel_src' => $panelSrc[(int) $d->device_id] ?? 'librenms',
+                'panel_up' => $upCount[(int) $d->device_id] ?? 0,
+                'oper_known' => count(self::$operUp[(int) $d->device_id] ?? []),
                 'hardware' => trim((string) $d->hardware),
                 'ports' => array_key_exists($d->device_id, $sel) ? count($sel[$d->device_id]).' ticked' : 'not configured (all links, port-channels collapsed)',
             ];
@@ -152,9 +172,21 @@ class L2Source
             'ifstack' => $lagData['stack'],
             'devices' => $perDevice,
             'links_total' => $links->count(),
+            'manual_links' => count($manual),
         ];
 
         return $graph;
+    }
+
+    /** @return array<int, array> manual links of the L2 map */
+    private static function manualLinks(): array
+    {
+        try {
+            return DB::connection(NetMapProvider::DB_CONNECTION)->table('manual_links')->where('map', 'l2')->orderBy('id')->get()
+                ->map(fn ($r) => ManualLinks::fromRow($r))->all();
+        } catch (\Throwable) {
+            return [];   // table not migrated yet
+        }
     }
 
     /**
@@ -248,9 +280,13 @@ class L2Source
     /** @var array */
     private static $panelStats = [];
 
+    /** @var array<int, array<string, bool>> device id => lower case port name => link up (LibreNMS ifOperStatus) */
+    private static $operUp = [];
+
     private static function panels(array $deviceIds): array
     {
         self::$panelStats = ['rows' => 0, 'kept' => 0, 'types' => [], 'error' => null];
+        self::$operUp = [];
         try {
             // plain query builder: no model casts (newer LibreNMS turns ifOperStatus into an enum)
             $rows = \Illuminate\Support\Facades\DB::table('ports')->whereIn('device_id', $deviceIds)->where('deleted', 0)
@@ -280,6 +316,7 @@ class L2Source
             try {
                 $type = (string) $p->getRawOriginal('ifType');
                 $name = (string) ($p->getRawOriginal('ifName') ?: $p->getRawOriginal('ifDescr'));
+                self::$operUp[(int) $p->device_id][strtolower($name)] = strtolower((string) $p->getRawOriginal('ifOperStatus')) === 'up';
                 $k = (int) $p->device_id.'|'.$type;
                 self::$panelStats['types'][$k] = (self::$panelStats['types'][$k] ?? 0) + 1;
                 // physical-looking: ethernet ifType, or a typical front-panel port name (vendors differ a lot)

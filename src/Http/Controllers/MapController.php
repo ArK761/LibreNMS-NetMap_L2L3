@@ -9,12 +9,14 @@ use ArK761\NetMapL2L3\Config\DeviceConfig;
 use ArK761\NetMapL2L3\Config\LagMapper;
 use ArK761\NetMapL2L3\Graph\L2Source;
 use ArK761\NetMapL2L3\Graph\Lag;
+use ArK761\NetMapL2L3\Graph\ManualLinks;
 use ArK761\NetMapL2L3\Graph\StackReader;
 use ArK761\NetMapL2L3\NetMapProvider as P;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use ArK761\NetMapL2L3\Support\Updater;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -54,7 +56,14 @@ class MapController extends Controller
             return $this->ports($request);
         }
         if ($request->query('api') === 'layout') {
-            return response()->json(['positions' => $this->layout($request->user(), $this->mapName($request))]);
+            return response()->json($this->layout($request->user(), $this->mapName($request), true));
+        }
+        if ($request->query('api') === 'devices') {
+            // devices for "add device" in the map (admins choose what is on the map)
+            return response()->json(['devices' => $this->deviceList($request->user()), 'selected' => PluginSettings::selectedDevices()]);
+        }
+        if ($request->query('api') === 'portnames') {
+            return $this->portNames($request);
         }
 
         if ($request->isMethod('post')) {
@@ -198,16 +207,157 @@ class MapController extends Controller
         ]);
     }
 
-    /** @return array<string, array{x: float, y: float}> */
-    private function layout($user, string $map): array
+    /** Manual links (admins only): add or change one, delete one. */
+    private function manualLink(Request $request)
+    {
+        $table = DB::connection(P::DB_CONNECTION)->table('manual_links');
+        if ($request->input('action') === 'delete_link') {
+            $n = $table->where('id', (int) $request->input('id'))->delete();
+            Cache::forever('netmap-l2l3.manual-rev', uniqid('', true));
+
+            return response()->json(['ok' => $n > 0]);
+        }
+
+        $row = ManualLinks::clean(json_decode((string) $request->input('link', '{}'), true) ?: []);
+        if (is_string($row)) {
+            return response()->json(['ok' => false, 'error' => $row], 422);
+        }
+        foreach (['a_node', 'b_node'] as $k) {
+            if (! Device::hasAccess($request->user())->find((int) substr($row[$k], 2))) {
+                return response()->json(['ok' => false, 'error' => 'nodes'], 404);
+            }
+        }
+        $now = now();
+        $id = (int) $request->input('id');
+        if ($id > 0 && $table->where('id', $id)->exists()) {
+            $table->where('id', $id)->update($row + ['updated_at' => $now]);
+        } else {
+            $id = (int) $table->insertGetId($row + ['created_at' => $now, 'updated_at' => $now]);
+        }
+        Cache::forever('netmap-l2l3.manual-rev', uniqid('', true));
+
+        return response()->json(['ok' => true, 'id' => $id]);
+    }
+
+    /** Saved positions (and with $all also the look of the links) of one user. */
+    private function layout($user, string $map, bool $all = false): array
     {
         try {
             $row = DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => (int) $user->user_id, 'map' => $map])->first();
         } catch (Throwable) {
-            return [];
+            $row = null;
+        }
+        $pos = $row ? (json_decode($row->positions, true) ?: []) : [];
+        if (! $all) {
+            return $pos;
         }
 
-        return $row ? (json_decode($row->positions, true) ?: []) : [];
+        $st = $row && isset($row->styles) ? (json_decode((string) $row->styles, true) ?: []) : [];
+
+        return ['positions' => (object) $pos, 'styles' => (object) ($st['edges'] ?? []), 'groups' => $st['groups'] ?? []];
+    }
+
+    /** Groups of devices that move together (e.g. a pair of core switches). @return array<int, string[]> */
+    private static function cleanGroups(mixed $in): array
+    {
+        $out = [];
+        $used = [];
+        foreach (is_array($in) ? $in : [] as $g) {
+            $ids = array_values(array_unique(array_filter((array) $g, fn ($id) => is_string($id) && preg_match('/^d:\d{1,10}$/', $id) && ! isset($used[$id]))));
+            if (count($ids) >= 2 && count($ids) <= 50 && count($out) < 200) {
+                foreach ($ids as $id) {
+                    $used[$id] = true;
+                }
+                $out[] = $ids;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Look of the links (shape, bend, width, colour, dashes, arrows, label, hidden), per user. */
+    private static function cleanStyles(mixed $in): array
+    {
+        $out = [];
+        foreach (is_array($in) ? $in : [] as $id => $st) {
+            if (! is_string($id) || ! preg_match('/^e:[\w.\-]{1,64}$/', $id) || ! is_array($st) || count($out) >= 5000) {
+                continue;
+            }
+            $c = [];
+            if (in_array($st['shape'] ?? null, ['straight', 'arc', 'elbow_h', 'elbow_v'], true)) {
+                $c['shape'] = $st['shape'];
+            }
+            if (isset($st['bend']) && is_numeric($st['bend'])) {
+                $c['bend'] = round(max(-1, min(1, (float) $st['bend'])), 3);
+            }
+            if (isset($st['width']) && is_numeric($st['width'])) {
+                $c['width'] = round(max(0.5, min(30, (float) $st['width'])), 1);
+            }
+            if (isset($st['color']) && is_string($st['color']) && preg_match('/^#[0-9a-f]{6}$/i', $st['color'])) {
+                $c['color'] = strtolower($st['color']);
+            }
+            if (in_array($st['dash'] ?? null, ['solid', 'dashed', 'dotted'], true)) {
+                $c['dash'] = $st['dash'];
+            }
+            if (in_array($st['arrows'] ?? null, ['none', 'to', 'from', 'both'], true)) {
+                $c['arrows'] = $st['arrows'];
+            }
+            if (isset($st['label']) && is_string($st['label'])) {
+                $c['label'] = mb_substr($st['label'], 0, 80);
+            }
+            foreach (['nolabel', 'hidden'] as $flag) {
+                if (! empty($st[$flag])) {
+                    $c[$flag] = true;
+                }
+            }
+            if ($c) {
+                $out[$id] = $c;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Port names of one device for the "add link" dialog: physical ports + port-channels, from LibreNMS and the config. */
+    private function portNames(Request $request)
+    {
+        $device = Device::hasAccess($request->user())->find((int) $request->query('device'));
+        if (! $device) {
+            return response()->json(['error' => 'device not found'], 404);
+        }
+        $ports = [];
+        $lags = [];
+        try {
+            foreach (DB::table('ports')->where('device_id', $device->device_id)->where('deleted', 0)->get(['ifName', 'ifDescr', 'ifType']) as $p) {
+                $name = (string) ($p->ifName ?: $p->ifDescr);
+                if ($name === '') {
+                    continue;
+                }
+                if (Lag::isLag($p->ifType, $name)) {
+                    $lags[$name] = true;
+                } elseif (! Lag::isVirtual($p->ifType) || \ArK761\NetMapL2L3\Graph\Faceplate::looksPhysical($name)) {
+                    $ports[$name] = true;
+                }
+            }
+        } catch (Throwable) {
+            // config below
+        }
+        try {
+            $cfg = DeviceConfig::get($device);
+            foreach (array_keys($cfg['parsed']['ports'] ?? []) as $name) {
+                $ports[(string) $name] = true;
+            }
+            foreach ($cfg['parsed']['lags'] ?? [] as $key => $lag) {
+                $lags[is_int($key) ? 'port-channel'.$key : (string) $key] = true;
+            }
+        } catch (Throwable) {
+        }
+        $ports = array_keys($ports);
+        $lags = array_keys($lags);
+        natcasesort($ports);
+        natcasesort($lags);
+
+        return response()->json(['device' => (int) $device->device_id, 'ports' => array_values($ports), 'lags' => array_values($lags)]);
     }
 
     /** Saved positions are per user; every logged in user may save their own. */
@@ -221,6 +371,21 @@ class MapController extends Controller
             $table->where(['user_id' => $uid, 'map' => $map])->delete();
 
             return response()->json(['ok' => true]);
+        }
+        if ($request->input('action') === 'save_styles') {
+            $raw = (string) $request->input('styles', '');
+            $data = strlen($raw) <= 1_000_000 ? json_decode($raw, true) : null;
+            $styles = self::cleanStyles($data['edges'] ?? null);
+            $groups = self::cleanGroups($data['groups'] ?? null);
+            $json = json_encode(['edges' => (object) $styles, 'groups' => $groups]);
+            $now = now();
+            if ($table->where(['user_id' => $uid, 'map' => $map])->exists()) {
+                $table->where(['user_id' => $uid, 'map' => $map])->update(['styles' => $json, 'updated_at' => $now]);
+            } else {
+                $table->insert(['user_id' => $uid, 'map' => $map, 'positions' => '{}', 'styles' => $json, 'created_at' => $now, 'updated_at' => $now]);
+            }
+
+            return response()->json(['ok' => true, 'count' => count($styles)]);
         }
 
         $raw = (string) $request->input('positions', '');
@@ -264,7 +429,7 @@ class MapController extends Controller
 
     private function post(Request $request, string $tab)
     {
-        if ($tab === 'map' && in_array($request->input('action'), ['save_layout', 'reset_layout'], true)) {
+        if ($tab === 'map' && in_array($request->input('action'), ['save_layout', 'reset_layout', 'save_styles'], true)) {
             return $this->saveLayout($request);
         }
 
@@ -282,6 +447,27 @@ class MapController extends Controller
             PluginSettings::save(['ports' => ['loaded' => [$did], 'sel' => [$did => is_array($ids) ? $ids : []]]]);
 
             return response()->json(['ok' => true]);
+        }
+
+        if ($tab === 'map' && in_array($request->input('action'), ['add_link', 'delete_link'], true)) {
+            return $this->manualLink($request);
+        }
+
+        if ($tab === 'map' && $request->input('action') === 'add_devices') {
+            $add = array_map('intval', (array) json_decode((string) $request->input('ids', '[]'), true));
+            $ok = Device::hasAccess($request->user())->whereIn('device_id', $add)->pluck('device_id')->map(fn ($i) => (int) $i)->all();
+            PluginSettings::save(['devices' => array_merge(PluginSettings::selectedDevices(), $ok)]);
+
+            return response()->json(['ok' => true, 'added' => count($ok)]);
+        }
+
+        if ($tab === 'map' && $request->input('action') === 'remove_devices') {
+            // take devices off the map = un-select them (same as in Settings); their manual links stay stored
+            $drop = array_flip(array_map('intval', (array) json_decode((string) $request->input('ids', '[]'), true)));
+            $left = array_values(array_filter(PluginSettings::selectedDevices(), fn ($id) => ! isset($drop[$id])));
+            PluginSettings::save(['devices' => $left]);
+
+            return response()->json(['ok' => true, 'left' => count($left)]);
         }
 
         if ($tab === 'map' && $request->input('action') === 'drop_ports') {

@@ -54,7 +54,7 @@ class Faceplate
         uksort($base, 'strnatcasecmp');
         $down = 1;       // speed class of the ordinary ports, derived from the model: Dell S3xxx = 1G, S4xxx/S5xxx = 10/25G
         $count = null;   // number of ordinary ports: S5248 -> 48, the rest are uplinks
-        if (preg_match('/s(\d)\d(\d{2})/i', $hardware, $m)) {
+        if (preg_match('/(?:^|[^a-z])s(\d)\d(\d{2})/i', $hardware, $m)) {   // Dell S5248, not MikroTik CRS354
             $down = (int) $m[1] >= 4 ? 10 : 1;
             $count = (int) $m[2];
         }
@@ -67,5 +67,62 @@ class Faceplate
         }
 
         return $out;
+    }
+
+    /**
+     * MikroTik names its models after the ports: CRS326-24S+2Q+ = 24 x SFP+ and 2 x QSFP+, CRS354-48G-4S+2Q+, CCR2004-1G-12S+2XS.
+     * Port names are those of RouterOS (ether1, sfp-sfpplus1, sfp28-1, qsfpplus1-1, qsfp28-1-1).
+     *
+     * @param  array<string, bool>  $enabled  port name => enabled, from the config (RouterOS ports are enabled unless disabled=yes)
+     * @return array<int, array{0:string,1:int,2:int}>  empty when the model is not recognised
+     */
+    public static function fromMikrotikModel(string $hardware, array $enabled = []): array
+    {
+        if (! preg_match('/\b(?:CRS|CCR|CSS|RB|NetSFP)\d{3,4}[A-Z]*-([0-9A-Z+\-]+)/i', $hardware, $m)) {
+            return [];
+        }
+        // order inside a token list matters: longer codes first
+        if (! preg_match_all('/(\d+)(XQ|Q28|Q\+|XS|S28|S\+|S|XG|G|P)/i', $m[1], $tok, PREG_SET_ORDER)) {
+            return [];
+        }
+        $kinds = [
+            'G' => ['ether', 1], 'P' => ['ether', 1], 'XG' => ['ether', 10], 'S' => ['sfp', 1], 'S+' => ['sfp-sfpplus', 10],
+            'XS' => ['sfp28-', 10], 'S28' => ['sfp28-', 10], 'Q+' => ['qsfpplus', 40], 'XQ' => ['qsfp28-', 40], 'Q28' => ['qsfp28-', 40],
+        ];
+        $out = [];
+        $seen = [];
+        foreach ($tok as $t) {
+            [$prefix, $class] = $kinds[strtoupper($t[2])];
+            $n = (int) $t[1];
+            for ($i = 1; $i <= $n && count($out) < self::MAX_PORTS; $i++) {
+                $seen[$prefix] = ($seen[$prefix] ?? 0) + 1;
+                $no = $seen[$prefix];
+                $name = $class >= 40 ? $prefix.$no.'-1' : $prefix.$no;
+                $out[] = [$name, $class, ($enabled[$name] ?? true) ? 1 : 0];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Lights the ports whose link is UP in LibreNMS. A breakout port (ethernet1/1/35:1) lights its physical port.
+     *
+     * @param  array<int, array{0:string,1:int,2:int}>  $panel
+     * @param  array<string, bool>  $up  lower case port name => link up
+     */
+    public static function withOperStatus(array $panel, array $up): array
+    {
+        $base = [];
+        foreach ($up as $name => $isUp) {
+            if ($isUp) {
+                $base[preg_replace('/:\d+$/', '', (string) $name)] = true;
+            }
+        }
+        foreach ($panel as &$p) {
+            $p[2] = isset($base[strtolower($p[0])]) ? 1 : 0;
+        }
+
+        return $panel;
     }
 }
