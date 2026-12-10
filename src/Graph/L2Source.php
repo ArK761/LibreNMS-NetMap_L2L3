@@ -68,6 +68,22 @@ class L2Source
         }
         $panelSrc = [];
         $upCount = [];
+        // link state of the ports for the green LEDs; second way (Eloquent) when the plain query above gave nothing
+        $missing = array_values(array_filter($allowedIds, fn ($id) => empty(self::$operUp[(int) $id])));
+        if ($missing) {
+            try {
+                foreach (Port::whereIn('device_id', $missing)->where('deleted', 0)->get(['port_id', 'device_id', 'ifName', 'ifDescr', 'ifOperStatus']) as $p) {
+                    $raw = $p->getRawOriginal('ifOperStatus');
+                    $st = $raw instanceof \BackedEnum ? $raw->value : (string) $raw;
+                    $name = (string) ($p->getRawOriginal('ifName') ?: $p->getRawOriginal('ifDescr'));
+                    if ($name !== '') {
+                        self::$operUp[(int) $p->device_id][strtolower($name)] = strtolower($st) === 'up';
+                    }
+                }
+            } catch (\Throwable $e) {
+                self::$panelStats['error'] = (self::$panelStats['error'] ?? '').' | oper: '.substr($e->getMessage(), 0, 150);
+            }
+        }
         // the device config (Oxidized) lists every physical port: it is the preferred source for the front panel
         foreach ($allowed as $d) {
             try {

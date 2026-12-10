@@ -248,6 +248,7 @@
         return (p || '?').replace(/^TenGigabitEthernet/i, 'Te').replace(/^GigabitEthernet/i, 'Gi').replace(/^FortyGigabitEthernet/i, 'Fo')
             .replace(/^HundredGigE/i, 'Hu').replace(/^sfp-sfpplus/i, 'sfp+').replace(/^ethernet/i, 'e').replace(/^Port-channel/i, 'Po');
     }
+    function nm(n) { return n ? (n._name || n.label || '') : ''; }
     function cut(t, n) { return t.length > n ? t.substr(0, n - 1) + '…' : t; }
     var showPorts = localStorage.getItem('netmap.ports') === '1', showOutside = localStorage.getItem('netmap.outside2') === '1';
 
@@ -277,13 +278,15 @@
         if (g1.length) block(g1, 1, cw);
         if (g10.length) block(g10, 10, cw);
         if (g40.length) block(g40, 40, Math.round(cw * 1.6));
-        var W = Math.max(150, x + 6), H = top + 2 * ph + gap + 12, down = n.status === 'down';
-        var title = esc(cut(n.hardware || n.label, Math.floor(W / 6.5)));
+        var name = n.label || '', model = (n.hardware || '').split(/\s+/)[0] || '';
+        var W = Math.max(150, x + 6, Math.round(name.length * 7.2 + model.length * 5.6 + 44)), H = top + 2 * ph + gap + 12, down = n.status === 'down';
+        var title = '<tspan font-weight="bold">' + esc(name) + '</tspan>';
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
             '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="4" fill="#2b2f36" stroke="' + (down ? '#d9534f' : '#8b9099') + '" stroke-width="' + (down ? 3 : 1.5) + '"/>' +
             '<rect x="1" y="1" width="' + (W - 2) + '" height="20" rx="4" fill="#4a505a"/>' +
             '<circle cx="11" cy="11" r="3.5" fill="' + (down ? '#d9534f' : '#3fbf5a') + '"/>' +
-            '<text x="20" y="15" font-family="Arial,Helvetica,sans-serif" font-size="11" fill="#f1f3f5">' + title + '</text>' +
+            '<text x="20" y="15" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#ffffff">' + title + '</text>' +
+            (model ? '<text x="' + (W - 8) + '" y="15" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="9.5" fill="#c8ccd2">' + esc(model) + '</text>' : '') +
             parts.join('') + '</svg>';
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
@@ -297,11 +300,11 @@
         var bg = grey ? '#e6e6e6' : down ? '#f2dede' : '#dff0d8', bd = grey ? '#aaa' : down ? '#d9534f' : '#5cb85c';
         if (n.kind === 'switch' && n.group === 'selected') {
             if (!n.panel || !n.panel.length) { n = Object.assign({}, n, {panel: genericPanel()}); }
-            return {id: n.id, label: cut(n.label, 30), hidden: false, _group: n.group, shape: 'image', image: panelSvg(n), title: tip(n.title), _dev: n.device_id, _kind: n.kind,
-                    shapeProperties: {useImageSize: true, borderDashes: false}, font: {vadjust: 2},
+            return {id: n.id, label: '', _name: n.label, hidden: false, _group: n.group, shape: 'image', image: panelSvg(n), title: tip(n.title), _dev: n.device_id, _kind: n.kind,
+                    shapeProperties: {useImageSize: true, borderDashes: false},
                     chosen: {node: function (v) { v.shadow = true; v.shadowColor = '#337ab7'; v.shadowSize = 14; v.shadowX = 0; v.shadowY = 0; }}};
         }
-        return {id: n.id, label: cut(n.label, 26), hidden: !showOutside && (n.group === 'outside' || n.group === 'unknown'), _group: n.group, shape: SHAPE[n.kind] || 'box', size: stub ? 8 : undefined, title: tip(n.title), margin: 8,
+        return {id: n.id, label: cut(n.label, 26), _name: n.label, hidden: !showOutside && (n.group === 'outside' || n.group === 'unknown'), _group: n.group, shape: SHAPE[n.kind] || 'box', size: stub ? 8 : undefined, title: tip(n.title), margin: 8,
                 color: {background: bg, border: bd, highlight: {background: bg, border: '#337ab7'}},
                 shapeProperties: {borderDashes: grey ? [4, 4] : false}, _dev: n.device_id, _kind: n.kind};
     }
@@ -387,10 +390,10 @@
     function fillDevices() {
         var sel = document.getElementById('netmap-dev'), cur = sel.value;
         var list = nodes.get().filter(function (n) { return n._group === 'selected' && n._dev; })
-            .sort(function (a, b) { return a.label.localeCompare(b.label); });
+            .sort(function (a, b) { return nm(a).localeCompare(nm(b)); });
         sel.innerHTML = '<option value="">' + @js($t('map.pick_device')) + '</option>';
         list.forEach(function (n) {
-            var o = document.createElement('option'); o.value = n.id; o.textContent = n.label; sel.appendChild(o);
+            var o = document.createElement('option'); o.value = n.id; o.textContent = nm(n); sel.appendChild(o);
         });
         sel.value = cur;
     }
@@ -460,7 +463,7 @@
 
     var PT = @js($pickerT), ADMIN = @js($isAdmin), side = document.getElementById('netmap-side');
     function openSide(n) {
-        document.getElementById('netmap-side-title').textContent = n.label;
+        document.getElementById('netmap-side-title').textContent = nm(n);
         document.getElementById('netmap-side-sum').textContent = '';
         document.getElementById('netmap-side-open').href = @js(url('device')) + '/' + n._dev;
         side.style.display = '';
@@ -745,7 +748,7 @@
 
     // ---- groups: devices that move together (e.g. a pair of core switches), stacked and aligned to the left ----
     canvasEl.addEventListener('pointerdown', function (e) {   // before vis starts dragging: select the whole group
-        if (e.button !== 0 || bending) return;
+        if (e.button !== 0 || bending || e.ctrlKey || e.metaKey || e.shiftKey) return;   // Ctrl+click = pick single devices, also inside a group
         var id = network.getNodeAt(domPoint(e)), gi = id !== undefined ? groupOf(id) : -1;
         if (gi >= 0 && network.getSelectedNodes().indexOf(id) < 0) network.selectNodes(groups[gi].filter(function (x) { return nodes.get(x); }));
     }, true);
@@ -790,7 +793,7 @@
     if ($('ne-delete')) $('ne-delete').onclick = function () { deleteEdge(curEdge); };
     function removeDevices() {
         var ids = selDevices(); if (!ids.length) return;
-        if (!confirm(ED.confirm_rm.replace('%s', ids.map(function (i) { return nodes.get(i).label; }).join(', ')))) return;
+        if (!confirm(ED.confirm_rm.replace('%s', ids.map(function (i) { return nm(nodes.get(i)); }).join(', ')))) return;
         post({action: 'remove_devices', ids: JSON.stringify(ids.map(function (i) { return nodes.get(i)._dev; }))})
             .then(function (r) { if (r.ok) { side.style.display = 'none'; network.unselectAll(); load(true); } else msg(TXT.error); }).catch(function () { msg(TXT.error); });
     }
@@ -850,9 +853,9 @@
         function openLink(aId, bId, raw) {
             var A = nodes.get(aId), B = nodes.get(bId); if (!A || !B) return;
             dl = {a: A, b: B, id: raw ? raw.manual_id : 0};
-            $('nd-title').textContent = (raw ? ED.title_edit : ED.title_new) + ': ' + A.label + ' ↔ ' + B.label;
-            ['nd-a-name1', 'nd-a-name2'].forEach(function (i) { $(i).textContent = A.label; });
-            ['nd-b-name1', 'nd-b-name2'].forEach(function (i) { $(i).textContent = B.label; });
+            $('nd-title').textContent = (raw ? ED.title_edit : ED.title_new) + ': ' + nm(A) + ' ↔ ' + nm(B);
+            ['nd-a-name1', 'nd-a-name2'].forEach(function (i) { $(i).textContent = nm(A); });
+            ['nd-b-name1', 'nd-b-name2'].forEach(function (i) { $(i).textContent = nm(B); });
             $('nd-err').textContent = ''; $('nd-a-filter').value = ''; $('nd-b-filter').value = '';
             $('nd-a-port').value = raw && raw.kind !== 'lag' ? raw.from_port : ''; $('nd-b-port').value = raw && raw.kind !== 'lag' ? raw.to_port : '';
             $('nd-label').value = raw && raw.kind === 'lag' ? raw.from_port : '';

@@ -82,11 +82,11 @@ class Faceplate
             return [];
         }
         // order inside a token list matters: longer codes first
-        if (! preg_match_all('/(\d+)(XQ|Q28|Q\+|XS|S28|S\+|S|XG|G|P)/i', $m[1], $tok, PREG_SET_ORDER)) {
+        if (! preg_match_all('/(\d+)(XQ|Q28|Q\+|XS|S28|S\+|C\+|C|S|XG|G|P)/i', $m[1], $tok, PREG_SET_ORDER)) {
             return [];
         }
         $kinds = [
-            'G' => ['ether', 1], 'P' => ['ether', 1], 'XG' => ['ether', 10], 'S' => ['sfp', 1], 'S+' => ['sfp-sfpplus', 10],
+            'G' => ['ether', 1], 'P' => ['ether', 1], 'C+' => ['combo', 10], 'C' => ['combo', 1], 'XG' => ['ether', 10], 'S' => ['sfp', 1], 'S+' => ['sfp-sfpplus', 10],
             'XS' => ['sfp28-', 10], 'S28' => ['sfp28-', 10], 'Q+' => ['qsfpplus', 40], 'XQ' => ['qsfp28-', 40], 'Q28' => ['qsfp28-', 40],
         ];
         $out = [];

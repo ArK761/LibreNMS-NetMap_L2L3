@@ -65,6 +65,12 @@ class FaceplateTest extends TestCase
         $this->assertSame(26, count(Faceplate::fromMikrotikModel('RouterOS CRS326-24S+2Q+')));
         $this->assertSame(15, count(Faceplate::fromMikrotikModel('CCR2004-1G-12S+2XS')));
         $this->assertSame([], Faceplate::fromMikrotikModel('s5248Fon'));
+
+        $crs312 = Faceplate::fromMikrotikModel('CRS312-4C+8XG 7.24.2 (stable)');   // 4 combo SFP+ + 8 x 10G copper
+        $this->assertSame(12, count($crs312));
+        $this->assertSame('combo1', $crs312[0][0]);
+        $this->assertSame('ether1', $crs312[4][0]);
+        $this->assertSame(10, $crs312[4][1]);
     }
 
     public function testDellModelRuleDoesNotMatchMikrotik(): void

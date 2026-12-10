@@ -106,3 +106,8 @@
 - Fixed the Diagnostics lines of the front panel (port rows / errors were not shown).
 - Align keeps wide front panels apart.
 - Single click on a link selects it (look panel), double click opens the port in LibreNMS.
+
+## 0.6.1
+- Ctrl+click (and Shift) picks single devices also inside a group, so a link can be added between grouped switches.
+- The device name is in the header of the front panel, left aligned; the model is on the right.
+- Port LEDs: second way of reading the link state from LibreNMS; MikroTik combo ports (CRS312-4C+8XG).
