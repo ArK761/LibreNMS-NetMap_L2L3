@@ -107,7 +107,8 @@
                     <option value="elbow_v">{{ $t('map.ed_elbow_v') }}</option>
                 </select></div>
             <div class="form-group" id="ne-bend-wrap"><label>{{ $t('map.ed_bend') }} <span class="text-muted small">({{ $t('map.ed_bend_tip') }})</span></label>
-                <input type="range" id="ne-bend" min="-100" max="100" step="1"></div>
+                <div style="display: flex; gap: 6px; align-items: center"><input type="range" id="ne-bend" min="-100" max="100" step="1" style="flex: 1">
+                <button class="btn btn-default btn-xs" id="ne-flip" title="{{ $t('map.ed_flip') }}">&#8644; {{ $t('map.ed_flip') }}</button></div></div>
             <div class="form-group"><label>{{ $t('map.ed_width') }}: <span id="ne-width-v"></span></label>
                 <input type="range" id="ne-width" min="1" max="20" step="0.5"></div>
             <div class="form-group"><label>{{ $t('map.ed_color') }}</label>
@@ -656,6 +657,11 @@
         openEdge(curEdge);
     };
     $('ne-bend').oninput = function () { setStyle({shape: 'arc', bend: this.value / 100}); $('ne-shape').value = 'arc'; };
+    $('ne-flip').onclick = function () {   // the arc to the other side
+        var o = edges.get(curEdge); if (!o) return;
+        var b = o._shape === 'arc' && o._bend ? -o._bend : -.3;
+        setStyle({shape: 'arc', bend: b}); openEdge(curEdge);
+    };
     $('ne-width').oninput = function () { $('ne-width-v').textContent = this.value; setStyle({width: parseFloat(this.value)}); };
     $('ne-color').oninput = function () { setStyle({color: this.value}); };
     $('ne-color-auto').onclick = function () { setStyle({color: null}); openEdge(curEdge); };

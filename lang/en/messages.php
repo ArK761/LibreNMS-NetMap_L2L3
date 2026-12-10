@@ -12,6 +12,7 @@ return [
         'dist_v' => 'Space evenly ↓',
         'dist_v_tip' => 'Even vertical spacing (3+ nodes)',
         'snap' => 'Snap to grid',
+        'ed_flip' => 'Flip',
         'ed_add' => 'Add link',
         'ed_add_tip' => 'Link between the two selected devices (plain link or port-channel)',
         'ed_rmdev' => 'Remove from map',

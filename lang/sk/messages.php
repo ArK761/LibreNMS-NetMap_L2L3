@@ -12,6 +12,7 @@ return [
         'dist_v' => 'Rozmiestniť ↓',
         'dist_v_tip' => 'Rovnaké zvislé rozostupy (3 a viac uzlov)',
         'snap' => 'Mriežka',
+        'ed_flip' => 'Preklopiť',
         'ed_add' => 'Pridať linku',
         'ed_add_tip' => 'Linka medzi dvoma označenými zariadeniami (obyčajná alebo port-channel)',
         'ed_rmdev' => 'Odobrať z mapy',

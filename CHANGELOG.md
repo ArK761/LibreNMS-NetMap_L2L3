@@ -115,3 +115,6 @@
 ## 0.6.2
 - The switch name is under the front panel, left aligned; the model is in the header and can be switched off ("Model" in the top bar).
 - Add link dialog: every port shows its description (LibreNMS ifAlias, else the config) and a green dot when it is UP.
+
+## 0.6.3
+- Link look: "Flip" button puts an arc on the other side.
