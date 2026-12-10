@@ -16,7 +16,8 @@ class Faceplate
      */
     public static function compact(array $ports): array
     {
-        $ports = array_values(array_filter($ports, fn ($p) => ! Lag::isVirtual($p['type'] ?? null) && ! Lag::isLag($p['type'] ?? null, $p['name'])));
+        $ports = array_values(array_filter($ports, fn ($p) => ! Lag::isLag($p['type'] ?? null, $p['name'])
+            && (! Lag::isVirtual($p['type'] ?? null) || self::looksPhysical($p['name']))   // some vendors report their real ports as "other"));
         usort($ports, fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
         $ports = array_slice($ports, 0, self::MAX_PORTS);
 
@@ -30,5 +31,10 @@ class Faceplate
         }
 
         return $out;
+    }
+
+    public static function looksPhysical(string $name): bool
+    {
+        return (bool) preg_match('/^(ethernet|eth|gi|te|fa|hu|fo|tw|xe|ge-|et-|sfp|qsfp|port\s*\d|\d+\/\d+)/i', $name);
     }
 }

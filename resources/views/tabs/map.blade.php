@@ -450,6 +450,7 @@
             L.push('    config: ' + x.oxidized);
             L.push('    ports: ' + x.ports);
             L.push('    front panel: ' + (x.panel_ports || 0) + ' physical ports' + (x.hardware ? ', model ' + x.hardware : ', model unknown'));
+            L.push('    port rows read: ' + x.panel_rows + ', ifTypes: ' + JSON.stringify(x.panel_types || {}));
         });
         L.push('');
         var st = g.stats || {};

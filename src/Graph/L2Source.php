@@ -69,6 +69,7 @@ class L2Source
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
             $devices[] = [
+                'panel_rows' => self::$panelStats['rows'] ?? null,
                 'hardware' => trim((string) $d->hardware),
                 'panel' => $panels[(int) $d->device_id] ?? [],
                 'device_id' => (int) $d->device_id,
@@ -130,6 +131,7 @@ class L2Source
                 'lag_members' => $mine->filter(fn ($l) => isset($lags[$l->local_port_id]))->count(),
                 'oxidized' => $cfg,
                 'panel_ports' => count($panels[(int) $d->device_id] ?? []),
+                'panel_types' => collect(self::$panelStats['types'] ?? [])->filter(fn ($c, $k) => str_starts_with($k, (int) $d->device_id.'|'))->mapWithKeys(fn ($c, $k) => [substr($k, strlen((string) $d->device_id) + 1) => $c])->all(),
                 'hardware' => trim((string) $d->hardware),
                 'ports' => array_key_exists($d->device_id, $sel) ? count($sel[$d->device_id]).' ticked' : 'not configured (all links, port-channels collapsed)',
             ];
@@ -231,6 +233,9 @@ class L2Source
     }
 
     /** Physical ports of the selected devices for the front-panel picture. @return array<int, array> */
+    /** @var array */
+    private static $panelStats = [];
+
     private static function panels(array $deviceIds): array
     {
         try {
@@ -240,15 +245,19 @@ class L2Source
             return [];
         }
         $by = [];
+        self::$panelStats = ['rows' => count($rows), 'kept' => 0, 'types' => []];
         foreach ($rows as $p) {
             try {
                 $type = (string) $p->getRawOriginal('ifType');
                 $name = (string) ($p->getRawOriginal('ifName') ?: $p->getRawOriginal('ifDescr'));
+                $k = (int) $p->device_id.'|'.$type;
+                self::$panelStats['types'][$k] = (self::$panelStats['types'][$k] ?? 0) + 1;
                 // physical-looking: ethernet ifType, or a typical front-panel port name (vendors differ a lot)
                 if (! preg_match('/ethernet|csmacd|gigabit|fast/i', $type)
                     && ! preg_match('/^(ethernet|eth|gi|te|fa|hu|fo|tw|xe|ge-|et-|sfp|qsfp|port\s*\d|\d+\/\d+)/i', $name)) {
                     continue;
                 }
+                self::$panelStats['kept']++;
                 $by[(int) $p->device_id][] = [
                     'name' => $name,
                     'speed' => max((float) $p->getRawOriginal('ifSpeed'), (float) $p->getRawOriginal('ifHighSpeed') * 1e6),
