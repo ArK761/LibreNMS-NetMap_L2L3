@@ -77,3 +77,7 @@
 
 ## 0.5.0
 - Switches are drawn as a front panel (model name + real physical ports from LibreNMS: two rows, SFP/QSFP bigger, LED = link state) instead of a plain box.
+
+## 0.5.1
+- Fix: front panels did not appear - newer LibreNMS casts ports.ifOperStatus to an enum and converting it to string threw, so the whole graph failed to load. Raw column values are read now and a failing panel can no longer break the map.
+- Diagnostics lists the front panel (physical ports, model) per device.

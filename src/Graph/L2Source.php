@@ -60,7 +60,11 @@ class L2Source
         $lagData = self::lagInfo($allowed);   // member port id => [lag port id, lag name, source]
         $lags = $lagData['map'];
 
-        $panels = self::panels($allowedIds);
+        try {
+            $panels = self::panels($allowedIds);
+        } catch (\Throwable) {
+            $panels = [];
+        }
 
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
@@ -125,6 +129,8 @@ class L2Source
                 'links' => $mine->countBy(fn ($l) => strtolower((string) $l->protocol) ?: '?')->all(),
                 'lag_members' => $mine->filter(fn ($l) => isset($lags[$l->local_port_id]))->count(),
                 'oxidized' => $cfg,
+                'panel_ports' => count($panels[(int) $d->device_id] ?? []),
+                'hardware' => trim((string) $d->hardware),
                 'ports' => array_key_exists($d->device_id, $sel) ? count($sel[$d->device_id]).' ticked' : 'not configured (all links, port-channels collapsed)',
             ];
         }
@@ -235,15 +241,20 @@ class L2Source
         }
         $by = [];
         foreach ($rows as $p) {
-            if (! in_array(strtolower((string) $p->ifType), ['ethernetcsmacd', 'gigabitethernet', 'fastethernet', 'ethernet-csmacd'], true)) {
-                continue;
+            try {
+                $type = (string) $p->getRawOriginal('ifType');
+                if (! in_array(strtolower($type), ['ethernetcsmacd', 'gigabitethernet', 'fastethernet', 'ethernet-csmacd'], true)) {
+                    continue;
+                }
+                $by[(int) $p->device_id][] = [
+                    'name' => (string) ($p->getRawOriginal('ifName') ?: $p->getRawOriginal('ifDescr')),
+                    'speed' => max((float) $p->getRawOriginal('ifSpeed'), (float) $p->getRawOriginal('ifHighSpeed') * 1e6),
+                    'up' => strtolower((string) $p->getRawOriginal('ifOperStatus')) === 'up',   // newer LibreNMS casts this column to an enum
+                    'type' => $type,
+                ];
+            } catch (\Throwable) {
+                continue; // a broken port row must never break the map
             }
-            $by[(int) $p->device_id][] = [
-                'name' => (string) ($p->ifName ?: $p->ifDescr),
-                'speed' => max((float) $p->ifSpeed, (float) $p->ifHighSpeed * 1e6),
-                'up' => strtolower((string) $p->ifOperStatus) === 'up',
-                'type' => (string) $p->ifType,
-            ];
         }
 
         return array_map([Faceplate::class, 'compact'], $by);

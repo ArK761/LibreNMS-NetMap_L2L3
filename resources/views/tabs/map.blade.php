@@ -432,6 +432,7 @@
             L.push('    links: ' + (Object.keys(x.links).map(function (k) { return k + '=' + x.links[k]; }).join(', ') || 'none') + ' · port-channel members found: ' + x.lag_members);
             L.push('    config: ' + x.oxidized);
             L.push('    ports: ' + x.ports);
+            L.push('    front panel: ' + (x.panel_ports || 0) + ' physical ports' + (x.hardware ? ', model ' + x.hardware : ', model unknown'));
         });
         L.push('');
         var st = g.stats || {};
