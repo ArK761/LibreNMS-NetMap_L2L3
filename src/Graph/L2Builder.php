@@ -242,7 +242,7 @@ class L2Builder
             'device_id' => (int) $d['device_id'],
             'title' => (string) $d['name'].(! empty($d['hardware']) ? "\n".$d['hardware'] : ($os !== '' ? "\n".$os : ''))."\n".$status,
             'hardware' => (string) ($d['hardware'] ?? ''),
-            'panel' => $kind === 'switch' ? ($d['panel'] ?? []) : [],
+            'panel' => in_array($kind, ['switch', 'firewall'], true) ? ($d['panel'] ?? []) : [],
         ];
     }
 

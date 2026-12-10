@@ -49,6 +49,8 @@ return [
         'undo_tip' => 'Undoes the last step: move, align, group, link look or layout reset (Ctrl+Z)',
         'reset_q' => 'Really delete your layout (positions, groups, link look)? Undo brings it back.',
         'restored' => 'The layout from before the reset is back.',
+        'added' => 'Added',
+        'unhidden' => 'Moved to a free spot (were hidden under another device)',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',

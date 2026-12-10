@@ -259,7 +259,7 @@
     var URL = @js(url('plugin/netmap-l2l3')),
         CSRF = @js(csrf_token()),
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
-        TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo')]);
+        TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -328,7 +328,7 @@
             // the name of the switch under the box, left aligned
             '<text x="2" y="' + (B + 15) + '" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="bold" fill="#333">' + esc(name) + '</text>' +
             '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (B - 2) + '" rx="4" fill="#2b2f36" stroke="' + (down ? '#d9534f' : '#8b9099') + '" stroke-width="' + (down ? 3 : 1.5) + '"/>' +
-            '<rect x="1" y="1" width="' + (W - 2) + '" height="20" rx="4" fill="#4a505a"/>' +
+            '<rect x="1" y="1" width="' + (W - 2) + '" height="20" rx="4" fill="' + (n.kind === 'firewall' ? '#8e3b3b' : '#4a505a') + '"/>' +
             '<circle cx="11" cy="11" r="3.5" fill="' + (down ? '#d9534f' : '#3fbf5a') + '"/>' +
             '<text x="20" y="15" font-family="Arial,Helvetica,sans-serif" font-size="11" fill="#f1f3f5">' + title + '</text>' +
             parts.join('') + '</svg>';
@@ -405,7 +405,7 @@
                     _own: n.manual_id, _raw: n, shapeProperties: {useImageSize: true},
                     chosen: {node: function (v) { v.shadow = true; v.shadowColor = '#337ab7'; v.shadowSize = 14; v.shadowX = 0; v.shadowY = 0; }}};
         }
-        if (n.kind === 'switch' && n.group === 'selected') {
+        if ((n.kind === 'switch' || (n.kind === 'firewall' && n.panel && n.panel.length)) && n.group === 'selected') {
             if (!n.panel || !n.panel.length) { n = Object.assign({}, n, {panel: genericPanel()}); }
             return {id: n.id, label: '', _name: n.label, hidden: false, _group: n.group, shape: 'image', image: panelSvg(n), title: tip(n.title), _dev: n.device_id, _kind: n.kind,
                     shapeProperties: {useImageSize: true, borderDashes: false},
@@ -472,21 +472,43 @@
 
     var dropAt = null, dropIds = null;   // where the next added devices/objects go (canvas point), set by the add dialogs
     window.netmapDropAt = function (pt, ids) { dropAt = pt; dropIds = {}; ids.forEach(function (i) { dropIds[i] = 1; }); };
-    function freeSpot(x, y) {   // first place at/under (x, y) that does not touch another node
-        var boxes = nodes.getIds().map(function (id) { try { return network.getBoundingBox(id); } catch (e) { return null; } }).filter(Boolean);
+    function freeSpot(x, y, skip) {   // first place at/under (x, y) that does not touch another node
+        var boxes = nodes.getIds().filter(function (id) { return id !== skip && !nodes.get(id).hidden; })
+            .map(function (id) { try { return network.getBoundingBox(id); } catch (e) { return null; } }).filter(Boolean);
         for (var k = 0; k < 60; k++) {
             var yy = y + k * 60, hit = boxes.some(function (b) { return x > b.left - 200 && x < b.right + 200 && yy > b.top - 90 && yy < b.bottom + 90; });
             if (!hit) return {x: x, y: yy};
         }
         return {x: x, y: y};
     }
+    // a device almost completely covered by a bigger one is lost for the user: move it next to it, to a free spot
+    function rescue() {
+        var list = nodes.get().filter(function (n) { return !n.hidden && n._group === 'selected'; }), moved = [];
+        var box = {}; list.forEach(function (n) { try { box[n.id] = network.getBoundingBox(n.id); } catch (e) {} });
+        function area(b) { return Math.max(1, (b.right - b.left) * (b.bottom - b.top)); }
+        list.forEach(function (n) {
+            var a = box[n.id]; if (!a) return;
+            var hid = list.some(function (o) {
+                var b = box[o.id]; if (o.id === n.id || !b || moved.indexOf(o.id) >= 0 || area(b) < area(a)) return false;
+                var w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                return w > 0 && h > 0 && w * h > area(a) * .5;
+            });
+            if (!hid) return;
+            var f = freeSpot((a.left + a.right) / 2, a.bottom + 40, n.id);
+            network.moveNode(n.id, f.x, f.y); box[n.id] = network.getBoundingBox(n.id); moved.push(n.id);
+        });
+        if (moved.length) { saveLayoutSoon(); msg(TXT.unhidden + ': ' + moved.map(function (id) { return nm(nodes.get(id)); }).join(', '), 'success'); }
+    }
+    var rescueTimer = null;
     function apply(g) {
+        clearTimeout(rescueTimer); rescueTimer = setTimeout(rescue, 1200);   // after the pictures got their real size
         var ids = {}, fresh = [];
         g.nodes.forEach(function (n) {
             ids[n.id] = 1;
             var o = toNode(n);
+            if (dropIds && dropIds[n.id] && nodes.get(n.id)) nodes.remove(n.id);   // was a (hidden) grey neighbour: move it to the new place
             if (!nodes.get(n.id)) {
-                var p = savedPos[n.id];
+                var p = dropIds && dropIds[n.id] ? null : savedPos[n.id];   // just added: an old saved position (maybe under another device) does not count
                 if (p) { o.x = p.x; o.y = p.y; } else { fresh.push(o); }
                 if (p) nodes.add(o);
             } else { nodes.update(o); }
@@ -502,11 +524,12 @@
                 mine.forEach(function (o) { var f = freeSpot(at.x, y); o.x = f.x; o.y = f.y; y = f.y + 120; });
             }
             nodes.add(fresh);
-            if (mine.length && had) {
+            if (mine.length && (had || dropIds)) {
                 dropAt = null; dropIds = null;
                 network.selectNodes(mine.map(function (o) { return o.id; }));
                 var vis = mine.map(function (o) { return network.canvasToDOM({x: o.x, y: o.y}); }), cw = canvasEl.clientWidth, ch = canvasEl.clientHeight;
-                if (vis.some(function (d) { return d.x < 0 || d.y < 0 || d.x > cw || d.y > ch; })) network.focus(mine[0].id, {animation: true});
+                if (vis.some(function (d) { return d.x < 40 || d.y < 40 || d.x > cw - 40 || d.y > ch - 40; }) || network.getScale() < .35) network.focus(mine[0].id, {scale: Math.max(network.getScale(), .6), animation: true});
+                msg(TXT.added + ': ' + mine.map(nm).join(', '), 'success');
                 saveLayoutSoon(); updAlign();
             }
         }

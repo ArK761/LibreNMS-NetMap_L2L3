@@ -49,6 +49,8 @@ return [
         'undo_tip' => 'Vráti posledný krok: presun, zarovnanie, skupinu, vzhľad linky alebo reset rozloženia (Ctrl+Z)',
         'reset_q' => 'Naozaj zmazať tvoje rozloženie (pozície, skupiny, vzhľad liniek)? Dá sa vrátiť tlačidlom Späť.',
         'restored' => 'Rozloženie spred resetu je späť.',
+        'added' => 'Pridané',
+        'unhidden' => 'Presunuté na voľné miesto (boli schované pod iným zariadením)',
         'nothing_undo' => 'Nie je čo vrátiť.',
         'ed_obj_look' => 'Vzhľad objektu',
         'ed_obj_w' => 'Šírka',

@@ -140,3 +140,8 @@
 - Objects: resize by dragging the corner handle (Shift = keep proportions), name centred under the icon (font grows with the icon), sliders up to 1000 x 800.
 - 13 new object icons: WiFi AP, PC, laptop, IP phone, printer, camera, storage/NAS, database, UPS, building/site, load balancer, VPN/tunnel, users.
 - Fix: front panel query failed on LibreNMS without the ports.ifHighSpeed column (diagnostics showed "Unknown column 'ifHighSpeed'"); ifSpeed is used.
+
+## 0.7.4
+- Fix: a device hidden under another one (old saved position) is moved to a free spot automatically on every load, the layout is saved.
+- A just added device ignores an old saved position and also moves when it was a grey neighbour before.
+- Firewalls with known ports get a front panel (red header) like switches, so they are easy to see.
