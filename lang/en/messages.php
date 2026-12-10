@@ -3,8 +3,23 @@
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
     'map' => [
+        'align_h' => 'Align horizontally',
+        'align_h_tip' => 'Same height (one row) for the selected nodes',
+        'align_v' => 'Align vertically',
+        'align_v_tip' => 'Same column for the selected nodes',
+        'dist_h' => 'Space evenly →',
+        'dist_h_tip' => 'Even horizontal spacing (3+ nodes)',
+        'dist_v' => 'Space evenly ↓',
+        'dist_v_tip' => 'Even vertical spacing (3+ nodes)',
+        'snap' => 'Snap to grid',
+        'selected' => 'Selected',
+        'diag' => 'Diagnostics',
+        'diag_title' => 'What the map is built from',
+        'diag_copy' => 'Copy',
+        'copied' => 'Copied to clipboard.',
+        'port_hint' => 'Click a switch (or choose it in the list) to see its ports and tick what to draw. Several nodes: Ctrl+click, or Shift+drag a rectangle - then align them.',
+
         'pick_device' => 'Ports of device...',
-        'port_hint' => 'Click a switch (or choose it in the list) to see its ports and port-channels and tick what to draw.',
 
         'open_device' => 'Open device',
 

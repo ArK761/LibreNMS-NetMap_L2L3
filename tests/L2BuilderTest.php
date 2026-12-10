@@ -249,4 +249,24 @@ class L2BuilderTest extends TestCase
         sort($kinds);
         $this->assertSame(['lag', 'link'], $kinds);
     }
+
+    public function testStatsExplainWhatWasNotDrawn(): void
+    {
+        $junk = $this->link(1, 'Te1/0/9', null, 'x', ['remote_hostname' => 'Not Advertised', 'local_port_id' => 19]);
+        $outside = $this->link(1, 'Te1/0/8', 2, 'y', ['local_port_id' => 18]);
+        $g = L2Builder::build([$this->dev(1, 'sw1'), $this->dev(2, 'sw2')], [$junk, $outside], ['selected' => [1], 'show_unknown' => false]);
+
+        $this->assertSame(2, $g['stats']['rows']);
+        $this->assertSame(1, $g['stats']['junk']);
+        $this->assertSame(1, $g['stats']['outside_hidden']);
+    }
+
+    public function testLagEdgeKeepsItsSource(): void
+    {
+        $r1 = $this->m(1, 11, 'Te1/0/1', 50, 2, 'Te1/0/1') + ['local_lag_src' => 'config'];
+        $r2 = $this->m(1, 12, 'Te1/0/2', 50, 2, 'Te1/0/2') + ['local_lag_src' => 'config'];
+        $g = L2Builder::build([$this->dev(1, 'sw1'), $this->dev(2, 'sw2')], [$r1, $r2], ['selected' => [1, 2]]);
+
+        $this->assertSame('config', $g['edges'][0]['lag_src']);
+    }
 }

@@ -121,7 +121,7 @@ class MapController extends Controller
             return response()->json(['error' => $e->getMessage()], 500);
         }
 
-        return response()->json($g + ['show_vlan' => (bool) PluginSettings::get('show_vlan')]);
+        return response()->json($g + ['show_vlan' => (bool) PluginSettings::get('show_vlan'), 'version' => P::VERSION]);
     }
 
     /** Ports and port-channels of one device for the picker in Settings (permissions respected). */

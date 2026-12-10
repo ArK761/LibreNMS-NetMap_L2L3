@@ -35,6 +35,27 @@
 </div>
 
 <p class="text-muted small" style="margin: 0 0 6px"><i class="fa fa-info-circle"></i> {{ $t('map.port_hint') }}</p>
+<div id="netmap-align" style="margin-bottom: 8px">
+    <div class="btn-group">
+        <button class="btn btn-default btn-sm netmap-al" id="netmap-al-h" disabled title="{{ $t('map.align_h_tip') }}"><i class="fa fa-arrows-h"></i> {{ $t('map.align_h') }}</button>
+        <button class="btn btn-default btn-sm netmap-al" id="netmap-al-v" disabled title="{{ $t('map.align_v_tip') }}"><i class="fa fa-arrows-v"></i> {{ $t('map.align_v') }}</button>
+        <button class="btn btn-default btn-sm netmap-al3" id="netmap-di-h" disabled title="{{ $t('map.dist_h_tip') }}"><i class="fa fa-ellipsis-h"></i> {{ $t('map.dist_h') }}</button>
+        <button class="btn btn-default btn-sm netmap-al3" id="netmap-di-v" disabled title="{{ $t('map.dist_v_tip') }}"><i class="fa fa-ellipsis-v"></i> {{ $t('map.dist_v') }}</button>
+    </div>
+    <label class="checkbox-inline"><input type="checkbox" id="netmap-snap"> {{ $t('map.snap') }}</label>
+    <span class="text-muted small" id="netmap-selinfo" style="margin-left: 8px"></span>
+    <button class="btn btn-default btn-sm pull-right" id="netmap-diag-btn"><i class="fa fa-stethoscope"></i> {{ $t('map.diag') }}</button>
+</div>
+<div id="netmap-diag" class="panel panel-default" style="display: none">
+    <div class="panel-heading">
+        <strong>{{ $t('map.diag_title') }}</strong>
+        <span class="pull-right">
+            <button class="btn btn-primary btn-xs" id="netmap-diag-copy"><i class="fa fa-clipboard"></i> {{ $t('map.diag_copy') }}</button>
+            <button class="btn btn-default btn-xs" id="netmap-diag-close">&times;</button>
+        </span>
+    </div>
+    <div class="panel-body"><textarea id="netmap-diag-text" class="form-control" readonly rows="16" style="font-family: monospace; font-size: 12px; white-space: pre"></textarea></div>
+</div>
 <div id="netmap-legend" class="small text-muted" style="margin-bottom: 6px">
     <span><i style="background:#5cb85c"></i> up</span>
     <span><i style="background:#d9534f"></i> down</span>
@@ -67,13 +88,13 @@
     var URL = @js(url('plugin/netmap-l2l3')),
         CSRF = @js(csrf_token()),
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
-        TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated')]);
+        TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied')]);
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
     var network = new vis.Network(document.getElementById('netmap-canvas'), {nodes: nodes, edges: edges}, {
         physics: {enabled: false},
-        interaction: {hover: true, tooltipDelay: 150, navigationButtons: false},
+        interaction: {hover: true, tooltipDelay: 150, navigationButtons: false, multiselect: true},
         nodes: {font: {size: 13}, borderWidth: 2},
         edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
     });
@@ -264,16 +285,128 @@
         if (p.nodes.length) { var n = nodes.get(p.nodes[0]); if (n && n._dev) window.location.href = @js(url('device')) + '/' + n._dev; }
     });
 
-    // the layout is remembered automatically: saved shortly after a node was moved
+
+    // ---------- selecting several nodes, aligning, snapping ----------
+    var canvasEl = document.getElementById('netmap-canvas'), band = document.createElement('div'), bx = 0, by = 0, banding = false;
+    band.style.cssText = 'position:absolute;border:1px dashed #337ab7;background:rgba(51,122,183,.12);display:none;z-index:4;pointer-events:none';
+    canvasEl.style.position = 'relative'; canvasEl.appendChild(band);
+    function bandRect(e) {
+        var r = canvasEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        return {x1: Math.min(bx, x), x2: Math.max(bx, x), y1: Math.min(by, y), y2: Math.max(by, y)};
+    }
+    canvasEl.addEventListener('mousedown', function (e) {   // Shift + drag = rectangle selection
+        if (!e.shiftKey || e.button !== 0) return;
+        var r = canvasEl.getBoundingClientRect(); bx = e.clientX - r.left; by = e.clientY - r.top; banding = true;
+        band.style.display = 'block'; band.style.left = bx + 'px'; band.style.top = by + 'px'; band.style.width = '0'; band.style.height = '0';
+        e.stopPropagation(); e.preventDefault();
+    }, true);
+    document.addEventListener('mousemove', function (e) {
+        if (!banding) return;
+        var b = bandRect(e); band.style.left = b.x1 + 'px'; band.style.top = b.y1 + 'px'; band.style.width = (b.x2 - b.x1) + 'px'; band.style.height = (b.y2 - b.y1) + 'px';
+    });
+    document.addEventListener('mouseup', function (e) {
+        if (!banding) return;
+        banding = false; band.style.display = 'none';
+        var b = bandRect(e), pos = network.getPositions();
+        var ids = Object.keys(pos).filter(function (id) {
+            var d = network.canvasToDOM(pos[id]), n = nodes.get(id);
+            return n && !n.hidden && d.x >= b.x1 && d.x <= b.x2 && d.y >= b.y1 && d.y <= b.y2;
+        });
+        network.selectNodes(ids); updAlign();
+    });
+
+    function updAlign() {
+        var n = network.getSelectedNodes().length;
+        document.querySelectorAll('.netmap-al').forEach(function (b) { b.disabled = n < 2; });
+        document.querySelectorAll('.netmap-al3').forEach(function (b) { b.disabled = n < 3; });
+        document.getElementById('netmap-selinfo').textContent = n ? TXT.selected + ': ' + n : '';
+    }
+    network.on('select', updAlign); network.on('deselectNode', updAlign);
+
     var saveTimer = null;
-    network.on('dragEnd', function (p) {
-        if (!p.nodes.length) return;
+    function saveLayoutSoon() {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
             post({action: 'save_layout', positions: JSON.stringify(network.getPositions())}).then(function (r) {
                 if (r.ok) { savedPos = network.getPositions(); msg(TXT.saved, 'success'); } else msg(TXT.error);
             }).catch(function () { msg(TXT.error); });
         }, 700);
+    }
+    function sel() { var ids = network.getSelectedNodes(); return {ids: ids, pos: network.getPositions(ids)}; }
+    function align(axis) {   // axis 'y' = same height (horizontal row), 'x' = same column
+        var s = sel(), sum = 0; s.ids.forEach(function (i) { sum += s.pos[i][axis]; });
+        var v = Math.round(sum / s.ids.length);
+        s.ids.forEach(function (i) { network.moveNode(i, axis === 'x' ? v : s.pos[i].x, axis === 'y' ? v : s.pos[i].y); });
+        saveLayoutSoon();
+    }
+    function distribute(axis) {
+        var s = sel(), ids = s.ids.slice().sort(function (a, b) { return s.pos[a][axis] - s.pos[b][axis]; });
+        var lo = s.pos[ids[0]][axis], hi = s.pos[ids[ids.length - 1]][axis], step = (hi - lo) / (ids.length - 1);
+        ids.forEach(function (i, k) {
+            var v = Math.round(lo + step * k);
+            network.moveNode(i, axis === 'x' ? v : s.pos[i].x, axis === 'y' ? v : s.pos[i].y);
+        });
+        saveLayoutSoon();
+    }
+    document.getElementById('netmap-al-h').onclick = function () { align('y'); };
+    document.getElementById('netmap-al-v').onclick = function () { align('x'); };
+    document.getElementById('netmap-di-h').onclick = function () { distribute('x'); };
+    document.getElementById('netmap-di-v').onclick = function () { distribute('y'); };
+
+    var snap = document.getElementById('netmap-snap'); snap.checked = localStorage.getItem('netmap.snap') === '1';
+    snap.onchange = function () { localStorage.setItem('netmap.snap', snap.checked ? '1' : '0'); };
+
+    // ---------- diagnostics: what the map is built from (copy & paste) ----------
+    function diagText() {
+        var g = lastGraph;
+        if (!g || !g.diag) return '(no data yet)';
+        var lab = {}; g.nodes.forEach(function (n) { lab[n.id] = n.label; });
+        var d = g.diag, L = [];
+        L.push('NetMapL2L3 diagnostics v' + (g.version || '?') + ' · map ' + map.toUpperCase() + ' · ' + new Date(g.generated * 1000).toLocaleString());
+        L.push('');
+        L.push('SOURCES');
+        L.push('- links (CDP/LLDP from LibreNMS): ' + d.links_total + ' rows for the selected devices');
+        L.push('- ifStack (port-channels from LibreNMS): ' + d.ifstack.rows + ' rows, columns ' + d.ifstack.columns + ', ' + d.ifstack.pairs + ' pairs, ' + d.ifstack.lag_members + ' port-channel members');
+        L.push('- Oxidized configs: see per device');
+        L.push('');
+        L.push('DEVICES (' + d.devices.length + ')');
+        d.devices.forEach(function (x) {
+            L.push('- ' + x.name + ' (id ' + x.id + ', ' + x.type + ', ' + x.os + ')');
+            L.push('    links: ' + (Object.keys(x.links).map(function (k) { return k + '=' + x.links[k]; }).join(', ') || 'none') + ' · port-channel members found: ' + x.lag_members);
+            L.push('    config: ' + x.oxidized);
+            L.push('    ports: ' + x.ports);
+        });
+        L.push('');
+        var st = g.stats || {};
+        L.push('LINKS ON THE MAP (' + g.edges.length + ')');
+        g.edges.forEach(function (e) {
+            var how = e.kind === 'lag' ? 'port-channel x' + e.members + ' (from ' + (e.lag_src || '?') + ')' : e.kind === 'stub' ? 'ticked port without neighbour' : (e.protocol || '?').toUpperCase();
+            L.push('- ' + (lab[e.from] || e.from) + ' [' + (e.from_port || '?') + ']  <->  ' + (lab[e.to] || e.to) + ' [' + (e.to_port || '?') + ']   ' + how + (e.speed ? ' · ' + speedShort(e.speed) : '') + (e.util !== null ? ' · ' + Math.round(e.util * 100) + '%' : ''));
+        });
+        L.push('');
+        L.push('NOT DRAWN: not ticked ports ' + (st.not_ticked || 0) + ', neighbours outside selection ' + (st.outside_hidden || 0) + ', LLDP junk names ' + (st.junk || 0) + ', self links ' + (st.self || 0));
+        return L.join('\n');
+    }
+    var diagBox = document.getElementById('netmap-diag');
+    document.getElementById('netmap-diag-btn').onclick = function () {
+        document.getElementById('netmap-diag-text').value = diagText(); diagBox.style.display = diagBox.style.display === 'none' ? '' : 'none';
+    };
+    document.getElementById('netmap-diag-close').onclick = function () { diagBox.style.display = 'none'; };
+    document.getElementById('netmap-diag-copy').onclick = function () {
+        var ta = document.getElementById('netmap-diag-text'); ta.value = diagText(); ta.select();
+        var done = function () { msg(TXT.copied, 'success'); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(done, function () { document.execCommand('copy'); done(); });
+        else { document.execCommand('copy'); done(); }
+    };
+
+    // the layout is remembered automatically: saved shortly after a node was moved (optionally snapped to a grid)
+    network.on('dragEnd', function (p) {
+        if (!p.nodes.length) return;
+        if (snap.checked) {
+            var ids = network.getSelectedNodes().length ? network.getSelectedNodes() : p.nodes, pos = network.getPositions(ids);
+            ids.forEach(function (i) { network.moveNode(i, Math.round(pos[i].x / 20) * 20, Math.round(pos[i].y / 20) * 20); });
+        }
+        saveLayoutSoon();
     });
 })();
 </script>

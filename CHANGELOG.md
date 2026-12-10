@@ -58,3 +58,7 @@
 
 ## 0.3.6
 - The update no longer writes the repository into composer.json (LibreNMS resets it every night). The repository belongs into the global Composer config, see README.
+
+## 0.4.0
+- Diagnostics panel on the map: what the map is built from (links rows, ifStack, Oxidized per device, port selection, every link with its source, what was not drawn) with a Copy button.
+- Select several nodes (Ctrl+click or Shift+drag a rectangle), align horizontally / vertically, space evenly, snap to grid.

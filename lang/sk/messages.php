@@ -3,8 +3,23 @@
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
     'map' => [
+        'align_h' => 'Zarovnať vodorovne',
+        'align_h_tip' => 'Vybrané uzly do jedného riadku (rovnaká výška)',
+        'align_v' => 'Zarovnať zvisle',
+        'align_v_tip' => 'Vybrané uzly do jedného stĺpca',
+        'dist_h' => 'Rozmiestniť →',
+        'dist_h_tip' => 'Rovnaké vodorovné rozostupy (3 a viac uzlov)',
+        'dist_v' => 'Rozmiestniť ↓',
+        'dist_v_tip' => 'Rovnaké zvislé rozostupy (3 a viac uzlov)',
+        'snap' => 'Mriežka',
+        'selected' => 'Vybrané',
+        'diag' => 'Diagnostika',
+        'diag_title' => 'Z čoho je mapa zložená',
+        'diag_copy' => 'Kopírovať',
+        'copied' => 'Skopírované do schránky.',
+        'port_hint' => 'Klikni na switch (alebo ho vyber v zozname), uvidíš jeho porty a zaklikáš, čo sa má kresliť. Viac uzlov: Ctrl+klik, alebo Shift+ťahanie obdĺžnika, potom ich zarovnaj.',
+
         'pick_device' => 'Porty zariadenia...',
-        'port_hint' => 'Klikni na switch (alebo ho vyber v zozname), zobrazia sa jeho porty a port-channely a zaklikáš, čo sa má kresliť.',
 
         'open_device' => 'Otvoriť zariadenie',
 

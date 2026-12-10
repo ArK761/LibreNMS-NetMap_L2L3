@@ -20,7 +20,7 @@ class L2Builder
      * @param  array<int, array>  $devices  selected devices AND known neighbours (selection decides who is "outside")
      * @param  array<int, array>  $links
      * @param  array{selected: int[], show_unknown?: bool}  $options
-     * @return array{nodes: array<int, array>, edges: array<int, array>}
+     * @return array{nodes: array<int, array>, edges: array<int, array>, stats: array<string, int>}
      */
     public static function build(array $devices, array $links, array $options): array
     {
@@ -40,7 +40,13 @@ class L2Builder
         }
 
         $edges = [];
-        foreach (self::applyPortSelection($links, $options['ports'] ?? []) as $l) {
+        $stats = ['rows' => count($links), 'not_ticked' => 0, 'outside_hidden' => 0, 'junk' => 0, 'self' => 0, 'not_selected_device' => 0];
+        $kept = self::applyPortSelection($links, $options['ports'] ?? []);
+        $own = array_filter($links, fn ($l) => isset($selected[(int) $l['local_device_id']]));
+        $membersInLags = array_sum(array_map(fn ($l) => ($l['kind'] ?? '') === 'lag' ? (int) ($l['members'] ?? 1) : 1, $kept));
+        $stats['not_selected_device'] = count($links) - count($own);
+        $stats['not_ticked'] = max(0, count($own) - $membersInLags);
+        foreach ($kept as $l) {
             $local = (int) $l['local_device_id'];
             if (! isset($selected[$local]) || ! isset($nodes['d:'.$local])) {
                 continue; // only links of selected devices
@@ -48,6 +54,7 @@ class L2Builder
 
             $remote = isset($l['remote_device_id']) ? (int) $l['remote_device_id'] : 0;
             if ($remote === $local) {
+                $stats['self']++;
                 continue;
             }
 
@@ -55,6 +62,7 @@ class L2Builder
                 $to = 'd:'.$remote;
                 if (! isset($selected[$remote])) {
                     if (! $showUnknown) {
+                        $stats['outside_hidden']++;
                         continue;
                     }
                     $nodes[$to] ??= self::deviceNode($byId[$remote], 'outside');
@@ -62,6 +70,7 @@ class L2Builder
             } else {
                 $host = strtolower(trim((string) ($l['remote_hostname'] ?? '')));
                 if ($host === '' || ! $showUnknown || self::isJunkHost($host)) {
+                    $host !== '' && self::isJunkHost($host) ? $stats['junk']++ : $stats['outside_hidden']++;
                     continue;
                 }
                 $to = 'u:'.$host;
@@ -107,7 +116,7 @@ class L2Builder
         ksort($nodes);
         ksort($edges);
 
-        return ['nodes' => array_values($nodes), 'edges' => array_values($edges)];
+        return ['nodes' => array_values($nodes), 'edges' => array_values($edges), 'stats' => $stats];
     }
 
     /**
@@ -183,6 +192,7 @@ class L2Builder
             'kind' => 'lag',
             'members' => count($rows),
             'member_pairs' => $pairs,
+            'lag_src' => implode('+', array_values(array_unique(array_filter(array_map(fn ($r) => (string) ($r['local_lag_src'] ?? ''), $rows))))),
         ];
     }
 
@@ -234,6 +244,7 @@ class L2Builder
             'source' => 'auto',
             'kind' => (string) ($l['kind'] ?? 'link'),
             'members' => (int) ($l['members'] ?? 1),
+            'lag_src' => (string) ($l['lag_src'] ?? ''),
             'endpoints' => array_map(fn ($p) => $from.'|'.strtolower($p[0]).'#'.$to.'|'.strtolower($p[1]), $l['member_pairs'] ?? []),
         ];
     }

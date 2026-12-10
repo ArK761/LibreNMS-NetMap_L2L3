@@ -56,7 +56,8 @@ class L2Source
             ? Port::whereIn('port_id', $portIds)->get(['port_id', 'ifName', 'ifDescr', 'ifSpeed', 'ifInOctets_rate', 'ifOutOctets_rate'])->keyBy('port_id')
             : collect();
 
-        $lags = self::lagInfo($allowed);   // member port id => [lag port id, lag name]
+        $lagData = self::lagInfo($allowed);   // member port id => [lag port id, lag name, source]
+        $lags = $lagData['map'];
 
         $devices = [];
         foreach ($allowed->concat($remote) as $d) {
@@ -80,6 +81,7 @@ class L2Source
                 'local_port_id' => $l->local_port_id ? (int) $l->local_port_id : null,
                 'local_lag_id' => $lags[$l->local_port_id][0] ?? null,
                 'local_lag_name' => $lags[$l->local_port_id][1] ?? null,
+                'local_lag_src' => $lags[$l->local_port_id][2] ?? null,
                 'local_port' => (string) ($lp->ifName ?? $lp->ifDescr ?? ''),
                 'local_speed' => $lp ? (int) $lp->ifSpeed : null,
                 'local_in_bps' => $lp ? (float) $lp->ifInOctets_rate * 8 : null,   // LibreNMS stores bytes/s
@@ -98,12 +100,36 @@ class L2Source
         $sel = array_intersect_key(PluginSettings::portSelection(), array_flip($allowedIds));
 
         // devices the user did not configure yet: LLDP-linked ports + port-channels (= everything LibreNMS knows)
-        return L2Builder::build($devices, $rows, [
+        $graph = L2Builder::build($devices, $rows, [
             'selected' => $allowedIds,
             'show_unknown' => $showUnknown,
             'ports' => $sel,
             'stub_ports' => self::stubs($sel, $rows),
         ]);
+
+        // what the map was built from (shown in the "Diagnostics" panel, copy & paste friendly)
+        $perDevice = [];
+        foreach ($allowed as $d) {
+            $mine = $links->where('local_device_id', $d->device_id);
+            $cfg = $lagData['cfg'][$d->device_id] ?? '-';
+            $perDevice[] = [
+                'id' => (int) $d->device_id,
+                'name' => (string) $d->displayName(),
+                'type' => (string) $d->type,
+                'os' => (string) $d->os,
+                'links' => $mine->countBy(fn ($l) => strtolower((string) $l->protocol) ?: '?')->all(),
+                'lag_members' => $mine->filter(fn ($l) => isset($lags[$l->local_port_id]))->count(),
+                'oxidized' => $cfg,
+                'ports' => array_key_exists($d->device_id, $sel) ? count($sel[$d->device_id]).' ticked' : 'not configured (all links, port-channels collapsed)',
+            ];
+        }
+        $graph['diag'] = [
+            'ifstack' => $lagData['stack'],
+            'devices' => $perDevice,
+            'links_total' => $links->count(),
+        ];
+
+        return $graph;
     }
 
     /**
@@ -115,6 +141,8 @@ class L2Source
     {
         $deviceIds = $devices->keys()->all();
         $out = [];
+        $cfgStatus = [];
+
         $stack = StackReader::read($deviceIds);
         if ($stack['pairs']) {
             $highIds = array_values(array_unique(array_column($stack['pairs'], 0)));
@@ -123,27 +151,37 @@ class L2Source
             foreach ($stack['pairs'] as [$high, $low]) {
                 if ($lagPorts->has($high)) {
                     $lp = $lagPorts->get($high);
-                    $out[$low] = [(int) $lp->port_id, (string) ($lp->ifName ?: $lp->ifDescr)];
+                    $out[$low] = [(int) $lp->port_id, (string) ($lp->ifName ?: $lp->ifDescr), 'ifstack'];
                 }
             }
         }
+        $stackInfo = ['rows' => $stack['rows'], 'columns' => $stack['columns'], 'pairs' => count($stack['pairs']), 'lag_members' => count($out)];
 
         // what the device config (Oxidized) says: channel-group / bonding slaves. Fills in what the stack table did not give.
         try {
             $ports = Port::whereIn('device_id', $deviceIds)->where('deleted', 0)->get(['port_id', 'device_id', 'ifName', 'ifDescr']);
             foreach ($devices as $d) {
                 $cfg = DeviceConfig::get($d);
-                if ($cfg['ok']) {
-                    foreach (LagMapper::map($cfg['parsed'], $ports->where('device_id', $d->device_id))['members'] as $pid => $lag) {
-                        $out[$pid] ??= $lag;
+                if (! $cfg['ok']) {
+                    $cfgStatus[$d->device_id] = 'no config: '.$cfg['error'];
+                    continue;
+                }
+                $m = LagMapper::map($cfg['parsed'], $ports->where('device_id', $d->device_id));
+                $added = 0;
+                foreach ($m['members'] as $pid => $lag) {
+                    if (! isset($out[$pid])) {
+                        $out[$pid] = [$lag[0], $lag[1], 'config'];
+                        $added++;
                     }
                 }
+                $cfgStatus[$d->device_id] = 'OK ('.($cfg['parsed']['vendor'] ?? '?').', '.count($cfg['parsed']['lags'] ?? []).' port-channels in config, '
+                    .count($m['lag_ids']).' matched to LibreNMS ports, '.count($m['members']).' members, '.count($m['desc']).' descriptions)';
             }
-        } catch (\Throwable) {
-            // no config -> only LibreNMS data
+        } catch (\Throwable $e) {
+            $cfgStatus['error'] = $e->getMessage();
         }
 
-        return $out;
+        return ['map' => $out, 'stack' => $stackInfo, 'cfg' => $cfgStatus];
     }
 
     /**
