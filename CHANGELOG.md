@@ -127,3 +127,6 @@
   Links to them need no port (cloud <-> switch, cloud <-> internet). Double click edits, Delete removes the object with its links.
 - Undo button (and Ctrl+Z) for moves, align, groups and link look.
 - The "Reset layout" button is removed (it deleted the layout without asking). The server keeps a backup if a reset is done.
+
+## 0.7.1
+- Object look panel (click an own object): name, type/shape, width and height (independently, e.g. a wide cloud), colour; live and saved automatically.

@@ -180,6 +180,9 @@ class ManualLinks
             'kind' => in_array($in['kind'] ?? '', self::NODE_KINDS, true) ? $in['kind'] : 'other',
             'ip' => $ip !== '' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? $ip : null,
             'note' => mb_substr(trim((string) ($in['note'] ?? '')), 0, 1000) ?: null,
+            'width' => is_numeric($in['width'] ?? null) ? (int) max(30, min(1000, (float) $in['width'])) : null,
+            'height' => is_numeric($in['height'] ?? null) ? (int) max(20, min(800, (float) $in['height'])) : null,
+            'color' => is_string($in['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $in['color']) ? strtolower($in['color']) : null,
         ];
     }
 
@@ -193,6 +196,8 @@ class ManualLinks
             'id' => 'm:'.(int) $r['id'], 'label' => (string) $r['name'], 'kind' => (string) $r['kind'], 'group' => 'selected',
             'status' => 'up', 'device_id' => null, 'manual_id' => (int) $r['id'], 'title' => $title,
             'ip' => (string) ($r['ip'] ?? ''), 'note' => (string) ($r['note'] ?? ''), 'own' => true,
+            'width' => isset($r['width']) ? (int) $r['width'] : null, 'height' => isset($r['height']) ? (int) $r['height'] : null,
+            'color' => $r['color'] ?? null,
         ];
     }
 }

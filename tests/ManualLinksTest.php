@@ -80,6 +80,9 @@ class ManualLinksTest extends TestCase
         $this->assertSame('cloud', $n['kind']);
         $this->assertSame(null, $n['ip']);
         $this->assertSame('other', ManualLinks::cleanNode(['name' => 'x', 'kind' => '<script>'])['kind']);
+        $big = ManualLinks::cleanNode(['name' => 'x', 'kind' => 'cloud', 'width' => '5000', 'height' => 120, 'color' => '#FF8800']);
+        $this->assertSame([1000, 120, '#ff8800'], [$big['width'], $big['height'], $big['color']]);
+        $this->assertSame(null, ManualLinks::cleanNode(['name' => 'x', 'color' => 'red;'])['color']);
         $this->assertSame('m:7', ManualLinks::nodeFromRow(['id' => 7, 'name' => 'x', 'kind' => 'cloud', 'ip' => null, 'note' => null])['id']);
     }
 }

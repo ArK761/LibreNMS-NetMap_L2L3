@@ -93,6 +93,30 @@
 </style>
 <div id="netmap-wrap" style="display: flex; gap: 10px">
     <div id="netmap-msg" class="alert alert-warning"></div>
+    @if($isAdmin)
+    <div id="netmap-obj" class="panel panel-default" style="display: none; position: absolute; top: 8px; left: 8px; z-index: 6; width: 270px; box-shadow: 0 2px 8px rgba(0,0,0,.2)">
+        <div class="panel-heading" style="padding: 6px 10px">
+            <button type="button" class="close" id="no-close">&times;</button>
+            <strong>{{ $t('map.ed_obj_look') }}</strong>
+        </div>
+        <div class="panel-body" style="padding: 8px 10px">
+            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_name') }}</label><input class="form-control input-sm" id="no-name" maxlength="128"></div>
+            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_kind') }}</label>
+                <select class="form-control input-sm" id="no-kind">
+                    <option value="cloud">{{ $t('map.ed_k_cloud') }}</option><option value="internet">{{ $t('map.ed_k_internet') }}</option>
+                    <option value="firewall">{{ $t('map.ed_k_firewall') }}</option><option value="router">{{ $t('map.ed_k_router') }}</option>
+                    <option value="server">{{ $t('map.ed_k_server') }}</option><option value="switch">{{ $t('map.ed_k_switch') }}</option>
+                    <option value="other">{{ $t('map.ed_k_other') }}</option>
+                </select></div>
+            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_w') }}: <span id="no-w-v"></span></label><input type="range" id="no-w" min="30" max="600" step="2"></div>
+            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_obj_h') }}: <span id="no-h-v"></span></label><input type="range" id="no-h" min="20" max="400" step="2"></div>
+            <div class="form-group" style="margin-bottom: 6px"><label style="font-weight: normal">{{ $t('map.ed_color') }}</label>
+                <div><input type="color" id="no-color" style="width: 60px; height: 26px; padding: 0; vertical-align: middle">
+                <button class="btn btn-default btn-xs" id="no-color-auto">{{ $t('map.ed_auto') }}</button>
+                <button class="btn btn-default btn-xs" id="no-size-auto">{{ $t('map.ed_obj_size_auto') }}</button></div></div>
+        </div>
+    </div>
+    @endif
     <div id="netmap-edge" class="panel panel-default" style="display: none">
         <div class="panel-heading" style="padding: 6px 10px">
             <button type="button" class="close" id="netmap-edge-close">&times;</button>
@@ -320,25 +344,33 @@
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
-    /** Own objects (cloud, internet, ...): an icon with the name under it, left aligned like the switches. */
+    /** Own objects (cloud, internet, ...): an icon (any width/height/colour) with the name under it, left aligned like the switches. */
+    var OBJ_COLOR = {cloud: '#337ab7', internet: '#2e8b57', firewall: '#c0392b', router: '#337ab7', server: '#5b6470', switch: '#5b6470', other: '#777777'};
+    function light(c) {   // pale fill from the line colour
+        var n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = function (v) { return Math.round(v + (255 - v) * .86); };
+        return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')';
+    }
     function objectSvg(n) {
-        var name = n.label || '', W = Math.max(96, Math.round(name.length * 7.6 + 6)), H = 86, cx = 48, ic = '';
+        var name = n.label || '', S = n.color || OBJ_COLOR[n.kind] || '#777777', F = light(S);
+        var iw = n.width || 96, ih = n.height || 68, W = Math.max(iw + 4, Math.round(name.length * 7.6 + 6)), H = ih + 24;
         var K = {
-            cloud: '<path d="M22 58 a14 14 0 0 1 2-27.8 a19 19 0 0 1 36-6 a15 15 0 0 1 20 13.5 a11 11 0 0 1 -2 20.3 z" fill="#e8f1fb" stroke="#337ab7" stroke-width="2.5"/>',
-            internet: '<circle cx="48" cy="34" r="25" fill="#eaf6ee" stroke="#2e8b57" stroke-width="2.5"/><ellipse cx="48" cy="34" rx="11" ry="25" fill="none" stroke="#2e8b57" stroke-width="2"/>' +
-                '<path d="M23 34 h50 M27 21 h42 M27 47 h42" stroke="#2e8b57" stroke-width="2" fill="none"/>',
-            firewall: '<rect x="18" y="12" width="60" height="44" rx="3" fill="#f6d5cf" stroke="#c0392b" stroke-width="2.5"/>' +
-                '<path d="M18 26.7 h60 M18 41.3 h60 M33 12 v14.7 M63 12 v14.7 M48 26.7 v14.6 M33 41.3 v14.7 M63 41.3 v14.7" stroke="#c0392b" stroke-width="2" fill="none"/>',
-            router: '<circle cx="48" cy="34" r="24" fill="#e8f1fb" stroke="#337ab7" stroke-width="2.5"/>' +
-                '<path d="M36 26 h22 l-5 -5 M60 42 h-22 l5 5 M42 38 v-12 M54 30 v12" stroke="#337ab7" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
-            server: '<rect x="28" y="8" width="40" height="52" rx="3" fill="#2b2f36" stroke="#8b9099" stroke-width="2"/>' +
-                '<path d="M32 22 h32 M32 36 h32 M32 50 h32" stroke="#8b9099" stroke-width="2"/><circle cx="60" cy="15" r="2.5" fill="#3fbf5a"/><circle cx="60" cy="29" r="2.5" fill="#3fbf5a"/><circle cx="60" cy="43" r="2.5" fill="#3fbf5a"/>',
-            switch: '<rect x="8" y="18" width="80" height="30" rx="3" fill="#2b2f36" stroke="#8b9099" stroke-width="2"/>' +
-                '<path d="M16 28 h8 M28 28 h8 M40 28 h8 M52 28 h8 M16 38 h8 M28 38 h8 M40 38 h8 M52 38 h8" stroke="#5aa0e6" stroke-width="5"/>',
-            other: '<rect x="20" y="12" width="56" height="44" rx="6" fill="#f2f2f2" stroke="#777" stroke-width="2.5"/><text x="48" y="42" text-anchor="middle" font-family="Arial" font-size="22" fill="#777">?</text>'
+            cloud: '<path d="M22 60 a14 14 0 0 1 2-27.8 a19 19 0 0 1 36-6 a15 15 0 0 1 20 13.5 a11 11 0 0 1 -2 20.3 z" fill="F" stroke="S" stroke-width="2.5"/>',
+            internet: '<circle cx="48" cy="34" r="30" fill="F" stroke="S" stroke-width="2.5"/><ellipse cx="48" cy="34" rx="13" ry="30" fill="none" stroke="S" stroke-width="2"/>' +
+                '<path d="M18 34 h60 M22 19 h52 M22 49 h52" stroke="S" stroke-width="2" fill="none"/>',
+            firewall: '<rect x="4" y="6" width="88" height="56" rx="3" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<path d="M4 24.7 h88 M4 43.3 h88 M26 6 v18.7 M70 6 v18.7 M48 24.7 v18.6 M26 43.3 v18.7 M70 43.3 v18.7" stroke="S" stroke-width="2" fill="none"/>',
+            router: '<ellipse cx="48" cy="34" rx="40" ry="28" fill="F" stroke="S" stroke-width="2.5"/>' +
+                '<path d="M30 26 h32 l-6 -6 M66 42 h-32 l6 6" stroke="S" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+            server: '<rect x="18" y="4" width="60" height="60" rx="3" fill="#2b2f36" stroke="S" stroke-width="2"/>' +
+                '<path d="M24 22 h48 M24 40 h48" stroke="#8b9099" stroke-width="2"/><circle cx="66" cy="13" r="2.5" fill="#3fbf5a"/><circle cx="66" cy="31" r="2.5" fill="#3fbf5a"/><circle cx="66" cy="49" r="2.5" fill="#3fbf5a"/>',
+            switch: '<rect x="4" y="16" width="88" height="36" rx="3" fill="#2b2f36" stroke="S" stroke-width="2"/>' +
+                '<path d="M14 28 h8 M26 28 h8 M38 28 h8 M50 28 h8 M62 28 h8 M14 40 h8 M26 40 h8 M38 40 h8 M50 40 h8 M62 40 h8" stroke="#5aa0e6" stroke-width="6"/>',
+            other: '<rect x="4" y="4" width="88" height="60" rx="8" fill="F" stroke="S" stroke-width="2.5"/>'
         };
-        ic = K[n.kind] || K.other;
-        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><g transform="translate(' + (cx - 48) + ',0)">' + ic + '</g>' +
+        var ic = (K[n.kind] || K.other).replace(/="S"/g, '="' + S + '"').replace(/="F"/g, '="' + F + '"')
+            .replace(/<(path|rect|circle|ellipse)/g, '<$1 vector-effect="non-scaling-stroke"');   // lines keep their width when stretched
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
+            '<g transform="translate(2,2) scale(' + (iw / 96) + ',' + (ih / 68) + ')">' + ic + '</g>' +
             '<text x="2" y="' + (H - 6) + '" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="bold" fill="#333">' + String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text></svg>';
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
@@ -868,6 +900,7 @@
     window.netmapEditorButtons = function () {
         var n = network.getSelectedNodes(), e = network.getSelectedEdges(), devs = selDevices();
         if (!n.length && e.length === 1) openEdge(e[0]); else closeEdge();
+        if (window.netmapObjPanel) window.netmapObjPanel(n.length === 1 && nodes.get(n[0]) && nodes.get(n[0])._own ? n[0] : null);
         $('netmap-group').disabled = devs.length < 2;
         $('netmap-ungroup').disabled = !n.some(function (x) { return groupOf(x) >= 0; });
         if ($('netmap-addlink')) { $('netmap-addlink').disabled = !(n.length === 2 && devs.length === 2); $('netmap-rmdev').disabled = !devs.length; }
@@ -1000,7 +1033,8 @@
         $('netmap-addobj').onclick = function () { openObj(null); };
         $('nod-close').onclick = $('nod-cancel').onclick = function () { showDlg('netmap-odlg', false); };
         $('nod-save').onclick = function () {
-            var node = {kind: $('nod-kind').value, name: $('nod-name').value, ip: $('nod-ip').value, note: $('nod-note').value};
+            var cur = objId ? nodes.get('m:' + objId) : null, r = cur ? cur._raw : {};
+            var node = {kind: $('nod-kind').value, name: $('nod-name').value, ip: $('nod-ip').value, note: $('nod-note').value, width: r.width, height: r.height, color: r.color};
             post({action: 'add_node', id: objId || '', node: JSON.stringify(node)}).then(function (r) {
                 if (r.ok) { showDlg('netmap-odlg', false); load(true); msg(TXT.saved, 'success'); }
                 else $('nod-err').textContent = ED['err_' + r.error] || TXT.error;
@@ -1011,6 +1045,37 @@
             post({action: 'delete_node', id: objId}).then(function (r) { showDlg('netmap-odlg', false); load(true); }).catch(function () { msg(TXT.error); });
         };
         network.on('doubleClick', function (p) { if (p.nodes.length) { var n = nodes.get(p.nodes[0]); if (n && n._own) openObj(n); } });
+
+        // panel with the look of one own object: name, type (shape), width, height, colour - live, saved automatically
+        var curObj = null, objTimer = null, objPanel = $('netmap-obj');
+        function openObjPanel(id) {
+            var n = nodes.get(id); if (!n || !n._own) return;
+            curObj = id; var r = n._raw;
+            $('no-name').value = r.label; $('no-kind').value = r.kind;
+            $('no-w').value = r.width || 96; $('no-h').value = r.height || 68; $('no-w-v').textContent = $('no-w').value; $('no-h-v').textContent = $('no-h').value;
+            $('no-color').value = r.color || OBJ_COLOR[r.kind] || '#777777';
+            objPanel.style.display = '';
+        }
+        window.netmapObjPanel = function (id) { if (id) openObjPanel(id); else { curObj = null; objPanel.style.display = 'none'; } };
+        function objChange(patch) {
+            var n = curObj && nodes.get(curObj); if (!n) return;
+            Object.assign(n._raw, patch);
+            nodes.update(toNode(n._raw)); network.redraw();
+            clearTimeout(objTimer);
+            objTimer = setTimeout(function () {
+                var r = n._raw;
+                post({action: 'add_node', id: r.manual_id, node: JSON.stringify({name: r.label, kind: r.kind, ip: r.ip, note: r.note, width: r.width, height: r.height, color: r.color})})
+                    .then(function (x) { if (!x.ok) msg(ED['err_' + x.error] || TXT.error); }).catch(function () { msg(TXT.error); });
+            }, 600);
+        }
+        $('no-close').onclick = function () { network.unselectAll(); window.netmapObjPanel(null); updAlign(); };
+        $('no-name').oninput = function () { if (this.value.trim()) objChange({label: this.value}); };
+        $('no-kind').onchange = function () { objChange({kind: this.value}); if (!nodes.get(curObj)._raw.color) $('no-color').value = OBJ_COLOR[this.value] || '#777777'; };
+        $('no-w').oninput = function () { $('no-w-v').textContent = this.value; objChange({width: parseInt(this.value, 10)}); };
+        $('no-h').oninput = function () { $('no-h-v').textContent = this.value; objChange({height: parseInt(this.value, 10)}); };
+        $('no-color').oninput = function () { objChange({color: this.value}); };
+        $('no-color-auto').onclick = function () { objChange({color: null}); openObjPanel(curObj); };
+        $('no-size-auto').onclick = function () { objChange({width: null, height: null}); openObjPanel(curObj); };
 
         // add devices to the map
         var devList = [];
