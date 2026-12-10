@@ -387,27 +387,27 @@
         L.push('NOT DRAWN: not ticked ports ' + (st.not_ticked || 0) + ', neighbours outside selection ' + (st.outside_hidden || 0) + ', LLDP junk names ' + (st.junk || 0) + ', self links ' + (st.self || 0));
         return L.join('\n');
     }
-    var diagBox = document.getElementById('netmap-diag');
+    var diagBox = document.getElementById('netmap-diag'), diagTa = document.getElementById('netmap-diag-text');
+    function fillDiag() {
+        if (lastGraph && lastGraph.diag) { diagTa.value = diagText(); return; }
+        diagTa.value = '...';   // the graph in the browser is older than this version: load a fresh one
+        fetch(URL + '?api=graph&map=' + map + '&fresh=1', {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+            .then(function (r) { return r.json(); })
+            .then(function (g) { if (g.error) { diagTa.value = TXT.error + ': ' + g.error; return; } lastGraph = g; diagTa.value = diagText(); })
+            .catch(function (e) { diagTa.value = TXT.error + ': ' + e; });
+    }
     document.getElementById('netmap-diag-btn').onclick = function () {
-        document.getElementById('netmap-diag-text').value = diagText(); diagBox.style.display = diagBox.style.display === 'none' ? '' : 'none';
+        var open = diagBox.style.display === 'none';
+        diagBox.style.display = open ? '' : 'none';
+        if (open) fillDiag();
     };
     document.getElementById('netmap-diag-close').onclick = function () { diagBox.style.display = 'none'; };
     document.getElementById('netmap-diag-copy').onclick = function () {
-        var ta = document.getElementById('netmap-diag-text'); ta.value = diagText(); ta.select();
+        diagTa.select();
         var done = function () { msg(TXT.copied, 'success'); };
-        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(done, function () { document.execCommand('copy'); done(); });
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(diagTa.value).then(done, function () { document.execCommand('copy'); done(); });
         else { document.execCommand('copy'); done(); }
     };
-
-    // the layout is remembered automatically: saved shortly after a node was moved (optionally snapped to a grid)
-    network.on('dragEnd', function (p) {
-        if (!p.nodes.length) return;
-        if (snap.checked) {
-            var ids = network.getSelectedNodes().length ? network.getSelectedNodes() : p.nodes, pos = network.getPositions(ids);
-            ids.forEach(function (i) { network.moveNode(i, Math.round(pos[i].x / 20) * 20, Math.round(pos[i].y / 20) * 20); });
-        }
-        saveLayoutSoon();
-    });
 })();
 </script>
 @endif

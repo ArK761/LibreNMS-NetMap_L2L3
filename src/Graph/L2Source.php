@@ -7,6 +7,7 @@ use App\Models\Link;
 use App\Models\Port;
 use ArK761\NetMapL2L3\Config\DeviceConfig;
 use ArK761\NetMapL2L3\Config\LagMapper;
+use ArK761\NetMapL2L3\NetMapProvider;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use Illuminate\Support\Facades\Cache;
 
@@ -22,7 +23,7 @@ class L2Source
         $selected = PluginSettings::selectedDevices();
         $showUnknown = (bool) PluginSettings::get('show_unknown');
         $scope = $user && $user->can('global-read') ? 'all' : 'u'.($user?->user_id ?? 0);
-        $key = 'netmap-l2l3.l2.'.md5($scope.'|'.implode(',', $selected).'|'.(int) $showUnknown.'|'.json_encode(PluginSettings::portSelection()));
+        $key = 'netmap-l2l3.l2.'.md5(NetMapProvider::VERSION.'|'.$scope.'|'.implode(',', $selected).'|'.(int) $showUnknown.'|'.json_encode(PluginSettings::portSelection()));
 
         if ($fresh) {
             Cache::forget($key);

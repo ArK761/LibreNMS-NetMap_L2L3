@@ -62,3 +62,6 @@
 ## 0.4.0
 - Diagnostics panel on the map: what the map is built from (links rows, ifStack, Oxidized per device, port selection, every link with its source, what was not drawn) with a Copy button.
 - Select several nodes (Ctrl+click or Shift+drag a rectangle), align horizontally / vertically, space evenly, snap to grid.
+
+## 0.4.1
+- Fix: Diagnostics showed "(no data yet)" because the cached graph came from an older version. The cache key now contains the plugin version and the panel loads a fresh graph when needed.
