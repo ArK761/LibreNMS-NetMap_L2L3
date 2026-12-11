@@ -261,3 +261,6 @@
 
 ## 0.11.5
 - Manual links show and store the exact LibreNMS port names (a hand-typed "e1/1/53" / "1/1/53" becomes ethernet1/1/53 when exactly one port matches); the duplicate-port check works on those names; a port used by more than one cable is flagged in the port-channel panel.
+
+## 0.11.6
+- Deleting a manual link (panel, port-channel list, delete-all) removes it from the map and the list at once, no refresh needed.

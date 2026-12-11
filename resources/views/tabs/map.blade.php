@@ -1770,7 +1770,8 @@
                 post({action: 'delete_link', id: oo._raw.manual_id}).then(function (r) {
                     if (!r.ok) { msg(TXT.error); return; }
                     remember(); bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return m !== oo.id; }); });
-                    saveStylesSoon(); load(true); setTimeout(window.netmapBunRefresh, 900);
+                    edges.remove(oo.id); window.netmapBunRefresh(); saveBun();   // gone at once, the reload below only confirms it
+                    load(true); setTimeout(window.netmapBunRefresh, 900);
                 }).catch(function () { msg(TXT.error); });
                 return;
             }
@@ -1862,7 +1863,8 @@
         Promise.all(list.map(function (o) { return post({action: 'delete_link', id: o._raw.manual_id}); })).then(function () {
             var ids = list.map(function (o) { return o.id; });
             bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return ids.indexOf(m) < 0; }); });
-            saveStylesSoon(); load(true); setTimeout(window.netmapBunRefresh, 900);
+            list.forEach(function (o) { edges.remove(o.id); }); window.netmapBunRefresh(); saveBun();
+            load(true); setTimeout(window.netmapBunRefresh, 900);
         }).catch(function () { msg(TXT.error); });
     };
     $('nb-bend').oninput = function () {   // live preview of the curve
@@ -1908,7 +1910,7 @@
         var o = edges.get(id); if (!o || o._agg) return;
         if (o._raw.source === 'manual') {
             if (!ADMIN || !confirm(ED.confirm_del)) return;
-            post({action: 'delete_link', id: o._raw.manual_id}).then(function (r) { if (r.ok) { closeEdge(); load(true); } else msg(TXT.error); }).catch(function () { msg(TXT.error); });
+            post({action: 'delete_link', id: o._raw.manual_id}).then(function (r) { if (r.ok) { closeEdge(); edges.remove(id); network.redraw(); load(true); } else msg(TXT.error); }).catch(function () { msg(TXT.error); });
         } else { curEdge = id; setStyle({hidden: true}); if (!showHidden) { network.unselectAll(); closeEdge(); updAlign(); } }
     }
     if ($('ne-delete')) $('ne-delete').onclick = function () { deleteEdge(curEdge); };
