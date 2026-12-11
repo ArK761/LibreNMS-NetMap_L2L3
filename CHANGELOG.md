@@ -305,3 +305,6 @@
 
 ## 0.14.5
 - Location frames keep their size: moving a device inside a location no longer stretches the frame (the size is saved with the map). Dragging a device out of the frame asks "remove from the location?"; moving a location moves its frame; the right button + wheel changes the saved size.
+
+## 0.14.6
+- Diagnostics: new LOCATIONS section (path, frame size, devices, devices without a location) and every link shows the locations of both ends ("same location" or "A -> B").

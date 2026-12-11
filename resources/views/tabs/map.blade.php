@@ -2293,11 +2293,19 @@
             L.push('    port rows read: ' + x.panel_rows + ', ifTypes: ' + JSON.stringify(x.panel_types || {}) + (x.panel_error ? ', ERROR: ' + x.panel_error : ''));
         });
         L.push('');
+        L.push('LOCATIONS (' + locs.length + ')');
+        locs.forEach(function (l) {
+            L.push('- ' + locPath(l) + ' (' + l.id + ')' + (l.collapsed ? ' [collapsed]' : '') + (l.box ? ' frame ' + l.box.w + 'x' + l.box.h : '') + ': ' + (l.members.map(function (m) { return lab[m] || m; }).join(', ') || '(no devices)'));
+        });
+        var noLoc = g.nodes.filter(function (n) { return !locOf(n.id) && n.group === 'selected'; }).map(function (n) { return n.label; });
+        if (noLoc.length) L.push('- (no location): ' + noLoc.join(', '));
+        L.push('');
         var st = g.stats || {};
+        function lp(id) { var l = locOf(id); return l ? locPath(l) : '-'; }
         L.push('LINKS ON THE MAP (' + g.edges.length + ')');
         g.edges.forEach(function (e) {
             var how = e.kind === 'lag' ? 'port-channel x' + e.members + ' (from ' + (e.lag_src || '?') + ')' : e.kind === 'stub' ? 'ticked port without neighbour' : (e.protocol || '?').toUpperCase();
-            L.push('- ' + (lab[e.from] || e.from) + ' [' + (e.from_port || '?') + ']  <->  ' + (lab[e.to] || e.to) + ' [' + (e.to_port || '?') + ']   ' + how + (e.speed ? ' · ' + speedShort(e.speed) : '') + (e.util !== null ? ' · ' + Math.round(e.util * 100) + '%' : ''));
+            L.push('- ' + (lab[e.from] || e.from) + ' [' + (e.from_port || '?') + ']  <->  ' + (lab[e.to] || e.to) + ' [' + (e.to_port || '?') + ']   ' + how + (e.speed ? ' · ' + speedShort(e.speed) : '') + (e.util !== null ? ' · ' + Math.round(e.util * 100) + '%' : '') + '   {' + (lp(e.from) === lp(e.to) ? 'same location: ' + lp(e.from) : lp(e.from) + ' -> ' + lp(e.to)) + '}');
         });
         L.push('');
         L.push('NOT DRAWN: not ticked ports ' + (st.not_ticked || 0) + ', neighbours outside selection ' + (st.outside_hidden || 0) + ', LLDP junk names ' + (st.junk || 0) + ', self links ' + (st.self || 0));
