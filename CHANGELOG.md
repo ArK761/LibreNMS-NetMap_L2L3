@@ -308,3 +308,6 @@
 
 ## 0.14.6
 - Diagnostics: new LOCATIONS section (path, frame size, devices, devices without a location) and every link shows the locations of both ends ("same location" or "A -> B").
+
+## 0.14.7
+- Locations dialog: a location with two or more sub-locations has a "split" button; every sub-location becomes a top-level location with its own frame (named after the former parent).

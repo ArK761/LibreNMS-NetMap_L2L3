@@ -139,6 +139,8 @@ return [
         'loc_top' => '— hlavná úroveň —',
         'loc_collapsed' => 'zbalená',
         'loc_show' => 'Ukázať na mape',
+        'loc_split' => 'Rozdeliť na samostatné lokality (každá podlokalita dostane vlastný rám)',
+        'loc_split_q' => 'Rozdeliť „:name“? Každá podlokalita sa stane samostatnou lokalitou (jej názov dostane predponu „:name“) a vlastným rámom. Zariadenia ostanú, kde sú.',
         'loc_delete' => 'Zmazať lokalitu (zariadenia ostanú na mape)',
         'loc_none' => 'Zatiaľ žiadne lokality.',
         'loc_confirm_del' => 'Zmazať lokalitu „:name“? Zariadenia ostanú na mape.',

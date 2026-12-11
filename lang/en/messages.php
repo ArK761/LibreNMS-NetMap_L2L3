@@ -139,6 +139,8 @@ return [
         'loc_top' => '— top level —',
         'loc_collapsed' => 'collapsed',
         'loc_show' => 'Show on the map',
+        'loc_split' => 'Split into separate locations (each sub-location gets its own frame)',
+        'loc_split_q' => 'Split ":name"? Every sub-location becomes a location of its own (its name gets the prefix ":name") with its own frame. Devices stay where they are.',
         'loc_delete' => 'Delete the location (devices stay on the map)',
         'loc_none' => 'No locations yet.',
         'loc_confirm_del' => 'Delete location ":name"? The devices stay on the map.',
