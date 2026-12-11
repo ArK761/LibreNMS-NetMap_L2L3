@@ -65,6 +65,10 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 
 Select two blocks (two devices, two groups or two locations; Ctrl+click to add) and press **Port-channel**. Give it a name, choose the physical links between the two sides that belong to it (add missing ones first with *Add link*). The map then shows one thick line `name ×N · speed` between the two sides; tick *also show the single links* to see the members. Click the line to edit or delete it. Deleting a port-channel keeps the physical links.
 
+## Who sees and edits the map
+
+There is ONE shared map: all editors work on the same layout and see each other's changes (the screen refreshes itself every ~20 s). In *Settings* the administrator ticks **editors** (may edit, admins always may) and **viewers** (only look). Whoever is on neither list and is no administrator has no access to the map. The lists also decide which devices a user sees, regardless of their LibreNMS device permissions.
+
 ## Locations
 
 Button **Locations** on the map (every user has own locations, like groups and the link look):

@@ -51,6 +51,11 @@ class MapController extends Controller
             ]);
         }
 
+        // whoever is on neither the editors nor the viewers list (and is no admin) has no access to the map
+        if (PluginSettings::role($request->user()) === null) {
+            abort(403, \ArK761\NetMapL2L3\Support\T::get('map.no_access'));
+        }
+
         // JSON API of the map (permissions of the logged in user are applied)
         if ($request->query('api') === 'graph') {
             return $this->graph($request);
@@ -69,7 +74,7 @@ class MapController extends Controller
             // LibreNMS "Location" of the devices on the map (devices.location_id -> locations.location): a proposal for the map locations
             $out = [];
             try {
-                foreach (Device::hasAccess($request->user())->whereIn('device_id', PluginSettings::selectedDevices())->with('location')->get() as $d) {
+                foreach (PluginSettings::devices($request->user())->whereIn('device_id', PluginSettings::selectedDevices())->with('location')->get() as $d) {
                     $loc = trim((string) ($d->location?->location ?? ''));
                     if ($loc !== '') {
                         $out['d:'.(int) $d->device_id] = $loc;
@@ -95,6 +100,7 @@ class MapController extends Controller
         }
 
         $isAdmin = (bool) $request->user()?->can('admin');
+        $canEdit = PluginSettings::canEdit($request->user());
         $data = [
             'tab' => $tab,
             'tabs' => self::TABS,
@@ -102,6 +108,7 @@ class MapController extends Controller
             'settings' => PluginSettings::all(),
             'options' => PluginSettings::OPTIONS,
             'isAdmin' => $isAdmin,
+            'canEdit' => $canEdit,
             'status' => session('netmap_status'),
             'rejected' => session('netmap_rejected', []),
         ];
@@ -119,6 +126,9 @@ class MapController extends Controller
 
         if ($tab === 'settings') {
             $data['deviceList'] = $this->deviceList($request->user());
+            $data['userList'] = self::userList();
+            $data['editorIds'] = PluginSettings::editors();
+            $data['viewerIds'] = PluginSettings::viewers();
             $data['selected'] = PluginSettings::selectedDevices();
         }
 
@@ -155,7 +165,7 @@ class MapController extends Controller
     /** Ports and port-channels of one device for the picker in Settings (permissions respected). */
     private function ports(Request $request)
     {
-        $device = Device::hasAccess($request->user())->find((int) $request->query('device'));
+        $device = PluginSettings::devices($request->user())->find((int) $request->query('device'));
         if (! $device) {
             return response()->json(['error' => 'device not found'], 404);
         }
@@ -245,7 +255,7 @@ class MapController extends Controller
             $id = (int) substr($row[$k], 2);
             $ok = $row[$k][0] === 'm'
                 ? DB::connection(P::DB_CONNECTION)->table('manual_nodes')->where('id', $id)->exists()
-                : (bool) Device::hasAccess($request->user())->find($id);
+                : (bool) PluginSettings::devices($request->user())->find($id);
             if (! $ok) {
                 return response()->json(['ok' => false, 'error' => 'nodes'], 404);
             }
@@ -287,8 +297,8 @@ class MapController extends Controller
     private function layout($user, string $map, bool $all = false): array
     {
         try {
-            $row = DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => (int) $user->user_id, 'map' => $map])->first()
-                // a user who never arranged the map starts from the newest arrangement of a colleague (positions only mean something for devices the user may see anyway)
+            $row = DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => 0, 'map' => $map])->first()
+                // before the shared layout existed every user had their own: the newest of them becomes the starting point
                 ?? DB::connection(P::DB_CONNECTION)->table('layouts')->where('map', $map)->orderByDesc('updated_at')->first();
         } catch (Throwable) {
             $row = null;
@@ -370,7 +380,7 @@ class MapController extends Controller
     /** Ports of one device for the "add link" dialog: physical ports + port-channels with description and link state, from LibreNMS and the config. */
     private function portNames(Request $request)
     {
-        $device = Device::hasAccess($request->user())->find((int) $request->query('device'));
+        $device = PluginSettings::devices($request->user())->find((int) $request->query('device'));
         if (! $device) {
             return response()->json(['error' => 'device not found'], 404);
         }
@@ -433,7 +443,7 @@ class MapController extends Controller
     private function saveLayout(Request $request)
     {
         $map = $this->mapName($request);
-        $uid = (int) $request->user()->user_id;
+        $uid = 0;   // ONE layout for everybody: all editors work on the same map and everybody sees what the editors saved
         $table = DB::connection(P::DB_CONNECTION)->table('layouts');
 
         if ($request->input('action') === 'reset_layout') {
@@ -490,11 +500,22 @@ class MapController extends Controller
         return response()->json(['ok' => true, 'count' => count($clean)]);
     }
 
+    /** @return array<int, array{id: int, name: string}> LibreNMS users, for the list of editors */
+    private static function userList(): array
+    {
+        try {
+            return DB::table('users')->orderBy('username')->get(['user_id', 'username', 'realname'])
+                ->map(fn ($u) => ['id' => (int) $u->user_id, 'name' => trim($u->username.($u->realname ? ' ('.$u->realname.')' : ''))])->all();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     /** @return array<int, array{id: int, name: string, host: string, ip: string, type: string}> devices the user may see */
     private function deviceList($user): array
     {
         $out = [];
-        foreach (Device::hasAccess($user)->orderBy('hostname')->get() as $d) {
+        foreach (PluginSettings::devices($user)->orderBy('hostname')->get() as $d) {
             try {
                 $ip = (string) $d->ip;
             } catch (Throwable) {
@@ -515,17 +536,22 @@ class MapController extends Controller
     private function post(Request $request, string $tab)
     {
         if ($tab === 'map' && in_array($request->input('action'), ['save_layout', 'reset_layout', 'restore_layout', 'save_styles'], true)) {
+            if (! PluginSettings::canEdit($request->user())) {
+                abort(403);
+            }
+
             return $this->saveLayout($request);
         }
 
-        if (! $request->user()?->can('admin')) {
+        // the settings and the updater are admin only; editing the map objects / links / devices is for the editors too
+        if (! ($tab === 'map' ? PluginSettings::canEdit($request->user()) : $request->user()?->can('admin'))) {
             abort(403);
         }
         $back = redirect(url('plugin/netmap-l2l3').'?tab='.$tab);
 
         if ($tab === 'map' && $request->input('action') === 'save_ports') {
             $did = (int) $request->input('device');
-            if (! Device::hasAccess($request->user())->find($did)) {
+            if (! PluginSettings::devices($request->user())->find($did)) {
                 return response()->json(['ok' => false], 404);
             }
             $ids = json_decode((string) $request->input('ids', '[]'), true);
@@ -566,7 +592,7 @@ class MapController extends Controller
 
         if ($tab === 'map' && $request->input('action') === 'add_devices') {
             $add = array_map('intval', (array) json_decode((string) $request->input('ids', '[]'), true));
-            $ok = Device::hasAccess($request->user())->whereIn('device_id', $add)->pluck('device_id')->map(fn ($i) => (int) $i)->all();
+            $ok = PluginSettings::devices($request->user())->whereIn('device_id', $add)->pluck('device_id')->map(fn ($i) => (int) $i)->all();
             PluginSettings::save(['devices' => array_merge(PluginSettings::selectedDevices(), $ok)]);
 
             return response()->json(['ok' => true, 'added' => count($ok)]);
@@ -588,7 +614,7 @@ class MapController extends Controller
             $touched = [];
             foreach ($sel as $did => $ids) {
                 $keep = array_values(array_filter($ids, fn ($i) => ! isset($drop[$i])));
-                if (count($keep) !== count($ids) && Device::hasAccess($request->user())->find($did)) {
+                if (count($keep) !== count($ids) && PluginSettings::devices($request->user())->find($did)) {
                     $touched[$did] = $keep;
                 }
             }
@@ -600,7 +626,7 @@ class MapController extends Controller
         }
 
         if ($tab === 'settings') {
-            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', []),
+            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', []), 'editors_present' => $request->input('editors_present'), 'editors' => (array) $request->input('editors', []), 'viewers' => (array) $request->input('viewers', []),
                     'ports' => ['loaded' => (array) $request->input('ports_loaded', []), 'sel' => (array) $request->input('ports', [])]]);
 
             return $back->with('netmap_status', $rejected ? 'error' : 'saved')->with('netmap_rejected', $rejected);

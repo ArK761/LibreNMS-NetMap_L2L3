@@ -3,6 +3,7 @@
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
     'map' => [
+        'no_access' => 'Nemáš prístup k mape. Požiadaj administrátora, aby ťa pridal medzi editorov alebo pozerajúcich.',
         'align_h' => 'Zarovnať vodorovne',
         'align_h_tip' => 'Vybrané uzly do jedného riadku (rovnaká výška)',
         'align_v' => 'Zarovnať zvisle',
@@ -249,6 +250,10 @@ return [
         'updated' => 'Aktualizované',
     ],
     'settings' => [
+        'viewers' => 'Kto sa môže len pozerať',
+        'viewers_help' => 'Tí, ktorí sú tu zaškrtnutí, mapu vidia, ale nemôžu nič meniť. Kto nie je v zozname editorov ani pozerajúcich (a nie je administrátor), mapu nevidí. Zoznamy rozhodujú aj o tom, ktoré zariadenia používateľ vidí na mape, bez ohľadu na jeho oprávnenia zariadení v LibreNMS.',
+        'editors' => 'Kto môže upravovať mapu',
+        'editors_help' => 'Administrátori môžu upravovať vždy. Tu zaškrtnete ďalších používateľov. Mapa je jedna spoločná: všetci editori vidia a upravujú to isté a ostatní ju len vidia. Zmeny kolegu sa na obrazovke ostatných objavia do pol minúty.',
         'p_apply' => 'Použiť na mape',
         'p_applied' => 'Použité.',
         'p_diag' => 'LibreNMS vie',

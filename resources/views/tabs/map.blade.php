@@ -47,7 +47,7 @@
         <button class="btn btn-default btn-sm" id="netmap-del" disabled title="{{ $t('map.del_tip') }}"><i class="fa fa-trash"></i> {{ $t('map.del') }}</button>
         <button class="btn btn-default btn-sm netmap-al3" id="netmap-di-v" disabled title="{{ $t('map.dist_v_tip') }}"><i class="fa fa-ellipsis-v"></i> {{ $t('map.dist_v') }}</button>
     </div>
-    @if($isAdmin)
+    @if($canEdit)
     <div class="btn-group">
         <button class="btn btn-default btn-sm" id="netmap-addobj" title="{{ $t('map.ed_addobj_tip') }}"><i class="fa fa-cloud"></i> {{ $t('map.ed_addobj') }}</button>
         <button class="btn btn-default btn-sm" id="netmap-adddev" title="{{ $t('map.ed_adddev_tip') }}"><i class="fa fa-plus-circle"></i> {{ $t('map.ed_adddev') }}</button>
@@ -107,9 +107,9 @@
         </div>
         <div class="form-inline" style="margin-bottom: 8px"><strong>{{ $t('map.bun_bend') }}:</strong> <input type="range" id="nb-bend" min="-100" max="100" value="0" style="width: 200px; display: inline-block; vertical-align: middle"></div>
         <div style="margin-bottom: 4px"><strong>{{ $t('map.bun_members') }}</strong> <span class="text-muted small">{{ $t('map.bun_members_hint') }}</span></div>
-        <div style="margin-bottom: 4px"><a href="#" id="nb-all" class="small">{{ $t('map.bun_all') }}</a> · <a href="#" id="nb-none" class="small">{{ $t('map.bun_none_all') }}</a>@if($isAdmin) · <a href="#" id="nb-delall" class="small text-danger"><i class="fa fa-trash"></i> {{ $t('map.bun_delall') }}</a>@endif</div>
+        <div style="margin-bottom: 4px"><a href="#" id="nb-all" class="small">{{ $t('map.bun_all') }}</a> · <a href="#" id="nb-none" class="small">{{ $t('map.bun_none_all') }}</a>@if($canEdit) · <a href="#" id="nb-delall" class="small text-danger"><i class="fa fa-trash"></i> {{ $t('map.bun_delall') }}</a>@endif</div>
         <div id="nb-members" style="max-height: 180px; overflow: auto; margin-bottom: 8px"></div>
-        @if($isAdmin)
+        @if($canEdit)
         <div class="form-inline" id="nb-new" style="margin-bottom: 8px; padding: 6px; background: #f6f6f6; border-radius: 3px">
             <strong>{{ $t('map.bun_newlink') }}:</strong>
             <select id="nb-na" class="form-control input-sm"></select> <input id="nb-npa" list="nb-la" class="form-control input-sm" placeholder="{{ $t('map.ed_port_ph') }}" style="width: 150px">
@@ -173,7 +173,7 @@
 </style>
 <div id="netmap-wrap" style="display: flex; gap: 10px">
     <div id="netmap-msg" class="alert alert-warning"></div>
-    @if($isAdmin)
+    @if($canEdit)
     <div id="netmap-obj" class="panel panel-default" style="display: none; position: absolute; top: 8px; left: 8px; z-index: 6; width: 270px; box-shadow: 0 2px 8px rgba(0,0,0,.2)">
         <div class="panel-heading" style="padding: 6px 10px">
             <button type="button" class="close" id="no-close">&times;</button>
@@ -240,7 +240,7 @@
             <div style="display: flex; flex-wrap: wrap; gap: 4px">
                 <button class="btn btn-default btn-xs" id="ne-reset"><i class="fa fa-undo"></i> {{ $t('map.ed_reset') }}</button>
                 <button class="btn btn-default btn-xs" id="ne-hide"></button>
-                @if($isAdmin)
+                @if($canEdit)
                 <button class="btn btn-default btn-xs" id="ne-edit"><i class="fa fa-pencil"></i> {{ $t('map.ed_edit') }}</button>
                 <button class="btn btn-danger btn-xs" id="ne-delete"><i class="fa fa-trash"></i> {{ $t('map.ed_delete') }}</button>
                 @endif
@@ -259,7 +259,7 @@
     </div>
 </div>
 
-@if($isAdmin)
+@if($canEdit)
 <div id="netmap-dlg-bg" style="display: none"></div>
 <div id="netmap-dlg" class="panel panel-default" style="display: none">
     <div class="panel-heading"><button type="button" class="close" id="nd-close">&times;</button><strong id="nd-title"></strong></div>
@@ -357,6 +357,10 @@
         edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
     });
 
+    if (!ADMIN) {   // a viewer cannot change the shared map
+        network.setOptions({interaction: {dragNodes: false}});
+        var alignBar = document.getElementById('netmap-align'); if (alignBar) alignBar.style.display = 'none';
+    }
     window.NetMapL2L3 = {network: network, nodes: nodes, edges: edges, fit: function () { fitView(null, false); }};   // handle for debugging / browser tests
     var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse', stub: 'dot'};
     function utilColor(u) { return u === null ? '#8aa' : u < 0.3 ? '#5cb85c' : u < 0.6 ? '#f0ad4e' : u < 0.85 ? '#ec7a2f' : '#d9534f'; }
@@ -689,11 +693,27 @@
         first = true; nodes.clear(); edges.clear();
         fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
             .then(function (r) { return r.json(); })
-            .then(function (d) { savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || []; })
+            .then(function (d) { layoutHash = JSON.stringify(d); savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || []; })
             .catch(function () { savedPos = {}; })
             .then(function () { load(false); });
         clearInterval(timer);
         timer = setInterval(function () { load(false); }, REFRESH);
+        clearInterval(syncTimer);
+        syncTimer = setInterval(syncLayout, 20000);
+    }
+    // ---- one shared map: what another editor saved shows up here by itself (not while I am dragging or have an unsaved change) ----
+    var layoutHash = '', syncTimer = null, lastLocal = 0, pointerDown = false;
+    document.addEventListener('pointerdown', function () { pointerDown = true; }, true);
+    document.addEventListener('pointerup', function () { pointerDown = false; }, true);
+    function syncLayout() {
+        if (pointerDown || Date.now() - lastLocal < 8000 || document.hidden) return;
+        fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.json(); }).then(function (d) {
+            var h = JSON.stringify(d); if (h === layoutHash || pointerDown || Date.now() - lastLocal < 8000) return;
+            layoutHash = h; savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || [];
+            Object.keys(savedPos).forEach(function (id) { if (nodes.get(id)) network.moveNode(id, savedPos[id].x, savedPos[id].y); });
+            edges.get().forEach(function (e) { if (!e._agg && e._raw) edges.update(Object.assign(toEdge(e._raw), {hidden: e.hidden})); });
+            applyLoc(); network.redraw(); updAlign(); closeEdge();
+        }).catch(function () {});
     }
 
     function post(body) {
@@ -767,7 +787,7 @@
     network.on('dragStart', function (p) { if (p.nodes.length) { remember(); devDragFrom = network.getPositions(p.nodes.concat(network.getSelectedNodes())); } });
     document.getElementById('netmap-vlan').onchange = function () { /* VLAN layer is filled in with the config parsers (phase 2b) */ };
 
-    var PT = @js($pickerT), ADMIN = @js($isAdmin), side = document.getElementById('netmap-side');
+    var PT = @js($pickerT), ADMIN = @js($canEdit), side = document.getElementById('netmap-side');
     function openSide(n) {
         document.getElementById('netmap-side-title').textContent = nm(n);
         document.getElementById('netmap-side-sum').textContent = '';
@@ -875,6 +895,8 @@
 
     var saveTimer = null;
     function saveLayoutSoon() {
+        if (!ADMIN) return;   // viewers only look
+        lastLocal = Date.now();
         clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
             post({action: 'save_layout', positions: JSON.stringify(network.getPositions())}).then(function (r) {
@@ -983,6 +1005,8 @@
     var $ = function (id) { return document.getElementById(id); };
     var stylesTimer = null;
     function saveStylesSoon() {
+        if (!ADMIN) return;
+        lastLocal = Date.now();
         clearTimeout(stylesTimer);
         stylesTimer = setTimeout(function () {
             post({action: 'save_styles', styles: JSON.stringify({edges: styles, groups: groups, locations: locs, bundles: bundles})}).then(function (r) { if (!r.ok) msg(TXT.error); }).catch(function () { msg(TXT.error); });

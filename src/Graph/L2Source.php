@@ -23,7 +23,7 @@ class L2Source
     {
         $selected = PluginSettings::selectedDevices();
         $showUnknown = (bool) PluginSettings::get('show_unknown');
-        $scope = $user && $user->can('global-read') ? 'all' : 'u'.($user?->user_id ?? 0);
+        $scope = 'all';   // the plugin's own lists (editors / viewers) decide who may see the map; then everybody sees the same devices
         $key = 'netmap-l2l3.l2.'.md5(NetMapProvider::VERSION.'|'.$scope.'|'.implode(',', $selected).'|'.(int) $showUnknown.'|'.json_encode(PluginSettings::portSelection()).'|'.(string) Cache::get('netmap-l2l3.manual-rev', '0'));
 
         if ($fresh) {
@@ -41,7 +41,7 @@ class L2Source
             return ['nodes' => [], 'edges' => []];
         }
 
-        $allowed = Device::hasAccess($user)->whereIn('device_id', $selected)->get()->keyBy('device_id');
+        $allowed = PluginSettings::devices($user)->whereIn('device_id', $selected)->get()->keyBy('device_id');
         $allowedIds = $allowed->keys()->all();
         if (! $allowedIds) {
             return ['nodes' => [], 'edges' => []];
@@ -51,7 +51,7 @@ class L2Source
 
         // neighbours that LibreNMS knows (only when the user may see them)
         $remoteIds = $links->pluck('remote_device_id')->filter()->unique()->diff($allowedIds)->values()->all();
-        $remote = $remoteIds ? Device::hasAccess($user)->whereIn('device_id', $remoteIds)->get()->keyBy('device_id') : collect();
+        $remote = $remoteIds ? PluginSettings::devices($user)->whereIn('device_id', $remoteIds)->get()->keyBy('device_id') : collect();
 
         $portIds = $links->pluck('local_port_id')->merge($links->pluck('remote_port_id'))->filter()->unique()->values()->all();
         $ports = $portIds

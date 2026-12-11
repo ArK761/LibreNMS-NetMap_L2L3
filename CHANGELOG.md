@@ -270,3 +270,8 @@
 
 ## 0.12.0
 - A user who has never arranged the map starts from the newest arrangement (positions, groups, locations, port-channels) saved by a colleague instead of a tiny automatic circle. The first change they make is saved as their own layout.
+
+## 0.13.0
+- One shared map for everybody (one layout, groups, locations, port-channels). Settings: editors (may edit, admins always) and viewers (only look). Not on a list = no access. The lists decide which devices a user sees, regardless of LibreNMS device permissions.
+- Editors see changes of other editors by themselves (checked every 20 s, not while dragging).
+- Viewers get a read-only map (no dragging, no editing buttons).

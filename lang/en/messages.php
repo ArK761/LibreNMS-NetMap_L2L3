@@ -3,6 +3,7 @@
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
     'map' => [
+        'no_access' => 'You have no access to the map. Ask an administrator to add you to the editors or viewers.',
         'align_h' => 'Align horizontally',
         'align_h_tip' => 'Same height (one row) for the selected nodes',
         'align_v' => 'Align vertically',
@@ -249,6 +250,10 @@ return [
         'updated' => 'Updated',
     ],
     'settings' => [
+        'viewers' => 'Who may only look',
+        'viewers_help' => 'Users ticked here see the map but cannot change anything. Whoever is on neither list (and is no admin) does not see the map. The lists also decide which devices the user sees on the map, regardless of their LibreNMS device permissions.',
+        'editors' => 'Who may edit the map',
+        'editors_help' => 'Administrators may always edit. Tick further users here. There is one shared map: all editors see and edit the same thing, everybody else only looks. A colleague\'s changes show up on the others\' screens within half a minute.',
         'p_apply' => 'Apply to map',
         'p_applied' => 'Applied.',
         'p_diag' => 'LibreNMS knows',

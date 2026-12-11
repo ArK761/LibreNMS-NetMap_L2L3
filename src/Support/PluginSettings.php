@@ -19,6 +19,8 @@ class PluginSettings
         'show_unknown' => 1,        // 1 = neighbours outside the selection are shown as grey nodes
         'show_vlan' => 1,           // 1 = VLAN layer (trunk/access, VLAN list) on the L2 map; 0 = connections only
         'devices' => '',            // ids of the devices shown on the map, comma separated
+        'editors' => '',            // ids of the LibreNMS users who may edit the map (admins always may), comma separated
+        'viewers' => '',            // ids of the LibreNMS users who may only look at the map
         'ports' => '',              // JSON {device_id: [port ids]} ticked ports / port-channels; no entry = default
     ];
 
@@ -85,6 +87,20 @@ class PluginSettings
                 ['value' => implode(',', $ids), 'updated_at' => $now, 'created_at' => $now]
             );
         }
+        if (array_key_exists('editors_present', $input)) {
+            $vi = array_values(array_unique(array_filter(array_map('intval', is_array($input['viewers'] ?? null) ? $input['viewers'] : []), fn ($i) => $i > 0)));
+            sort($vi);
+            DB::connection(P::DB_CONNECTION)->table('settings')->updateOrInsert(
+                ['key' => 'viewers'],
+                ['value' => implode(',', $vi), 'updated_at' => $now, 'created_at' => $now]
+            );   // the checklist was in the form: no ticks = nobody but admins
+            $ids = array_values(array_unique(array_filter(array_map('intval', is_array($input['editors'] ?? null) ? $input['editors'] : []), fn ($i) => $i > 0)));
+            sort($ids);
+            DB::connection(P::DB_CONNECTION)->table('settings')->updateOrInsert(
+                ['key' => 'editors'],
+                ['value' => implode(',', $ids), 'updated_at' => $now, 'created_at' => $now]
+            );
+        }
         foreach (self::OPTIONS as $key => $allowed) {
             if (! array_key_exists($key, $input)) {
                 continue;
@@ -116,6 +132,43 @@ class PluginSettings
         }
 
         return $out;
+    }
+
+    /** @return int[] ids of the users who may edit the map besides the admins */
+    public static function editors(): array
+    {
+        return array_values(array_filter(array_map('intval', explode(',', (string) self::get('editors'))), fn ($i) => $i > 0));
+    }
+
+    /** @return int[] ids of the users who may only look at the map */
+    public static function viewers(): array
+    {
+        return array_values(array_filter(array_map('intval', explode(',', (string) self::get('viewers'))), fn ($i) => $i > 0));
+    }
+
+    /** 'edit' (admins and the listed editors), 'view' (listed viewers) or null: whoever is not on a list has no access to the map. */
+    public static function role($user): ?string
+    {
+        if (! $user) {
+            return null;
+        }
+        $id = (int) $user->user_id;
+        if ($user->can('admin') || in_array($id, self::editors(), true)) {
+            return 'edit';
+        }
+
+        return in_array($id, self::viewers(), true) ? 'view' : null;
+    }
+
+    public static function canEdit($user): bool
+    {
+        return self::role($user) === 'edit';
+    }
+
+    /** Devices a listed user sees on the map: the plugin's own lists decide, not the LibreNMS device permissions (the access check happens before). */
+    public static function devices($user)
+    {
+        return \App\Models\Device::query();
     }
 
     /** @return int[] ids of the devices selected for the map */
