@@ -393,7 +393,8 @@
 
 
     /** Front panel of a switch drawn from the real ports: two rows (odd/even) like a real box, SFP/QSFP ports bigger, LED = link state. */
-    function panelSvg(n) {
+    var lastPanelW = 0;
+    function panelSvg(n, minW) {
         var P = n.panel, g1 = [], g10 = [], g40 = [];
         P.forEach(function (p) { (p[1] >= 40 ? g40 : p[1] >= 10 ? g10 : g1).push(p); });
         var cols = Math.ceil(g1.length / 2) + Math.ceil(g10.length / 2) + g40.length;
@@ -417,7 +418,9 @@
         if (g40.length) block(g40, 40, Math.round(cw * 1.6));
         var name = n.label || '', model = (n.hardware || '').split(/\s+/)[0] || '';
         var head = nameHead ? name.length * 7.2 + (showModel && model ? 3 * 6.4 + model.length * 6.4 : 0) : (showModel ? model.length * 6.4 : 0);
-        var W = Math.max(150, x + 6, Math.round(head + 30), nameHead ? 0 : Math.round(name.length * 7.6 + 6)), B = top + 2 * ph + gap + 12, H = nameHead ? B : B + 20, down = n.status === 'down';
+        var W = Math.max(150, x + 6, Math.round(head + 30), nameHead ? 0 : Math.round(name.length * 7.6 + 6));
+        lastPanelW = W; W = Math.max(W, minW || 0);
+        var B = top + 2 * ph + gap + 12, H = nameHead ? B : B + 20, down = n.status === 'down';
         var title = nameHead ? '<tspan font-weight="bold">' + esc(name) + '</tspan>' + (showModel && model ? ' · ' + esc(model) : '') : (showModel ? esc(model) : '');
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
             // the name of the switch under the box, left aligned
@@ -510,7 +513,7 @@
         }
         if ((n.kind === 'switch' || (n.kind === 'firewall' && n.panel && n.panel.length)) && n.group === 'selected') {
             if (!n.panel || !n.panel.length) { n = Object.assign({}, n, {panel: genericPanel()}); }
-            return {id: n.id, label: '', _name: n.label, hidden: false, _group: n.group, shape: 'image', image: panelSvg(n), title: tip(n.title), _dev: n.device_id, _kind: n.kind,
+            return {id: n.id, label: '', _name: n.label, hidden: false, _group: n.group, shape: 'image', image: panelSvg(n), _pn: n, _w: lastPanelW, _minW: 0, title: tip(n.title), _dev: n.device_id, _kind: n.kind,
                     shapeProperties: {useImageSize: true, borderDashes: false},
                     chosen: {node: function (v) { v.shadow = true; v.shadowColor = '#337ab7'; v.shadowSize = 14; v.shadowX = 0; v.shadowY = 0; }}};
         }
@@ -1342,7 +1345,27 @@
     function saveLoc() { saveStylesSoon(); applyLoc(); network.redraw(); fillLocView(); if (locDlg.style.display !== 'none') drawLocDlg(); }
 
     /** Collapsed locations: members hidden, one building node instead, links to the rest of the map merged into one line "N links". */
+    /** Devices of one location are like units in a rack: all get the width of the widest one (the centre stays; groups are re-aligned left by tidyGroups). */
+    function equalizeRacks() {
+        var upd = [];
+        function members(l) { return l.members.filter(function (id) { var n = nodes.get(id); return n && n._pn; }); }
+        var want = {};
+        locs.forEach(function (l) {
+            var ids = members(l), w = 0;
+            ids.forEach(function (id) { w = Math.max(w, nodes.get(id)._w); });
+            ids.forEach(function (id) { want[id] = w; });
+        });
+        nodes.get({filter: function (n) { return n._pn; }}).forEach(function (n) {
+            var w = want[n.id] || 0, cur = Math.max(n._w, n._minW || 0), tgt = Math.max(n._w, w);
+            if (tgt === cur) return;
+            upd.push({id: n.id, image: panelSvg(n._pn, tgt), _minW: w});
+        });
+        if (!upd.length) return;
+        nodes.update(upd);
+    }
+
     function applyLoc() {
+        equalizeRacks();
         var upd = [], repOf = {}, eupd = [];
         nodes.get().forEach(function (n) {
             if (n._loc) return;
@@ -1492,7 +1515,7 @@
                 if (!rest.length) return;   // the whole location was moved
                 var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
                 rest.forEach(function (x) { var b = network.getBoundingBox(x); x1 = Math.min(x1, b.left); y1 = Math.min(y1, b.top); x2 = Math.max(x2, b.right); y2 = Math.max(y2, b.bottom); });
-                var m = 60; if (pt.x < x1 - m || pt.x > x2 + m || pt.y < y1 - m || pt.y > y2 + m) (leave[cur.id] = leave[cur.id] || []).push(id);
+                var m = 0; if (pt.x < x1 - m || pt.x > x2 + m || pt.y < y1 - m || pt.y > y2 + m) (leave[cur.id] = leave[cur.id] || []).push(id);
                 return;
             }
             var best = null;   // the deepest open location whose frame the device now stands in

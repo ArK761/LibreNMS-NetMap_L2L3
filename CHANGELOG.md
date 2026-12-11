@@ -282,3 +282,7 @@
 ## 0.13.2
 - FIX (0.13.0 / 0.13.1 broke the map for everybody): the read-only mode was switched on before the permission was known, so nodes could not be dragged and the editing toolbar was hidden for admins too. Now it is only applied to real viewers.
 - Backups: every change of the shared map is kept (newest 300), button "Backups" lists them and the old personal layouts; any state can be put back. A bundle of locations / port-channels lost by a bad save can be restored from there.
+
+## 0.13.3
+- Devices of one location (like units in a rack) are drawn with the same width (the widest one).
+- Dragging a device out of the other devices of its location asks "remove from the location?" on release, even while it is still inside the frame (no 60 px tolerance any more).
