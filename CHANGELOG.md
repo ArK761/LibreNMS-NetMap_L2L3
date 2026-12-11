@@ -235,3 +235,6 @@
 
 ## 0.10.12
 - Port-channel panel: "tick all", "untick all" and "delete all ticked cables" for emptying a port-channel at once.
+
+## 0.10.13
+- Port-channel panel: automatic links (from LibreNMS LLDP/CDP) are labelled "automatic · protocol" with a tooltip, so it is clear where each row comes from.

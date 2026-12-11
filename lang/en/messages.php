@@ -143,6 +143,8 @@ return [
         'bun_none_all' => 'untick all (then Save = take them out of the port-channel)',
         'bun_delall' => 'delete all ticked cables',
         'bun_delall_q' => 'Really delete %n manual cables? Automatic links are not deleted.',
+        'bun_auto' => 'automatic',
+        'bun_auto_tip' => 'Found automatically by LibreNMS (LLDP/CDP neighbours of the ports). Not a manual link; unticked it stays on the map as a separate line.',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',
