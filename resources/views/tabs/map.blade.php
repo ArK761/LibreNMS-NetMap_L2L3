@@ -597,9 +597,24 @@
         });
         if (moved.length) { saveLayoutSoon(); msg(TXT.unhidden + ': ' + moved.map(function (id) { return nm(nodes.get(id)); }).join(', '), 'success'); }
     }
+    /** Grouped devices stay one under another with the LEFT edges aligned, whatever their picture width is now
+     *  (the model line, the name position or the port count change the width, so the saved centres no longer line up). */
+    function tidyGroups() {
+        var moved = false;
+        groups.forEach(function (g) {
+            var ids = g.filter(function (i) { var n = nodes.get(i); return n && !n.hidden; }); if (ids.length < 2) return;
+            var pos = network.getPositions(ids), bb = {}, left = Infinity;
+            ids.forEach(function (i) { bb[i] = network.getBoundingBox(i); left = Math.min(left, bb[i].left); });
+            ids.forEach(function (i) {
+                var dx = left - bb[i].left; if (Math.abs(dx) < 1) return;
+                network.moveNode(i, Math.round(pos[i].x + dx), Math.round(pos[i].y)); moved = true;
+            });
+        });
+        if (moved) { saveLayoutSoon(); network.redraw(); }
+    }
     var rescueTimer = null;
     function apply(g) {
-        clearTimeout(rescueTimer); rescueTimer = setTimeout(rescue, 1200);   // after the pictures got their real size
+        clearTimeout(rescueTimer); rescueTimer = setTimeout(function () { tidyGroups(); rescue(); }, 1200);   // after the pictures got their real size
         var ids = {}, fresh = [];
         g.nodes.forEach(function (n) {
             ids[n.id] = 1;

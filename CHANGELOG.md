@@ -221,3 +221,6 @@
 
 ## 0.10.8
 - Port-channel label shows the arithmetic: "PortChannel 2×10G = 20G" (same member speeds), otherwise "×N = sum".
+
+## 0.10.9
+- Grouped devices keep their LEFT edges aligned automatically (after loading and after changing model / name position / ports) - no need to ungroup and group again. Alt+drag still moves one device inside a group until the next reload.
