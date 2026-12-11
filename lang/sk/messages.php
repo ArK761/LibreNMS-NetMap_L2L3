@@ -133,6 +133,7 @@ return [
         'bun_none' => 'Medzi týmito stranami zatiaľ nie sú žiadne linky. Pridaj ich cez „Pridať linku“ (označ dva switche) a otvor port-channel znova.',
         'bun_confirm_del' => 'Zmazať port-channel? Fyzické linky ostanú.',
         'bun_none_sel' => '— nie je v port-channeli —',
+        'bun_this' => 'Toto je port-channel (pridať doň fyzické linky)',
         'nothing_undo' => 'Nie je čo vrátiť.',
         'ed_obj_look' => 'Vzhľad objektu',
         'ed_obj_w' => 'Šírka',

@@ -133,6 +133,7 @@ return [
         'bun_none' => 'No links between these sides yet. Add them with "Add link" (select two switches) and open the port-channel again.',
         'bun_confirm_del' => 'Delete the port-channel? The physical links stay.',
         'bun_none_sel' => '— not in a port-channel —',
+        'bun_this' => 'This is a port-channel (add physical links to it)',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',

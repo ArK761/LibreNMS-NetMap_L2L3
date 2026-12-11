@@ -198,3 +198,6 @@
 
 ## 0.10.1
 - Link panel: new select "Port-channel" shows which port-channel the physical link belongs to and lets you move it into another one or out of it.
+
+## 0.10.2
+- Link panel: button "This is a port-channel" turns an existing (e.g. manual 200G) link into a logical port-channel; the link is replaced by the bundle line and physical links can then be added to it. Deleting the port-channel restores the original link.

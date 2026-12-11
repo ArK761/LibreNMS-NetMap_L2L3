@@ -224,7 +224,8 @@
                 <input type="text" class="form-control input-sm" id="ne-label" maxlength="80" placeholder="{{ $t('map.ed_label_ph') }}">
                 <label class="small"><input type="checkbox" id="ne-nolabel"> {{ $t('map.ed_nolabel') }}</label></div>
             <div style="margin-bottom: 8px"><label class="small" style="display:block;margin-bottom:2px">{{ $t('map.bun') }}</label>
-                <select class="form-control input-sm" id="ne-bun"></select></div>
+                <select class="form-control input-sm" id="ne-bun"></select>
+                <button class="btn btn-default btn-xs" id="ne-mkbun" style="margin-top: 4px"><i class="fa fa-th-list"></i> {{ $t('map.bun_this') }}</button></div>
             <div style="display: flex; flex-wrap: wrap; gap: 4px">
                 <button class="btn btn-default btn-xs" id="ne-reset"><i class="fa fa-undo"></i> {{ $t('map.ed_reset') }}</button>
                 <button class="btn btn-default btn-xs" id="ne-hide"></button>
@@ -333,7 +334,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -998,7 +999,16 @@
             html += '<option value="' + lesc(b.id) + '"' + (cur === b ? ' selected' : '') + '>' + lesc(b.name || TXT.bun_default) + ' (' + sideName(b.a) + ' ⇄ ' + sideName(b.b) + ')</option>';
         });
         sel.innerHTML = html;
+        var isSrc = bundles.some(function (b) { return b.src === o.id; });
+        $('ne-mkbun').style.display = (isSrc || cur) ? 'none' : '';
     }
+    $('ne-mkbun').onclick = function () {   // this (logical) link IS a port-channel: physical links can be added to it afterwards
+        if (!curEdge) return; var o = edges.get(curEdge); if (!o) return; var st = styles[curEdge] || {}, r = o._raw || {};
+        remember();
+        var b = {id: newBunId(), name: st.label || (shortPort(r.from_port) === shortPort(r.to_port) ? shortPort(r.from_port) : ''), a: [o.from], b: [o.to], members: [], color: st.color || null, open: false, src: curEdge};
+        bundles.push(b); st = Object.assign({}, st, {hidden: true}); styles[curEdge] = st; redrawEdge(curEdge);
+        closeEdge(); curBun = b.id; saveBun(); openBun(b);
+    };
     $('ne-bun').onchange = function () {
         if (!curEdge) return;
         remember(); bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return m !== curEdge; }); });
@@ -1556,9 +1566,10 @@
             var d = {x: dx / L, y: dy / L}, off = (i - 1) * 16, nx = -d.y * off, ny = d.x * off;
             var p1 = rayPt(A, ca, d), p2 = rayPt(B, cb, {x: -d.x, y: -d.y}), n = 0, sp = 0;
             b.members.forEach(function (m) { var e = edges.get(m); if (e && !e._agg) { n++; sp += (e._raw && e._raw.speed) || 0; } });
+            var se = b.src && edges.get(b.src); if (se && !n) sp += (se._raw && se._raw.speed) || 0; else if (se) sp = sp || ((se._raw && se._raw.speed) || 0);
             p1 = {x: p1.x + nx, y: p1.y + ny}; p2 = {x: p2.x + nx, y: p2.y + ny};
             out.push({b: b, p1: p1, p2: p2, mid: {x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2}, n: n, speed: sp, color: b.color || '#6f42c1', width: Math.min(14, 3 + n * 1.3),
-                label: (b.name || TXT.bun_default) + ' ×' + n + (sp ? ' · ' + speedShort(sp) : '')});
+                label: (b.name || TXT.bun_default) + (n ? ' ×' + n : '') + (sp ? ' · ' + speedShort(sp) : '')});
         });
         return out;
     }
@@ -1603,6 +1614,7 @@
         return edges.get().filter(function (e) {
             if (e._agg || e._raw.kind === 'agg' || e.id.indexOf('e:s') === 0) return false;   // merged location lines and "?" stubs
             if (!((a[e.from] && z[e.to]) || (z[e.from] && a[e.to]))) return false;
+            if (bundles.some(function (x) { return x.src === e.id; })) return false;   // the logical link itself is not a member
             var o = bunOfEdge(e.id); return !o || o === cur;
         });
     }
@@ -1646,7 +1658,8 @@
     };
     $('nb-delete').onclick = function () {
         if (!bunDlg || !bunDlg.id || !confirm(TXT.bun_confirm_del)) return;
-        remember(); bundles = bundles.filter(function (b) { return b.id !== bunDlg.id; });
+        remember(); var gone = bunById(bunDlg.id); if (gone && gone.src && styles[gone.src]) { delete styles[gone.src].hidden; if (!Object.keys(styles[gone.src]).length) delete styles[gone.src]; redrawEdge(gone.src); }
+        bundles = bundles.filter(function (b) { return b.id !== bunDlg.id; });
         $('netmap-bun').style.display = 'none'; bunDlg = null; curBun = null; saveBun();
     };
 

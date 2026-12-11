@@ -44,6 +44,7 @@ class Bundles
                 'members' => array_slice($members, 0, 200),
                 'color' => is_string($b['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $b['color']) ? strtolower($b['color']) : null,
                 'open' => ! empty($b['open']),
+                'src' => is_string($b['src'] ?? null) && preg_match('/^e:[\w.\-]{1,64}$/', $b['src']) ? $b['src'] : null,
             ];
         }
 
