@@ -182,7 +182,7 @@ return [
         'ed_delete' => 'Delete link',
         'ed_k_link' => 'Plain link (e.g. SFP 10G)',
         'ed_k_lag' => 'Port-channel',
-        'ed_port_ph' => 'port, e.g. ethernet1/1/49 (optional)',
+        'ed_port_ph' => 'port (name or description from LibreNMS, optional)',
         'ed_lag_name' => 'Port-channel name',
         'ed_filter' => 'Filter ports...',
         'ed_extra_ph' => 'more ports by hand (comma separated)',

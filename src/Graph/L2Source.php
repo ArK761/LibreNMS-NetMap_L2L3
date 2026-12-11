@@ -247,10 +247,6 @@ class L2Source
                     if ($n !== null && $n !== '' && $v > 0) {
                         $c = ManualLinks::canon((string) $n);
                         $speed[(int) $p->device_id][$c] = $v;
-                        $tail = preg_replace('/^[a-z\-]+/', '', $c);   // "ethernet1/1/53" is also found as "1/1/53" or "e1/1/53"
-                        if ($tail !== '' && $tail !== $c && str_contains($tail, '/')) {
-                            $speed[(int) $p->device_id]['~'.$tail] ??= $v;
-                        }
                     }
                 }
             }
@@ -264,7 +260,7 @@ class L2Source
             $sum = 0.0;
             foreach ($names as $n) {
                 $c = ManualLinks::canon((string) $n);
-                $sum += $speed[(int) substr($node, 2)][$c] ?? $speed[(int) substr($node, 2)]['~'.preg_replace('/^[a-z\-]+/', '', $c)] ?? 0.0;
+                $sum += $speed[(int) substr($node, 2)][$c] ?? 0.0;
             }
 
             return $sum > 0 ? $sum : null;

@@ -1796,6 +1796,17 @@
     ['nb-color', 'nb-open', 'nb-bend'].forEach(function (id) { $(id).onchange = persistBun; });
     $('nb-members').addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('nb-m')) persistBun(); });
     window.netmapBunRefresh = function () { if (bunDlg && $('netmap-bun').style.display !== 'none') drawBun(bunDlg.id ? bunById(bunDlg.id) : null); };
+    /** Typing in a port field searches the real LibreNMS ports by name AND description; one hit = the exact port name is filled in. */
+    function resolvePort(input, listId) {
+        var v = input.value.trim().toLowerCase(); if (!v) return;
+        var opts = Array.prototype.slice.call(document.querySelectorAll('#' + listId + ' option'));
+        if (opts.some(function (o) { return o.value.toLowerCase() === v; })) { input.value = opts.filter(function (o) { return o.value.toLowerCase() === v; })[0].value; return; }
+        var hit = opts.filter(function (o) { return o.textContent.toLowerCase().indexOf(v) >= 0; });
+        if (hit.length === 1) input.value = hit[0].value;
+    }
+    [['nb-npa', 'nb-la'], ['nb-npb', 'nb-lb'], ['nd-a-port', 'nd-a-list'], ['nd-b-port', 'nd-b-list']].forEach(function (x) {
+        var el = $(x[0]); if (el) el.addEventListener('change', function () { resolvePort(el, x[1]); if (x[0].indexOf('nb-') === 0 && window.bunAutoSpeedNow) window.bunAutoSpeedNow(); });
+    });
     var bunPortCache = {};
     function fillBunPorts(side) {   // suggest the real port names of the chosen device (from LibreNMS / Oxidized)
         var n = nodes.get($(side === 'a' ? 'nb-na' : 'nb-nb').value), dl = $(side === 'a' ? 'nb-la' : 'nb-lb');
@@ -1821,6 +1832,7 @@
         var v = [bunPortSpeed('nb-na', $('nb-npa').value), bunPortSpeed('nb-nb', $('nb-npb').value)].filter(Boolean);
         f.value = v.length ? Math.round(Math.min.apply(null, v) / 1e8) / 10 : '';
     }
+    window.bunAutoSpeedNow = bunAutoSpeed;
     if ($('nb-nsp')) { $('nb-npa').oninput = $('nb-npb').oninput = $('nb-npa').onchange = $('nb-npb').onchange = bunAutoSpeed; $('nb-nsp').oninput = function () { this.dataset.manual = this.value ? '1' : ''; }; }
     if ($('nb-na')) { $('nb-na').onchange = function () { fillBunPorts('a'); }; $('nb-nb').onchange = function () { fillBunPorts('b'); }; }
     function hideLinks(ids, quiet) {   // automatic links come from LibreNMS and cannot be deleted: hide them (and take them out of the port-channel)

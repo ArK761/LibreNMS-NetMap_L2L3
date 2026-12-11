@@ -251,4 +251,7 @@
 - A location cannot be dragged over another location or over a device that is not in it (it stops at the obstacle, slides along it), so nothing is absorbed by accident.
 
 ## 0.11.2
-- Speed of a manual link is also found when the port was typed short ("1/1/53" or "e1/1/53" for ethernet1/1/53).
+- (replaced in 0.11.3) short port names.
+
+## 0.11.3
+- No shortened port names: the speed is read from the exact LibreNMS port name. Port fields (new cable and link dialog) search the real LibreNMS ports by name AND description (ifAlias); a single hit fills in the exact port name.
