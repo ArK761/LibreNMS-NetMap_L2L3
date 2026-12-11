@@ -240,12 +240,14 @@
             <div class="form-group"><label>{{ $t('map.ed_label') }}</label>
                 <input type="text" class="form-control input-sm" id="ne-label" maxlength="80" placeholder="{{ $t('map.ed_label_ph') }}">
                 <label class="small"><input type="checkbox" id="ne-nolabel"> {{ $t('map.ed_nolabel') }}</label></div>
+            <div id="ne-up" style="margin-bottom: 8px"></div>
             <div style="margin-bottom: 8px"><label class="small" style="display:block;margin-bottom:2px">{{ $t('map.bun') }}</label>
                 <select class="form-control input-sm" id="ne-bun"></select>
                 <button class="btn btn-default btn-xs" id="ne-mkbun" style="margin-top: 4px"><i class="fa fa-th-list"></i> {{ $t('map.bun_this') }}</button></div>
             <div style="display: flex; flex-wrap: wrap; gap: 4px">
                 <button class="btn btn-default btn-xs" id="ne-reset"><i class="fa fa-undo"></i> {{ $t('map.ed_reset') }}</button>
                 <button class="btn btn-default btn-xs" id="ne-hide"></button>
+                <button class="btn btn-default btn-xs" id="ne-impact"><i class="fa fa-bolt"></i> {{ $t('map.impact_link') }}</button>
                 @if($canEdit)
                 <button class="btn btn-default btn-xs" id="ne-edit"><i class="fa fa-pencil"></i> {{ $t('map.ed_edit') }}</button>
                 <button class="btn btn-danger btn-xs" id="ne-delete"><i class="fa fa-trash"></i> {{ $t('map.ed_delete') }}</button>
@@ -260,6 +262,7 @@
             <strong id="netmap-side-title"></strong>
             <div class="small text-muted" id="netmap-side-sum"></div>
             <a class="btn btn-default btn-xs" id="netmap-side-open" href="#" style="margin-top: 4px"><i class="fa fa-external-link"></i> {{ $t('map.open_device') }}</a>
+            <button class="btn btn-default btn-xs" id="netmap-side-impact" style="margin-top: 4px"><i class="fa fa-bolt"></i> {{ $t('map.impact_dev') }}</button>
         </div>
         <div class="panel-body" id="netmap-side-body"></div>
     </div>
@@ -351,7 +354,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -521,7 +524,7 @@
                 shapeProperties: {borderDashes: grey ? [4, 4] : false}, _dev: n.device_id, _kind: n.kind};
     }
     // ---------- look of the links (per user): shape, bend, width, colour, dashes, arrows, label, hidden ----------
-    var styles = {}, groups = [], locs = [], bundles = [], autoBend = {}, showHidden = localStorage.getItem('netmap.showhidden') === '1';
+    var styles = {}, groups = [], locs = [], bundles = [], uplinks = {}, autoBend = {}, showHidden = localStorage.getItem('netmap.showhidden') === '1';
     var DASH = {solid: false, dashed: [8, 6], dotted: [2, 4]};
     function defWidth(e) { return (e.kind === 'lag' ? 4 : 1) + (e.util || 0) * 5; }
     function hex(c) { return /^#[0-9a-f]{3}$/i.test(c) ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c; }
@@ -698,7 +701,7 @@
         first = true; nodes.clear(); edges.clear();
         fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
             .then(function (r) { return r.json(); })
-            .then(function (d) { layoutHash = JSON.stringify(d); savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || []; })
+            .then(function (d) { layoutHash = JSON.stringify(d); savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || []; uplinks = d.uplinks || {}; })
             .catch(function () { savedPos = {}; })
             .then(function () { load(false); });
         clearInterval(timer);
@@ -715,7 +718,7 @@
         if (pointerDown || Date.now() - lastLocal < 8000 || Date.now() - lastWheel < 5000 || document.hidden) return;
         fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.json(); }).then(function (d) {
             var h = JSON.stringify(d); if (h === layoutHash || pointerDown || Date.now() - lastLocal < 8000) return;
-            layoutHash = h; savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || [];
+            layoutHash = h; savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || []; uplinks = d.uplinks || {};
             Object.keys(savedPos).forEach(function (id) { if (nodes.get(id)) network.moveNode(id, savedPos[id].x, savedPos[id].y); });
             edges.get().forEach(function (e) { if (!e._agg && e._raw) edges.update(Object.assign(toEdge(e._raw), {hidden: e.hidden})); });
             applyLoc(); network.redraw(); updAlign(); closeEdge();
@@ -773,13 +776,13 @@
     // ---------- Undo: snapshots of positions, link look and groups (Ctrl+Z) ----------
     var undoStack = [];
     function remember() {
-        undoStack.push({pos: network.getPositions(), styles: JSON.parse(JSON.stringify(styles)), groups: JSON.parse(JSON.stringify(groups)), locs: JSON.parse(JSON.stringify(locs)), bundles: JSON.parse(JSON.stringify(bundles))});
+        undoStack.push({pos: network.getPositions(), styles: JSON.parse(JSON.stringify(styles)), groups: JSON.parse(JSON.stringify(groups)), locs: JSON.parse(JSON.stringify(locs)), bundles: JSON.parse(JSON.stringify(bundles)), uplinks: JSON.parse(JSON.stringify(uplinks))});
         if (undoStack.length > 60) undoStack.shift();
     }
     function undo() {
         var u = undoStack.pop();
         if (!u) { msg(TXT.nothing_undo); setTimeout(function () { msg(''); }, 1500); return; }
-        styles = u.styles; groups = u.groups; locs = u.locs || locs; bundles = u.bundles || bundles;
+        styles = u.styles; groups = u.groups; locs = u.locs || locs; bundles = u.bundles || bundles; uplinks = u.uplinks || uplinks;
         Object.keys(u.pos).forEach(function (id) { if (nodes.get(id)) network.moveNode(id, u.pos[id].x, u.pos[id].y); });
         rerender(); network.redraw();
         post({action: 'save_layout', positions: JSON.stringify(network.getPositions())}).then(function (r) { if (r.ok) savedPos = network.getPositions(); });
@@ -1039,7 +1042,7 @@
         lastLocal = Date.now();
         clearTimeout(stylesTimer);
         stylesTimer = setTimeout(function () {
-            post({action: 'save_styles', styles: JSON.stringify({edges: styles, groups: groups, locations: locs, bundles: bundles})}).then(function (r) { if (!r.ok) msg(TXT.error); }).catch(function () { msg(TXT.error); });
+            post({action: 'save_styles', styles: JSON.stringify({edges: styles, groups: groups, locations: locs, bundles: bundles, uplinks: uplinks})}).then(function (r) { if (!r.ok) msg(TXT.error); }).catch(function () { msg(TXT.error); });
         }, 600);
     }
     window.netmapSaveStyles = function () { saveStylesSoon(); };
@@ -1067,11 +1070,64 @@
         $('ne-label').value = st.label || ''; $('ne-label').placeholder = autoLabel(e).replace(/\n/g, ' ') || ED.auto_label;
         $('ne-nolabel').checked = !!st.nolabel;
         $('ne-hide').innerHTML = '<i class="fa fa-eye' + (st.hidden ? '' : '-slash') + '"></i> ' + (st.hidden ? ED.unhide : ED.hide);
-        fillEdgeBun(o);
+        fillEdgeBun(o); fillEdgeUp(o);
         var manual = e.source === 'manual';
         if ($('ne-edit')) { $('ne-edit').style.display = manual ? '' : 'none'; $('ne-delete').style.display = manual ? '' : 'none'; }
         panel.style.display = '';
     }
+    // ---- uplink (AGG) port of a switch: when it fails nothing behind it works ----
+    function isUp(node, port) { return !!(uplinks[node] && port && String(uplinks[node]).toLowerCase() === String(port).toLowerCase()); }
+    function upEdgeOf(node) {
+        var r = null;
+        edges.get().forEach(function (e) { if (r || e._agg || !e._raw) return; if ((e.from === node && isUp(node, e._raw.from_port)) || (e.to === node && isUp(node, e._raw.to_port))) r = e; });
+        return r;
+    }
+    function fillEdgeUp(o) {
+        var box = $('ne-up'), e = o._raw, h = '';
+        [[o.from, e.from_port], [o.to, e.to_port]].forEach(function (x, i) {
+            var n = nodes.get(x[0]); if (!n || !n._dev || !x[1] || !ADMIN) return;
+            h += '<label class="small" style="display:block;font-weight:normal"><input type="checkbox" class="ne-upc" data-n="' + lesc(x[0]) + '" data-p="' + lesc(x[1]) + '"' + (isUp(x[0], x[1]) ? ' checked' : '') + '> ▲ ' + lesc(TXT.up_mark.replace(':dev', nm(n)).replace(':port', x[1])) + '</label>';
+        });
+        box.innerHTML = h || (ADMIN ? '<span class="text-muted small">' + lesc(TXT.up_none_hint) + '</span>' : '');
+        Array.prototype.forEach.call(box.querySelectorAll('.ne-upc'), function (c) {
+            c.onchange = function () { remember(); if (this.checked) uplinks[this.getAttribute('data-n')] = this.getAttribute('data-p'); else delete uplinks[this.getAttribute('data-n')]; saveStylesSoon(); network.redraw(); fillEdgeUp(o); };
+        });
+    }
+    function impactOf(start) {   // devices that stop working when `start` devices lose their uplink: everything whose uplink leads into the cut
+        var cut = {}; start.forEach(function (i) { cut[i] = 1; });
+        for (var again = true; again;) {
+            again = false;
+            Object.keys(uplinks).forEach(function (y) {
+                if (cut[y]) return; var e = upEdgeOf(y); if (!e) return;
+                var z = e.from === y ? e.to : e.from; if (cut[z]) { cut[y] = 1; again = true; }
+            });
+        }
+        return Object.keys(cut);
+    }
+    function showImpact(start, label) {
+        var ids = impactOf(start).filter(function (i) { return nodes.get(i); });
+        network.selectNodes(ids); updAlign();
+        var lost = ids.filter(function (i) { return start.indexOf(i) < 0; });
+        msg(label + ': ' + (ids.length ? TXT.impact_cut.replace(':n', ids.length) + ' ' + ids.map(function (i) { return nm(nodes.get(i)); }).join(', ') : TXT.impact_none));
+    }
+    $('ne-impact').onclick = function () {
+        var o = edges.get(curEdge); if (!o) return;
+        var start = [o.from, o.to].filter(function (n) { return isUp(n, n === o.from ? o._raw.from_port : o._raw.to_port); });
+        if (!start.length) { msg(TXT.impact_none); return; }
+        showImpact(start, shortPort(o._raw.from_port) + ' ↔ ' + shortPort(o._raw.to_port));
+    };
+    $('netmap-side-impact').onclick = function () { var id = network.getSelectedNodes()[0]; if (id) showImpact([id], nm(nodes.get(id))); };
+    network.on('afterDrawing', function (ctx) {   // orange tag "AGG" at the uplink port of a switch
+        Object.keys(uplinks).forEach(function (nid) {
+            var n = nodes.get(nid); if (!n || n.hidden) return; var e = upEdgeOf(nid); if (!e || e.hidden) return;
+            var oid = e.from === nid ? e.to : e.from, on = nodes.get(oid); if (!on || on.hidden) return;
+            var pos = network.getPositions([nid, oid]), b = network.getBoundingBox(nid), cx = pos[nid].x, cy = pos[nid].y, dx = pos[oid].x - cx, dy = pos[oid].y - cy; if (!dx && !dy) return;
+            var tx = dx > 0 ? (b.right - cx) / dx : dx < 0 ? (b.left - cx) / dx : Infinity, ty = dy > 0 ? (b.bottom - cy) / dy : dy < 0 ? (b.top - cy) / dy : Infinity, t = Math.min(tx, ty), len = Math.sqrt(dx * dx + dy * dy);
+            var px = cx + dx * t + dx / len * 18, py = cy + dy * t + dy / len * 18;
+            ctx.save(); ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            var w = ctx.measureText('▲ AGG').width + 10; ctx.fillStyle = '#e67e22'; ctx.fillRect(px - w / 2, py - 8, w, 16); ctx.fillStyle = '#fff'; ctx.fillText('▲ AGG', px, py); ctx.restore();
+        });
+    });
     function fillEdgeBun(o) {   // which port-channel does this physical link belong to (and put it into one)
         var sel = $('ne-bun'), cur = bunOfEdge(o.id), html = '<option value="">' + lesc(TXT.bun_none_sel) + '</option>';
         bundles.forEach(function (b) {

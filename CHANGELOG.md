@@ -317,3 +317,6 @@
 
 ## 0.14.9
 - Manual cables without a port are flagged: a warning in the port-channel panel and a new diagnostics section "MANUAL LINKS WITHOUT A PORT" so they can be completed.
+
+## 0.15.0
+- AGG (uplink) port of a switch: in the cable panel tick "AGG port of <switch>" (one per switch, saved with the map, shown as an orange "AGG" tag). "What fails if this link / device fails" selects everything cut off behind it (devices whose uplink leads into the failed one, recursively).

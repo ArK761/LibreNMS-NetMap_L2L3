@@ -359,7 +359,20 @@ class MapController extends Controller
 
         $st = $row && isset($row->styles) ? (json_decode((string) $row->styles, true) ?: []) : [];
 
-        return ['positions' => (object) $pos, 'styles' => (object) ($st['edges'] ?? []), 'groups' => $st['groups'] ?? [], 'locations' => $st['locations'] ?? [], 'bundles' => $st['bundles'] ?? []];
+        return ['positions' => (object) $pos, 'styles' => (object) ($st['edges'] ?? []), 'groups' => $st['groups'] ?? [], 'locations' => $st['locations'] ?? [], 'bundles' => $st['bundles'] ?? [], 'uplinks' => (object) ($st['uplinks'] ?? [])];
+    }
+
+    /** @return array<string, string> device node id => the uplink (AGG) port name */
+    private static function cleanUplinks(mixed $in): array
+    {
+        $o = [];
+        foreach (is_array($in) ? $in : [] as $k => $v) {
+            if (is_string($k) && preg_match('/^d:\d{1,10}$/', $k) && is_string($v) && $v !== '' && count($o) < 500) {
+                $o[$k] = mb_substr($v, 0, 120);
+            }
+        }
+
+        return $o;
     }
 
     /** Groups of devices that move together (e.g. a pair of core switches). @return array<int, string[]> */
@@ -522,7 +535,7 @@ class MapController extends Controller
             $data = strlen($raw) <= 1_000_000 ? json_decode($raw, true) : null;
             $styles = self::cleanStyles($data['edges'] ?? null);
             $groups = self::cleanGroups($data['groups'] ?? null);
-            $json = json_encode(['edges' => (object) $styles, 'groups' => $groups, 'locations' => \ArK761\NetMapL2L3\Graph\Locations::clean($data['locations'] ?? null), 'bundles' => \ArK761\NetMapL2L3\Graph\Bundles::clean($data['bundles'] ?? null)]);
+            $json = json_encode(['edges' => (object) $styles, 'groups' => $groups, 'locations' => \ArK761\NetMapL2L3\Graph\Locations::clean($data['locations'] ?? null), 'bundles' => \ArK761\NetMapL2L3\Graph\Bundles::clean($data['bundles'] ?? null), 'uplinks' => (object) self::cleanUplinks($data['uplinks'] ?? null)]);
             $now = now();
             if ($table->where(['user_id' => $uid, 'map' => $map])->exists()) {
                 $table->where(['user_id' => $uid, 'map' => $map])->update(['styles' => $json, 'updated_at' => $now]);
