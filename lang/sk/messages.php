@@ -169,7 +169,7 @@ return [
         'ed_delete' => 'Zmazať linku',
         'ed_k_link' => 'Obyčajná linka (napr. SFP 10G)',
         'ed_k_lag' => 'Port-channel',
-        'ed_port_ph' => 'port, napr. ethernet1/1/49',
+        'ed_port_ph' => 'port, napr. ethernet1/1/49 (nepovinné)',
         'ed_lag_name' => 'Názov port-channelu',
         'ed_filter' => 'Filtrovať porty...',
         'ed_extra_ph' => 'ďalšie porty ručne (čiarkou)',

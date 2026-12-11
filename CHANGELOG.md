@@ -204,3 +204,6 @@
 
 ## 0.10.3
 - A port-channel line can be dragged (left/right/up/down) within the two blocks; a click without moving opens its panel.
+
+## 0.10.4
+- Manual link: ports are optional on both sides (a link to a server / firewall without a known port can be saved).

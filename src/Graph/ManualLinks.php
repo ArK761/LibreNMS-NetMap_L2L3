@@ -140,10 +140,6 @@ class ManualLinks
         } else {
             $row['a_port'] = $port($in['a_port'] ?? '') ?: null;
             $row['b_port'] = $port($in['b_port'] ?? '') ?: null;
-            // an own object (cloud, internet) has no ports: the port is needed only on a real device
-            if (($row['a_port'] === null && $a[0] === 'd') || ($row['b_port'] === null && $b[0] === 'd')) {
-                return 'ports';
-            }
         }
 
         return $row;

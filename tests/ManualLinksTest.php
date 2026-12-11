@@ -57,7 +57,7 @@ class ManualLinksTest extends TestCase
     {
         $this->assertSame('nodes', ManualLinks::clean(['a_node' => 'd:1', 'b_node' => 'd:1', 'a_port' => 'a', 'b_port' => 'b']));
         $this->assertSame('nodes', ManualLinks::clean(['a_node' => 'x; drop', 'b_node' => 'd:1']));
-        $this->assertSame('ports', ManualLinks::clean(['a_node' => 'd:1', 'b_node' => 'd:2', 'a_port' => 'a']));
+        $this->assertSame(null, ManualLinks::clean(['a_node' => 'd:1', 'b_node' => 'd:2', 'a_port' => 'a'])['b_port']);   // a port is optional
         $this->assertSame('lag', ManualLinks::clean(['a_node' => 'd:1', 'b_node' => 'd:2', 'kind' => 'lag', 'label' => 'Po5']));
 
         $row = ManualLinks::clean(['a_node' => 'd:1', 'b_node' => 'd:2', 'kind' => 'lag', 'label' => ' Po5 ',
@@ -72,7 +72,7 @@ class ManualLinksTest extends TestCase
         $row = ManualLinks::clean(['a_node' => 'm:5', 'b_node' => 'd:1', 'kind' => 'link', 'a_port' => '', 'b_port' => 'ethernet1/1/1']);
         $this->assertSame('m:5', $row['a_node']);
         $this->assertSame(null, $row['a_port']);
-        $this->assertSame('ports', ManualLinks::clean(['a_node' => 'm:5', 'b_node' => 'd:1', 'kind' => 'link', 'a_port' => '', 'b_port' => '']));
+        $this->assertSame(null, ManualLinks::clean(['a_node' => 'm:5', 'b_node' => 'd:1', 'kind' => 'link', 'a_port' => '', 'b_port' => ''])['b_port']);
         $this->assertSame('m:6', ManualLinks::clean(['a_node' => 'm:5', 'b_node' => 'm:6', 'kind' => 'link'])['b_node']);   // cloud <-> internet
 
         $this->assertSame('name', ManualLinks::cleanNode(['name' => ' ']));
