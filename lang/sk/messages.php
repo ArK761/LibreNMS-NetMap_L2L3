@@ -36,6 +36,7 @@ return [
         'hist_tip' => 'Každá zmena mapy sa ukladá; môžeš vrátiť ktorýkoľvek stav',
         'hist_hint' => '(posledných 60 zmien a staré osobné rozloženia)',
         'hist_personal' => 'osobné rozloženie',
+        'bun_noport' => 'chýba port – doplň ho (klik na kábel)',
         'hist_loc' => 'lokalít',
         'hist_bun' => 'port-channelov',
         'hist_grp' => 'skupín',

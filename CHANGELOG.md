@@ -314,3 +314,6 @@
 
 ## 0.14.8
 - All devices from LibreNMS are drawn with the same width (the widest one), not only those of one location; own objects keep their size.
+
+## 0.14.9
+- Manual cables without a port are flagged: a warning in the port-channel panel and a new diagnostics section "MANUAL LINKS WITHOUT A PORT" so they can be completed.

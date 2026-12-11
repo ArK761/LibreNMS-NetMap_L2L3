@@ -36,6 +36,7 @@ return [
         'hist_tip' => 'Every change of the map is kept; any state can be put back',
         'hist_hint' => '(last 60 changes and old personal layouts)',
         'hist_personal' => 'personal layout',
+        'bun_noport' => 'port missing – add it (click the cable)',
         'hist_loc' => 'locations',
         'hist_bun' => 'port-channels',
         'hist_grp' => 'groups',
