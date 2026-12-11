@@ -147,6 +147,7 @@ return [
         'bun_auto_tip' => 'Nájdená automaticky z LibreNMS (LLDP/CDP susedia portov). Nie je to ručná linka; nezaškrtnutá ostane na mape ako samostatná čiara.',
         'loc_ask_in' => 'Pridať %d do lokality „%l“?',
         'loc_ask_out' => 'Vybrať %d z lokality „%l“?',
+        'bun_dupport' => 'port je použitý viackrát (zmaž duplicitu)',
         'nothing_undo' => 'Nie je čo vrátiť.',
         'ed_obj_look' => 'Vzhľad objektu',
         'ed_obj_w' => 'Šírka',

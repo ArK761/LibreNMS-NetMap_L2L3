@@ -147,6 +147,7 @@ return [
         'bun_auto_tip' => 'Found automatically by LibreNMS (LLDP/CDP neighbours of the ports). Not a manual link; unticked it stays on the map as a separate line.',
         'loc_ask_in' => 'Add %d to the location “%l”?',
         'loc_ask_out' => 'Take %d out of the location “%l”?',
+        'bun_dupport' => 'port used more than once (delete the duplicate)',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',

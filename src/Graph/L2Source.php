@@ -223,55 +223,96 @@ class L2Source
         return self::fillSpeeds($rows);
     }
 
-    /** A manual link without a speed takes it from the ports in LibreNMS (smaller side of a cable; sum of the member ports of a port-channel). */
+    /** @var array<int, array<string, string>> device_id => key => real LibreNMS port name (request cache) */
+    private static array $portIndex = [];
+
+    /** Index of the real LibreNMS port names of some devices: canonical name and the "1/1/53" tail (when unique) -> the exact name. */
+    private static function portIndex(array $deviceIds): void
+    {
+        $need = array_values(array_filter($deviceIds, fn ($d) => ! isset(self::$portIndex[$d])));
+        if (! $need) {
+            return;
+        }
+        foreach ($need as $d) {
+            self::$portIndex[$d] = [];
+        }
+        $tails = [];
+        try {
+            foreach (DB::table('ports')->whereIn('device_id', $need)->where('deleted', 0)->get(['device_id', 'ifName', 'ifDescr', 'ifSpeed']) as $p) {
+                $name = (string) ($p->ifName ?: $p->ifDescr);
+                if ($name === '') {
+                    continue;
+                }
+                $d = (int) $p->device_id;
+                $c = ManualLinks::canon($name);
+                self::$portIndex[$d][$c] = $name;
+                self::$portIndex[$d]['#'.$c] = (string) (float) $p->ifSpeed;   // speed lives next to the name
+                $tail = preg_replace('/^[a-z\-]+/', '', $c);
+                if ($tail !== $c && str_contains((string) $tail, '/')) {
+                    $tails[$d][$tail][] = $name;
+                }
+            }
+        } catch (\Throwable) {
+            return;
+        }
+        foreach ($tails as $d => $list) {
+            foreach ($list as $tail => $names) {
+                if (count($names) === 1) {
+                    self::$portIndex[$d]['~'.$tail] = $names[0];   // "1/1/53" is only taken when exactly one port ends like that
+                }
+            }
+        }
+    }
+
+    /** The exact LibreNMS port name for what was typed ("e1/1/53", "1/1/53" -> "ethernet1/1/53"); unknown names stay as typed. */
+    public static function realPort(string $node, string $port): string
+    {
+        if ($port === '' || ! str_starts_with($node, 'd:')) {
+            return $port;
+        }
+        $d = (int) substr($node, 2);
+        self::portIndex([$d]);
+        $c = ManualLinks::canon($port);
+
+        return self::$portIndex[$d][$c] ?? self::$portIndex[$d]['~'.preg_replace('/^[a-z\-]+/', '', $c)] ?? $port;
+    }
+
+    /** Ports of manual links are shown with the exact LibreNMS names; a link without a speed takes it from the ports (smaller side of a cable, sum of a port-channel). */
     public static function fillSpeeds(array $rows): array
     {
         $devs = [];
         foreach ($rows as $m) {
-            if (empty($m['speed'])) {
-                foreach (['a_node', 'b_node'] as $k) {
-                    if (str_starts_with((string) $m[$k], 'd:')) {
-                        $devs[(int) substr($m[$k], 2)] = true;
-                    }
+            foreach (['a_node', 'b_node'] as $k) {
+                if (str_starts_with((string) $m[$k], 'd:')) {
+                    $devs[] = (int) substr($m[$k], 2);
                 }
             }
         }
-        if (! $devs) {
-            return $rows;
-        }
-        $speed = [];   // device_id => canonical port name => bps
-        try {
-            foreach (DB::table('ports')->whereIn('device_id', array_keys($devs))->where('deleted', 0)->get(['device_id', 'ifName', 'ifDescr', 'ifSpeed']) as $p) {
-                $v = (float) $p->ifSpeed;
-                foreach ([$p->ifName, $p->ifDescr] as $n) {
-                    if ($n !== null && $n !== '' && $v > 0) {
-                        $c = ManualLinks::canon((string) $n);
-                        $speed[(int) $p->device_id][$c] = $v;
-                    }
-                }
-            }
-        } catch (\Throwable) {
-            return $rows;
-        }
-        $side = function (string $node, array $names) use ($speed): ?float {
-            if (! str_starts_with($node, 'd:')) {
-                return null;
-            }
-            $sum = 0.0;
-            foreach ($names as $n) {
-                $c = ManualLinks::canon((string) $n);
-                $sum += $speed[(int) substr($node, 2)][$c] ?? 0.0;
-            }
-
-            return $sum > 0 ? $sum : null;
-        };
+        self::portIndex(array_values(array_unique($devs)));
         foreach ($rows as $i => $m) {
+            foreach (['a' => 'a_node', 'b' => 'b_node'] as $s => $nk) {
+                if (! empty($m[$s.'_port'])) {
+                    $rows[$i][$s.'_port'] = self::realPort((string) $m[$nk], (string) $m[$s.'_port']);
+                }
+                $rows[$i][$s.'_ports'] = array_map(fn ($x) => self::realPort((string) $m[$nk], (string) $x), (array) ($m[$s.'_ports'] ?? []));
+            }
             if (! empty($m['speed'])) {
                 continue;
             }
             $lag = $m['kind'] === 'lag';
-            $a = $side((string) $m['a_node'], $lag ? (array) $m['a_ports'] : [(string) ($m['a_port'] ?? '')]);
-            $b = $side((string) $m['b_node'], $lag ? (array) $m['b_ports'] : [(string) ($m['b_port'] ?? '')]);
+            $side = function (string $node, array $names): ?float {
+                if (! str_starts_with($node, 'd:')) {
+                    return null;
+                }
+                $sum = 0.0;
+                foreach ($names as $n) {
+                    $sum += (float) (self::$portIndex[(int) substr($node, 2)]['#'.ManualLinks::canon(self::realPort($node, (string) $n))] ?? 0);
+                }
+
+                return $sum > 0 ? $sum : null;
+            };
+            $a = $side((string) $m['a_node'], $lag ? (array) $rows[$i]['a_ports'] : [(string) ($rows[$i]['a_port'] ?? '')]);
+            $b = $side((string) $m['b_node'], $lag ? (array) $rows[$i]['b_ports'] : [(string) ($rows[$i]['b_port'] ?? '')]);
             $v = array_filter([$a, $b]);
             if ($v) {
                 $rows[$i]['speed'] = (int) min($v);

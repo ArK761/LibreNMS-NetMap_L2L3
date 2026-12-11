@@ -250,13 +250,27 @@ class MapController extends Controller
                 return response()->json(['ok' => false, 'error' => 'nodes'], 404);
             }
         }
+        if ($row['kind'] !== 'lag') {   // store the exact LibreNMS port names
+            $row['a_port'] = $row['a_port'] ? \ArK761\NetMapL2L3\Graph\L2Source::realPort($row['a_node'], $row['a_port']) : null;
+            $row['b_port'] = $row['b_port'] ? \ArK761\NetMapL2L3\Graph\L2Source::realPort($row['b_node'], $row['b_port']) : null;
+        }
         $now = now();
         $id = (int) $request->input('id');
         // the same port of a device carries one cable only: no duplicate manual links
-        foreach ([['a_node', 'a_port'], ['b_node', 'b_port']] as [$nk, $pk]) {
-            if ($row['kind'] !== 'lag' && ! empty($row[$pk]) && DB::connection(P::DB_CONNECTION)->table('manual_links')->where('kind', '!=', 'lag')->where('id', '!=', $id)
-                ->where(fn ($q) => $q->where(fn ($w) => $w->where('a_node', $row[$nk])->where('a_port', $row[$pk]))->orWhere(fn ($w) => $w->where('b_node', $row[$nk])->where('b_port', $row[$pk])))->exists()) {
-                return response()->json(['ok' => false, 'error' => 'dup'], 422);
+        if ($row['kind'] !== 'lag') {
+            $others = DB::connection(P::DB_CONNECTION)->table('manual_links')->where('kind', '!=', 'lag')->where('id', '!=', $id)->get(['a_node', 'b_node', 'a_port', 'b_port']);
+            $L2 = \ArK761\NetMapL2L3\Graph\L2Source::class;
+            foreach ([['a_node', 'a_port'], ['b_node', 'b_port']] as [$nk, $pk]) {
+                if (empty($row[$pk])) {
+                    continue;
+                }
+                foreach ($others as $o) {
+                    foreach ([['a_node', 'a_port'], ['b_node', 'b_port']] as [$ok, $op]) {
+                        if ($o->$ok === $row[$nk] && ! empty($o->$op) && $L2::realPort($o->$ok, (string) $o->$op) === $row[$pk]) {
+                            return response()->json(['ok' => false, 'error' => 'dup'], 422);   // the same port already has a cable
+                        }
+                    }
+                }
             }
         }
         if ($id > 0 && $table->where('id', $id)->exists()) {
