@@ -35,6 +35,7 @@ return [
         'ed_k_loadbalancer' => 'Load balancer',
         'ed_k_vpn' => 'VPN / tunnel',
         'ed_k_users' => 'Users',
+        'ed_k_serverinfra' => 'Server infrastructure',
         'ed_k_other' => 'Other',
         'ed_obj_name' => 'Name',
         'ed_obj_name_ph' => 'e.g. Internet ISP 1 Gbit',

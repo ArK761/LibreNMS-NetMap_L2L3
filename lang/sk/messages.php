@@ -35,6 +35,7 @@ return [
         'ed_k_loadbalancer' => 'Load balancer',
         'ed_k_vpn' => 'VPN / tunel',
         'ed_k_users' => 'Používatelia',
+        'ed_k_serverinfra' => 'Serverová infraštruktúra',
         'ed_k_other' => 'Iné',
         'ed_obj_name' => 'Názov',
         'ed_obj_name_ph' => 'napr. Internet O2 1 Gbit',

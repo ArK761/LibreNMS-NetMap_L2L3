@@ -40,7 +40,7 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 
 - **Select**: click, Ctrl+click, or hold the right mouse button (or Shift) and drag a rectangle.
 - **Align / distribute** the selected devices; a group is one block (moved as a whole, its inside stays). Optional grid snapping.
-- **Add object** (admins): own objects that are not in LibreNMS - cloud, internet line, firewall, router, server, switch, WiFi AP, PC,
+- **Add object** (admins): own objects that are not in LibreNMS - cloud, internet line, firewall, router, server, switch, WiFi AP, server infrastructure, PC,
   laptop, IP phone, printer, camera, storage/NAS, database, UPS, building/site, load balancer, VPN/tunnel, users, other;
   links to them need no port. Click one: name, shape, width, height, colour; or drag the small square at its bottom-right corner
   to resize it (Shift keeps the proportions). The name is centred under the icon. Double click edits, Delete removes it with its links.

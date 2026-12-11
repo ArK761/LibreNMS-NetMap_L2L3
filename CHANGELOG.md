@@ -178,3 +178,6 @@
 
 ## 0.9.2
 - Button "Take out of group": removes only the selected devices from their group (the others stay together).
+
+## 0.9.3
+- New object type "Server infrastructure" (rack with servers and a gear icon); can be resized and coloured like the others.

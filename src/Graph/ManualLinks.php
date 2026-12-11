@@ -164,7 +164,7 @@ class ManualLinks
         ];
     }
 
-    public const NODE_KINDS = ['cloud', 'internet', 'firewall', 'router', 'server', 'switch', 'ap', 'pc', 'laptop', 'phone', 'printer', 'camera', 'storage', 'database', 'ups', 'building', 'loadbalancer', 'vpn', 'users', 'other'];
+    public const NODE_KINDS = ['cloud', 'internet', 'firewall', 'router', 'server', 'switch', 'ap', 'pc', 'laptop', 'phone', 'printer', 'camera', 'storage', 'database', 'ups', 'building', 'loadbalancer', 'vpn', 'users', 'serverinfra', 'other'];
 
     /** Cleans an own object coming from the browser. @return array|string the row to store, or an error code */
     public static function cleanNode(array $in): array|string
