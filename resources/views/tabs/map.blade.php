@@ -1728,10 +1728,28 @@
     function fillBunPorts(side) {   // suggest the real port names of the chosen device (from LibreNMS / Oxidized)
         var n = nodes.get($(side === 'a' ? 'nb-na' : 'nb-nb').value), dl = $(side === 'a' ? 'nb-la' : 'nb-lb');
         if (!n || !n._dev) { dl.innerHTML = ''; return; }
-        var show = function (r) { dl.innerHTML = (r.ports || []).concat(r.lags || []).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' — ' + p.d : '') + (p.u ? ' (up)' : '')) + '</option>'; }).join(''); };
+        var nid = n.id, taken = {};   // ports that already have a cable (any link on the map) are not offered again
+        edges.get().forEach(function (e) {
+            if (e._agg || !e._raw) return;
+            if (e.from === nid && e._raw.from_port) taken[String(e._raw.from_port).toLowerCase().replace(/\s+/g, '')] = 1;
+            if (e.to === nid && e._raw.to_port) taken[String(e._raw.to_port).toLowerCase().replace(/\s+/g, '')] = 1;
+            (e._raw.a_ports || []).concat(e._raw.b_ports || []).forEach(function (x) { if (e.from === nid || e.to === nid) taken[String(x).toLowerCase().replace(/\s+/g, '')] = 1; });
+        });
+        var show = function (r) { dl.innerHTML = (r.ports || []).concat(r.lags || []).filter(function (p) { return !taken[p.n.toLowerCase().replace(/\s+/g, '')]; }).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' — ' + p.d : '') + (p.u ? ' (up)' : '')) + '</option>'; }).join(''); };
         if (bunPortCache[n._dev]) { show(bunPortCache[n._dev]); return; }
         getJson('?api=portnames&device=' + n._dev).then(function (r) { bunPortCache[n._dev] = r; show(r); }).catch(function () {});
     }
+    function bunPortSpeed(sel, port) {   // speed of a port as LibreNMS knows it (bps) or 0
+        var n = nodes.get($(sel).value), c = n && bunPortCache[n._dev], hit = 0;
+        if (c && port) (c.ports || []).concat(c.lags || []).forEach(function (p) { if (p.n.toLowerCase() === port.trim().toLowerCase()) hit = p.s || 0; });
+        return hit;
+    }
+    function bunAutoSpeed() {   // fill the speed field from the ports (smaller side), unless the user typed one
+        var f = $('nb-nsp'); if (f.dataset.manual === '1') return;
+        var v = [bunPortSpeed('nb-na', $('nb-npa').value), bunPortSpeed('nb-nb', $('nb-npb').value)].filter(Boolean);
+        f.value = v.length ? Math.round(Math.min.apply(null, v) / 1e8) / 10 : '';
+    }
+    if ($('nb-nsp')) { $('nb-npa').oninput = $('nb-npb').oninput = $('nb-npa').onchange = $('nb-npb').onchange = bunAutoSpeed; $('nb-nsp').oninput = function () { this.dataset.manual = this.value ? '1' : ''; }; }
     if ($('nb-na')) { $('nb-na').onchange = function () { fillBunPorts('a'); }; $('nb-nb').onchange = function () { fillBunPorts('b'); }; }
     $('nb-bend').oninput = function () {   // live preview of the curve
         var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return; b.bend = (parseInt(this.value, 10) || 0) / 100; network.redraw();
@@ -1749,7 +1767,7 @@
             var eid = 'e:m' + r.id, b = bunDlg.id ? bunById(bunDlg.id) : null;
             if (b) { remember(); b.members.push(eid); saveStylesSoon(); }
             else { bunDlg.pending = (bunDlg.pending || []).concat([eid]); }
-            $('nb-npa').value = ''; $('nb-npb').value = ''; load(true);
+            $('nb-npa').value = ''; $('nb-npb').value = ''; $('nb-nsp').value = ''; $('nb-nsp').dataset.manual = ''; load(true);
             setTimeout(function () { if (bunDlg) { var cb = bunDlg.id ? bunById(bunDlg.id) : null; drawBun(cb); (bunDlg.pending || []).forEach(function (x) { var c = document.querySelector('#nb-members .nb-m[value="' + x + '"]'); if (c) c.checked = true; }); } }, 900);
         }).catch(function () { msg(TXT.error); });
     };

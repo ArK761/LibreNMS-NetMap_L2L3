@@ -214,11 +214,69 @@ class L2Source
     private static function manualLinks(): array
     {
         try {
-            return DB::connection(NetMapProvider::DB_CONNECTION)->table('manual_links')->where('map', 'l2')->orderBy('id')->get()
+            $rows = DB::connection(NetMapProvider::DB_CONNECTION)->table('manual_links')->where('map', 'l2')->orderBy('id')->get()
                 ->map(fn ($r) => ManualLinks::fromRow($r))->all();
         } catch (\Throwable) {
             return [];   // table not migrated yet
         }
+
+        return self::fillSpeeds($rows);
+    }
+
+    /** A manual link without a speed takes it from the ports in LibreNMS (smaller side of a cable; sum of the member ports of a port-channel). */
+    public static function fillSpeeds(array $rows): array
+    {
+        $devs = [];
+        foreach ($rows as $m) {
+            if (empty($m['speed'])) {
+                foreach (['a_node', 'b_node'] as $k) {
+                    if (str_starts_with((string) $m[$k], 'd:')) {
+                        $devs[(int) substr($m[$k], 2)] = true;
+                    }
+                }
+            }
+        }
+        if (! $devs) {
+            return $rows;
+        }
+        $speed = [];   // device_id => canonical port name => bps
+        try {
+            foreach (DB::table('ports')->whereIn('device_id', array_keys($devs))->where('deleted', 0)->get(['device_id', 'ifName', 'ifDescr', 'ifSpeed']) as $p) {
+                $v = (float) $p->getRawOriginal('ifSpeed');
+                foreach ([$p->ifName, $p->ifDescr] as $n) {
+                    if ($n !== null && $n !== '' && $v > 0) {
+                        $speed[(int) $p->device_id][ManualLinks::canon((string) $n)] = $v;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            return $rows;
+        }
+        $side = function (string $node, array $names) use ($speed): ?float {
+            if (! str_starts_with($node, 'd:')) {
+                return null;
+            }
+            $sum = 0.0;
+            foreach ($names as $n) {
+                $sum += $speed[(int) substr($node, 2)][ManualLinks::canon((string) $n)] ?? 0.0;
+            }
+
+            return $sum > 0 ? $sum : null;
+        };
+        foreach ($rows as $i => $m) {
+            if (! empty($m['speed'])) {
+                continue;
+            }
+            $lag = $m['kind'] === 'lag';
+            $a = $side((string) $m['a_node'], $lag ? (array) $m['a_ports'] : [(string) ($m['a_port'] ?? '')]);
+            $b = $side((string) $m['b_node'], $lag ? (array) $m['b_ports'] : [(string) ($m['b_port'] ?? '')]);
+            $v = array_filter([$a, $b]);
+            if ($v) {
+                $rows[$i]['speed'] = (int) min($v);
+            }
+        }
+
+        return $rows;
     }
 
     /**

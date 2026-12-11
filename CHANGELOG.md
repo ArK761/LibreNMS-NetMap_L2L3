@@ -224,3 +224,8 @@
 
 ## 0.10.9
 - Grouped devices keep their LEFT edges aligned automatically (after loading and after changing model / name position / ports) - no need to ungroup and group again. Alt+drag still moves one device inside a group until the next reload.
+
+## 0.10.10
+- Manual link without a speed takes it from the LibreNMS ports (smaller side of a cable, sum of the member ports of a port-channel); the port-channel then shows the summed speed automatically.
+- New cable in the port-channel panel: the speed field fills itself from the chosen ports.
+- Ports that already have a cable are no longer suggested for a new cable.

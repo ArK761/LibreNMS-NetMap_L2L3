@@ -361,13 +361,13 @@ class MapController extends Controller
         $ports = [];   // name => [description, up]
         $lags = [];
         try {
-            foreach (DB::table('ports')->where('device_id', $device->device_id)->where('deleted', 0)->get(['ifName', 'ifDescr', 'ifAlias', 'ifType', 'ifOperStatus']) as $p) {
+            foreach (DB::table('ports')->where('device_id', $device->device_id)->where('deleted', 0)->get(['ifName', 'ifDescr', 'ifAlias', 'ifType', 'ifOperStatus', 'ifSpeed']) as $p) {
                 $name = (string) ($p->ifName ?: $p->ifDescr);
                 if ($name === '') {
                     continue;
                 }
                 $alias = trim((string) $p->ifAlias);
-                $info = [$alias !== $name && $alias !== (string) $p->ifDescr ? $alias : '', strtolower((string) $p->ifOperStatus) === 'up'];
+                $info = [$alias !== $name && $alias !== (string) $p->ifDescr ? $alias : '', strtolower((string) $p->ifOperStatus) === 'up', (float) $p->getRawOriginal('ifSpeed')];
                 if (Lag::isLag($p->ifType, $name)) {
                     $lags[$name] = $info;
                 } elseif (! Lag::isVirtual($p->ifType) || \ArK761\NetMapL2L3\Graph\Faceplate::looksPhysical($name)) {
@@ -404,7 +404,7 @@ class MapController extends Controller
             uksort($list, 'strnatcasecmp');
             $r = [];
             foreach ($list as $name => $info) {
-                $r[] = ['n' => (string) $name, 'd' => mb_substr((string) $info[0], 0, 80), 'u' => (bool) $info[1]];
+                $r[] = ['n' => (string) $name, 'd' => mb_substr((string) $info[0], 0, 80), 'u' => (bool) $info[1], 's' => (float) ($info[2] ?? 0)];
             }
 
             return $r;
