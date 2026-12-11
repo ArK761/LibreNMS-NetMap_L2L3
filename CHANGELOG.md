@@ -187,3 +187,6 @@
 
 ## 0.9.5
 - Checkbox "Show locations" (off = clean map without frames, collapsed locations open) and "Highlight links between locations" (links between different top level locations orange and thicker). Both remembered in the browser.
+
+## 0.9.6
+- A location is moved by dragging its whole top band (before only the small name tag).

@@ -70,7 +70,7 @@ Button **Locations** on the map (every user has own locations, like groups and t
   path are reused, *put the selected into it* puts the selected devices into the last filled level; the Site stays filled
   for the next entry. **Put into location / Take out of location** for the selected
   devices; a group always goes whole. A device is in one location only (the most specific one).
-- On the map every location is a coloured frame with its name (outer levels bigger). **Drag the name** = move everything
+- On the map every location is a coloured frame with its name (outer levels bigger). **Drag the top band** of the frame (the whole width, not only the name) = move everything
   in the location. **Double click the name** = collapse it.
 - **Show locations** (checkbox): off = a clean map without frames (everything open). **Highlight links between locations**: links between two different sites (top level) are orange and thicker.
 - **Right click on a device** → *Put into location: …* (the whole group / all selected go together), *New location…*, *Take out of location*.

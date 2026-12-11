@@ -1268,9 +1268,10 @@
             ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.stroke();
             ctx.font = 'bold ' + (16 - f.depth * 1.5) + 'px Arial'; ctx.textBaseline = 'middle';
             var tw = ctx.measureText(f.title).width + 30;
+            ctx.globalAlpha = .22; ctx.fillStyle = f.color; ctx.fillRect(f.x, f.y, f.w, 24); ctx.globalAlpha = 1;   // the whole top band is the handle
             ctx.fillStyle = f.color; ctx.fillRect(f.x, f.y, tw, 24);
             ctx.fillStyle = '#ffffff'; ctx.fillText('▾ ' + f.title, f.x + 7, f.y + 12.5); ctx.restore();
-            locHits.push({id: f.id, x: f.x, y: f.y, w: tw, h: 24, ids: f.ids});
+            locHits.push({id: f.id, x: f.x, y: f.y, w: f.w, h: 24, ids: f.ids});
         });
     });
     function locHit(e) {
