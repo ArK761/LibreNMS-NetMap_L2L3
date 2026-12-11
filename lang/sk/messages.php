@@ -145,6 +145,8 @@ return [
         'bun_delall_q' => 'Zmazať %n ručných káblov a skryť %a automatických liniek (tie sa z LibreNMS zmazať nedajú, len skryť; vrátiš ich cez „Zobraziť skryté linky“)?',
         'bun_auto' => 'automatická',
         'bun_auto_tip' => 'Nájdená automaticky z LibreNMS (LLDP/CDP susedia portov). Nie je to ručná linka; nezaškrtnutá ostane na mape ako samostatná čiara.',
+        'loc_ask_in' => 'Pridať %d do lokality „%l“?',
+        'loc_ask_out' => 'Vybrať %d z lokality „%l“?',
         'nothing_undo' => 'Nie je čo vrátiť.',
         'ed_obj_look' => 'Vzhľad objektu',
         'ed_obj_w' => 'Šírka',

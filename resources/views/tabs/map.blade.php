@@ -345,7 +345,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -763,7 +763,8 @@
     document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) { e.preventDefault(); undo(); }
     });
-    network.on('dragStart', function (p) { if (p.nodes.length) remember(); });
+    var devDragFrom = {};
+    network.on('dragStart', function (p) { if (p.nodes.length) { remember(); devDragFrom = network.getPositions(p.nodes.concat(network.getSelectedNodes())); } });
     document.getElementById('netmap-vlan').onchange = function () { /* VLAN layer is filled in with the config parsers (phase 2b) */ };
 
     var PT = @js($pickerT), ADMIN = @js($isAdmin), side = document.getElementById('netmap-side');
@@ -1381,10 +1382,24 @@
     }
     // drag a location by its name = move everything in it; double click on the name = collapse it
     var ldrag = null;
+    function rectHit(a, b, m) { return a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y; }
+    function locBlocked(d, dx, dy) {
+        var me = null, frames = locFrames(), kin = {}; frames.forEach(function (f) { if (f.id === d.id) me = f; });
+        if (!me) return false;
+        var l = locById(d.id); locChain(l).forEach(function (a) { kin[a.id] = 1; });   // itself and its parents
+        (function walk(x) { kin[x.id] = 1; locKids(x.id).forEach(walk); })(l);          // and its sub-locations
+        var moved = {x: me.x + dx, y: me.y + dy, w: me.w, h: me.h}, mine = {}; d.ids.forEach(function (i) { mine[i] = 1; });
+        if (frames.some(function (f) { return !kin[f.id] && rectHit(moved, {x: f.x, y: f.y, w: f.w, h: f.h}, 4); })) return true;
+        return nodes.get().some(function (n) {
+            if (n.hidden || mine[n.id]) return false;
+            var b; try { b = network.getBoundingBox(n.id); } catch (e) { return false; }
+            return rectHit(moved, {x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top}, 4);
+        });
+    }
     canvasEl.addEventListener('pointerdown', function (e) {
         if (e.button !== 0) return;
         var t = locHit(e); if (!t) return;
-        ldrag = {ids: t.h.ids, last: t.c, moved: false}; remember(); network.selectNodes(t.h.ids); updAlign();
+        ldrag = {id: t.h.id, ids: t.h.ids, last: t.c, moved: false}; remember(); network.selectNodes(t.h.ids); updAlign();
         e.stopPropagation(); e.preventDefault();
     }, true);
     canvasEl.addEventListener('mousedown', function (e) { if (ldrag) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -1393,8 +1408,11 @@
         if (!ldrag) return;
         var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top}), dx = c.x - ldrag.last.x, dy = c.y - ldrag.last.y;
         var pos = network.getPositions(ldrag.ids);
-        ldrag.ids.forEach(function (id) { network.moveNode(id, pos[id].x + dx, pos[id].y + dy); });
-        ldrag.last = c; ldrag.moved = true;
+        // a location can neither overlap another location nor run over a device that is not in it (so nothing is absorbed by accident):
+        // try the whole step, then only sideways, then only up/down; when blocked it simply stays where it is
+        var step = [[dx, dy], [dx, 0], [0, dy]].filter(function (d) { return (d[0] || d[1]) && !locBlocked(ldrag, d[0], d[1]); })[0];
+        if (step) { ldrag.ids.forEach(function (id) { network.moveNode(id, pos[id].x + step[0], pos[id].y + step[1]); }); ldrag.moved = true; }
+        ldrag.last = c;
     });
     document.addEventListener('pointerup', function () { if (ldrag) { if (ldrag.moved) saveLayoutSoon(); ldrag = null; } });
     canvasEl.addEventListener('dblclick', function (e) {
@@ -1408,6 +1426,43 @@
         var n = nodes.get(p.nodes[0]); if (!n || !n._loc) return;
         var l = locById(n._loc); if (!l) return;
         remember(); locChain(l).forEach(function (x) { x.collapsed = false; }); saveLoc();
+    });
+    // a device dragged into a location frame: "add it to the location?"; dragged far out of its location: "take it out?" (No = it jumps back)
+    network.on('dragEnd', function (p) {
+        if (!showLoc || !locs.length || !p.nodes.length) return;
+        var sel = network.getSelectedNodes(), ids = (sel.length ? sel : p.nodes).filter(function (id) { return /^[dm]:/.test(id) && nodes.get(id) && !nodes.get(id).hidden && devDragFrom[id]; });
+        if (!ids.length) return;
+        var moved = {}; ids.forEach(function (i) { moved[i] = 1; });
+        var pos = network.getPositions(ids), enter = {}, leave = {}, frames = locFrames();
+        ids.forEach(function (id) {
+            var cur = locOf(id), pt = pos[id];
+            if (cur) {
+                var rest = locAll(cur).filter(function (x) { return !moved[x] && nodes.get(x) && !nodes.get(x).hidden; });
+                if (!rest.length) return;   // the whole location was moved
+                var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+                rest.forEach(function (x) { var b = network.getBoundingBox(x); x1 = Math.min(x1, b.left); y1 = Math.min(y1, b.top); x2 = Math.max(x2, b.right); y2 = Math.max(y2, b.bottom); });
+                var m = 60; if (pt.x < x1 - m || pt.x > x2 + m || pt.y < y1 - m || pt.y > y2 + m) (leave[cur.id] = leave[cur.id] || []).push(id);
+                return;
+            }
+            var best = null;   // the deepest open location whose frame the device now stands in
+            frames.forEach(function (f) { if (pt.x > f.x && pt.x < f.x + f.w && pt.y > f.y && pt.y < f.y + f.h && (!best || f.depth >= best.depth)) best = f; });
+            if (best) (enter[best.id] = enter[best.id] || []).push(id);
+        });
+        var back = function (list) { list.forEach(function (id) { if (devDragFrom[id]) network.moveNode(id, devDragFrom[id].x, devDragFrom[id].y); }); };
+        var names = function (list) { return list.map(function (i) { return nm(nodes.get(i)); }).join(', '); };
+        var changed = false;
+        Object.keys(leave).forEach(function (lid) {
+            if (confirm(TXT.loc_ask_out.replace('%d', names(leave[lid])).replace('%l', locById(lid).name))) { locById(lid).members = locById(lid).members.filter(function (m) { return leave[lid].indexOf(m) < 0; }); changed = true; }
+            else back(leave[lid]);
+        });
+        Object.keys(enter).forEach(function (lid) {
+            if (confirm(TXT.loc_ask_in.replace('%d', names(enter[lid])).replace('%l', locById(lid).name))) {
+                locs.forEach(function (l) { l.members = l.members.filter(function (m) { return enter[lid].indexOf(m) < 0; }); });
+                locById(lid).members = locById(lid).members.concat(enter[lid]); changed = true;
+            } else back(enter[lid]);
+        });
+        if (changed) saveLoc(); else network.redraw();
+        saveLayoutSoon();
     });
     var locDragFrom = {};
     network.on('dragStart', function (p) { locDragFrom = network.getPositions(p.nodes.filter(function (id) { return String(id).indexOf('l:') === 0; })); });

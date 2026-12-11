@@ -145,6 +145,8 @@ return [
         'bun_delall_q' => 'Delete %n manual cables and hide %a automatic links (those come from LibreNMS and can only be hidden)?',
         'bun_auto' => 'automatic',
         'bun_auto_tip' => 'Found automatically by LibreNMS (LLDP/CDP neighbours of the ports). Not a manual link; unticked it stays on the map as a separate line.',
+        'loc_ask_in' => 'Add %d to the location “%l”?',
+        'loc_ask_out' => 'Take %d out of the location “%l”?',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',

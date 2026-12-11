@@ -245,3 +245,7 @@
 ## 0.11.0
 - Port-channel panel saves every change by itself (no Save button); the port-channel is created as soon as you press "Port-channel" and its links are pre-ticked. Deleting asks once.
 - Fix: an endless redraw loop when a port-channel member link was hidden (the page got slow). Hidden links stay hidden after the vertical-link refresh.
+
+## 0.11.1
+- Dragging a device into a location frame asks "Add ... to the location?"; dragging a member far out asks "Take ... out?". "No" puts the device back where it was.
+- A location cannot be dragged over another location or over a device that is not in it (it stops at the obstacle, slides along it), so nothing is absorbed by accident.
