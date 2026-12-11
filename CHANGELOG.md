@@ -299,3 +299,6 @@
 
 ## 0.14.3
 - Location frames: the grips are gone. Hold the right mouse button on the frame (its name band or border) and turn the mouse wheel: the frame grows / shrinks evenly on all sides (never over another location or a foreign device).
+
+## 0.14.4
+- Dragging a device inside its location no longer asks "remove from the location?": the question comes only when the device ends outside the frame drawn around the other devices (frame padding and enlarging are counted).

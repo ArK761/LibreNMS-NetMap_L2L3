@@ -1549,7 +1549,8 @@
                 if (!rest.length) return;   // the whole location was moved
                 var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
                 rest.forEach(function (x) { var b = network.getBoundingBox(x); x1 = Math.min(x1, b.left); y1 = Math.min(y1, b.top); x2 = Math.max(x2, b.right); y2 = Math.max(y2, b.bottom); });
-                var m = 0; if (pt.x < x1 - m || pt.x > x2 + m || pt.y < y1 - m || pt.y > y2 + m) (leave[cur.id] = leave[cur.id] || []).push(id);
+                var dd = locDepth(cur), pd = 16 + 20 * (3 - Math.min(3, dd)), ea = (cur.ex && cur.ex.a) || 0;   // the frame as it is drawn around the other devices (the moved one does not stretch it)
+                if (pt.x < x1 - pd - ea || pt.x > x2 + pd + ea || pt.y < y1 - pd - 24 - ea || pt.y > y2 + pd + ea) (leave[cur.id] = leave[cur.id] || []).push(id);
                 return;
             }
             var best = null;   // the deepest open location whose frame the device now stands in
