@@ -249,3 +249,6 @@
 ## 0.11.1
 - Dragging a device into a location frame asks "Add ... to the location?"; dragging a member far out asks "Take ... out?". "No" puts the device back where it was.
 - A location cannot be dragged over another location or over a device that is not in it (it stops at the obstacle, slides along it), so nothing is absorbed by accident.
+
+## 0.11.2
+- Speed of a manual link is also found when the port was typed short ("1/1/53" or "e1/1/53" for ethernet1/1/53).
