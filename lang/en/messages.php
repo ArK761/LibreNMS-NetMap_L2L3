@@ -137,6 +137,8 @@ return [
         'bun_bend' => 'Curve',
         'bun_newlink' => 'New physical link',
         'bun_nadd' => 'Add cable',
+        'bun_dup' => 'This port already has a cable – no duplicate link.',
+        'ed_err_dup' => 'This port already has a cable – no duplicate link.',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',

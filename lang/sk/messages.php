@@ -137,6 +137,8 @@ return [
         'bun_bend' => 'Zakrivenie',
         'bun_newlink' => 'Nová fyzická linka',
         'bun_nadd' => 'Pridať kábel',
+        'bun_dup' => 'Tento port už má linku – duplicitná linka sa nepridá.',
+        'ed_err_dup' => 'Tento port už má linku – duplicitná linka sa nepridá.',
         'nothing_undo' => 'Nie je čo vrátiť.',
         'ed_obj_look' => 'Vzhľad objektu',
         'ed_obj_w' => 'Šírka',

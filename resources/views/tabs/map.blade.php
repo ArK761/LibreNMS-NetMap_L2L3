@@ -111,9 +111,10 @@
         @if($isAdmin)
         <div class="form-inline" id="nb-new" style="margin-bottom: 8px; padding: 6px; background: #f6f6f6; border-radius: 3px">
             <strong>{{ $t('map.bun_newlink') }}:</strong>
-            <select id="nb-na" class="form-control input-sm"></select> <input id="nb-npa" class="form-control input-sm" placeholder="{{ $t('map.ed_port_ph') }}" style="width: 150px">
-            ⇄ <select id="nb-nb" class="form-control input-sm"></select> <input id="nb-npb" class="form-control input-sm" placeholder="{{ $t('map.ed_port_ph') }}" style="width: 150px">
+            <select id="nb-na" class="form-control input-sm"></select> <input id="nb-npa" list="nb-la" class="form-control input-sm" placeholder="{{ $t('map.ed_port_ph') }}" style="width: 150px">
+            ⇄ <select id="nb-nb" class="form-control input-sm"></select> <input id="nb-npb" list="nb-lb" class="form-control input-sm" placeholder="{{ $t('map.ed_port_ph') }}" style="width: 150px">
             <input id="nb-nsp" class="form-control input-sm" placeholder="Gbit/s" style="width: 70px" title="{{ $t('map.ed_speed') }}">
+            <datalist id="nb-la"></datalist><datalist id="nb-lb"></datalist>
             <button type="button" class="btn btn-default btn-sm" id="nb-nadd"><i class="fa fa-plus"></i> {{ $t('map.bun_nadd') }}</button>
         </div>
         @endif
@@ -344,8 +345,8 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
-    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
@@ -1671,7 +1672,7 @@
         $('nb-bend').value = b ? Math.round((b.bend || 0) * 100) : 0;
         if ($('nb-na')) {
             var opt = function (ids) { return ids.map(function (i) { return '<option value="' + lesc(i) + '">' + lesc(nm(nodes.get(i) || {})) + '</option>'; }).join(''); };
-            $('nb-na').innerHTML = opt(bunDlg.a); $('nb-nb').innerHTML = opt(bunDlg.b);
+            $('nb-na').innerHTML = opt(bunDlg.a); $('nb-nb').innerHTML = opt(bunDlg.b); fillBunPorts('a'); fillBunPorts('b');
         }
         $('nb-delete').style.visibility = b ? 'visible' : 'hidden';
         $('nb-sides').textContent = sideName(bunDlg.a) + '  ⇄  ' + sideName(bunDlg.b);
@@ -1702,12 +1703,25 @@
         b.color = $('nb-color').value === '#6f42c1' ? null : $('nb-color').value;
         curBun = b.id; bunDlg = {id: b.id, a: b.a, b: b.b}; saveBun(); drawBun(b);
     };
+    var bunPortCache = {};
+    function fillBunPorts(side) {   // suggest the real port names of the chosen device (from LibreNMS / Oxidized)
+        var n = nodes.get($(side === 'a' ? 'nb-na' : 'nb-nb').value), dl = $(side === 'a' ? 'nb-la' : 'nb-lb');
+        if (!n || !n._dev) { dl.innerHTML = ''; return; }
+        var show = function (r) { dl.innerHTML = (r.ports || []).concat(r.lags || []).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' — ' + p.d : '') + (p.u ? ' (up)' : '')) + '</option>'; }).join(''); };
+        if (bunPortCache[n._dev]) { show(bunPortCache[n._dev]); return; }
+        getJson('?api=portnames&device=' + n._dev).then(function (r) { bunPortCache[n._dev] = r; show(r); }).catch(function () {});
+    }
+    if ($('nb-na')) { $('nb-na').onchange = function () { fillBunPorts('a'); }; $('nb-nb').onchange = function () { fillBunPorts('b'); }; }
     $('nb-bend').oninput = function () {   // live preview of the curve
         var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return; b.bend = (parseInt(this.value, 10) || 0) / 100; network.redraw();
     };
     if ($('nb-nadd')) $('nb-nadd').onclick = function () {   // a new physical cable between the two sides, straight into this port-channel
         if (!bunDlg) return;
         var sp = parseFloat($('nb-nsp').value) || 0; if (!bunDlg.id) bunDlg.name = $('nb-name').value;
+        var cn = function (x) { return String(x || '').toLowerCase().replace(/\s+/g, ''); }, used = function (node, port) {   // is this port already cabled? (no duplicate links)
+            port = cn(port); return !!port && edges.get().some(function (e) { return !e._agg && ((e.from === node && cn(e._raw.from_port) === port) || (e.to === node && cn(e._raw.to_port) === port)); });
+        };
+        if (used($('nb-na').value, $('nb-npa').value) || used($('nb-nb').value, $('nb-npb').value)) { msg(TXT.bun_dup); return; }
         var link = {a_node: $('nb-na').value, b_node: $('nb-nb').value, kind: 'link', note: '', a_port: $('nb-npa').value, b_port: $('nb-npb').value, speed: sp ? sp * 1e9 : ''};
         post({action: 'add_link', id: '', link: JSON.stringify(link)}).then(function (r) {
             if (!r.ok) { msg(ED['err_' + r.error] || TXT.error); return; }

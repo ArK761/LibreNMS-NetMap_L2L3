@@ -252,6 +252,13 @@ class MapController extends Controller
         }
         $now = now();
         $id = (int) $request->input('id');
+        // the same port of a device carries one cable only: no duplicate manual links
+        foreach ([['a_node', 'a_port'], ['b_node', 'b_port']] as [$nk, $pk]) {
+            if ($row['kind'] !== 'lag' && ! empty($row[$pk]) && DB::connection(P::DB_CONNECTION)->table('manual_links')->where('kind', '!=', 'lag')->where('id', '!=', $id)
+                ->where(fn ($q) => $q->where(fn ($w) => $w->where('a_node', $row[$nk])->where('a_port', $row[$pk]))->orWhere(fn ($w) => $w->where('b_node', $row[$nk])->where('b_port', $row[$pk])))->exists()) {
+                return response()->json(['ok' => false, 'error' => 'dup'], 422);
+            }
+        }
         if ($id > 0 && $table->where('id', $id)->exists()) {
             $table->where('id', $id)->update($row + ['updated_at' => $now]);
         } else {
