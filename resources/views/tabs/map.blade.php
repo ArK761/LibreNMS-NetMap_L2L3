@@ -48,7 +48,6 @@
         <button class="btn btn-default btn-sm netmap-al3" id="netmap-di-v" disabled title="{{ $t('map.dist_v_tip') }}"><i class="fa fa-ellipsis-v"></i> {{ $t('map.dist_v') }}</button>
     </div>
     @if($canEdit)
-    <div class="btn-group"><button class="btn btn-default btn-sm" id="netmap-histbtn" title="{{ $t('map.hist_tip') }}"><i class="fa fa-history"></i> {{ $t('map.hist') }}</button></div>
     <div class="btn-group">
         <button class="btn btn-default btn-sm" id="netmap-addobj" title="{{ $t('map.ed_addobj_tip') }}"><i class="fa fa-cloud"></i> {{ $t('map.ed_addobj') }}</button>
         <button class="btn btn-default btn-sm" id="netmap-adddev" title="{{ $t('map.ed_adddev_tip') }}"><i class="fa fa-plus-circle"></i> {{ $t('map.ed_adddev') }}</button>

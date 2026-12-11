@@ -290,3 +290,6 @@
 ## 0.14.0
 - New tab "Zálohy" (editors only): every saved state of the map with time, author and counts; show the configuration (JSON), the difference to the current map, download as JSON, restore, and "Zálohovať teraz" with a note (new column via migration).
 - The location frame can be enlarged: drag its left / right / bottom edge (never over another location or a foreign device; the parent grows with it).
+
+## 0.14.1
+- The "Zálohy" button is gone from the map toolbar; "Zálohy" is the 4th tab (after Nastavenia).

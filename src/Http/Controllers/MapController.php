@@ -28,9 +28,9 @@ class MapController extends Controller
 {
     public const TABS = [
         'map' => 'fa-sitemap',
-        'backups' => 'fa-history',
         'updates' => 'fa-cloud-download',
         'settings' => 'fa-cog',
+        'backups' => 'fa-history',
     ];
 
     public function index(Request $request)
