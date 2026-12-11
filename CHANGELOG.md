@@ -302,3 +302,6 @@
 
 ## 0.14.4
 - Dragging a device inside its location no longer asks "remove from the location?": the question comes only when the device ends outside the frame drawn around the other devices (frame padding and enlarging are counted).
+
+## 0.14.5
+- Location frames keep their size: moving a device inside a location no longer stretches the frame (the size is saved with the map). Dragging a device out of the frame asks "remove from the location?"; moving a location moves its frame; the right button + wheel changes the saved size.

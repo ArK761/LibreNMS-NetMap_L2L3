@@ -13,17 +13,21 @@ class Locations
     public const DEPTH = 4;
 
     /** @return array<int, array{id: string, name: string, parent: ?string, color: ?string, collapsed: bool, members: string[]}> */
-    /** Extra room (px) the user added around a location frame (right mouse button + wheel). */
-    private static function extra(mixed $in): array
+    /** The saved frame (canvas coordinates) the user sized; null = fitted around the devices. */
+    private static function box(mixed $in): ?array
     {
-        $in = is_array($in) ? $in : [];
+        if (! is_array($in)) {
+            return null;
+        }
         $o = [];
-        foreach (['a'] as $k) {
-            $v = is_numeric($in[$k] ?? null) ? (int) round((float) $in[$k]) : 0;
-            $o[$k] = max(0, min(5000, $v));
+        foreach (['x', 'y', 'w', 'h'] as $k) {
+            if (! is_numeric($in[$k] ?? null)) {
+                return null;
+            }
+            $o[$k] = (int) round(max(-100000, min(100000, (float) $in[$k])));
         }
 
-        return $o;
+        return $o['w'] > 0 && $o['h'] > 0 ? $o : null;
     }
 
     public static function clean(mixed $in): array
@@ -44,7 +48,7 @@ class Locations
                 'parent' => is_string($l['parent'] ?? null) && preg_match('/^l\d{1,9}$/', $l['parent']) ? $l['parent'] : null,
                 'color' => is_string($l['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $l['color']) ? strtolower($l['color']) : null,
                 'collapsed' => ! empty($l['collapsed']),
-                'ex' => self::extra($l['ex'] ?? null),
+                'box' => self::box($l['box'] ?? null),
                 'members' => array_values(array_unique(array_filter((array) ($l['members'] ?? []),
                     fn ($m) => is_string($m) && preg_match('/^[dm]:\d{1,10}$/', $m)))),
             ];

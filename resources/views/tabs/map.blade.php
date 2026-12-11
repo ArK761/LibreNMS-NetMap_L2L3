@@ -790,7 +790,7 @@
         if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) { e.preventDefault(); undo(); }
     });
     var devDragFrom = {};
-    network.on('dragStart', function (p) { if (p.nodes.length) { remember(); devDragFrom = network.getPositions(p.nodes.concat(network.getSelectedNodes())); } });
+    network.on('dragStart', function (p) { if (p.nodes.length) { if (ADMIN && showLoc && p.nodes.some(function (i) { return /^[dm]:/.test(i); })) freezeBoxes(); remember(); devDragFrom = network.getPositions(p.nodes.concat(network.getSelectedNodes())); } });
     document.getElementById('netmap-vlan').onchange = function () { /* VLAN layer is filled in with the config parsers (phase 2b) */ };
 
     var PT = @js($pickerT), ADMIN = @js($canEdit), side = document.getElementById('netmap-side');
@@ -1431,8 +1431,9 @@
             var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
             ids.forEach(function (id) { var bb = network.getBoundingBox(id); x1 = Math.min(x1, bb.left); y1 = Math.min(y1, bb.top); x2 = Math.max(x2, bb.right); y2 = Math.max(y2, bb.bottom); });
             var d = locDepth(l), pad = 16 + 20 * (3 - Math.min(3, d)), top = pad + 24;
-            var ex = l.ex || {};   // extra room the user added (right mouse button on the frame + wheel)
-            out.push({id: l.id, title: l.name, color: locColor(l), depth: d, ids: ids, x: x1 - pad - (ex.a || 0), y: y1 - top - (ex.a || 0), w: x2 - x1 + 2 * pad + 2 * (ex.a || 0), h: y2 - y1 + pad + top + 2 * (ex.a || 0)});
+            var au = {x: x1 - pad, y: y1 - top, w: x2 - x1 + 2 * pad, h: y2 - y1 + pad + top}, bx = l.box, fx = au.x, fy = au.y, fx2 = au.x + au.w, fy2 = au.y + au.h;
+            if (bx) { fx = Math.min(x1 - 4, bx.x); fy = Math.min(y1 - 28, bx.y); fx2 = Math.max(x2 + 4, bx.x + bx.w); fy2 = Math.max(y2 + 4, bx.y + bx.h); }   // only a device really outside the box enlarges it   // the saved size: devices moving inside it do not stretch the frame
+            out.push({id: l.id, title: l.name, color: locColor(l), depth: d, ids: ids, x: fx, y: fy, w: fx2 - fx, h: fy2 - fy, auto: au});
         });
         // a parent always contains the (enlarged) frames of its sub-locations
         out.slice().sort(function (a, b) { return b.depth - a.depth; }).forEach(function (k) {
@@ -1488,24 +1489,36 @@
         });
         return best;
     }
+    function freezeBoxes() {   // the frames keep their size from now on (until the user changes it)
+        locFrames().forEach(function (f) { var l = locById(f.id); if (l && !l.box) l.box = {x: Math.round(f.x), y: Math.round(f.y), w: Math.round(f.w), h: Math.round(f.h)}; });
+    }
+    function shiftBoxes(id, dx, dy) {
+        var l = locById(id); if (!l) return;
+        (function walk(x) { if (x.box) { x.box.x += dx; x.box.y += dy; } locKids(x.id).forEach(walk); })(l);
+    }
     function growFrame(id, d) {
-        var l = locById(id); if (!l) return; l.ex = {a: Math.max(0, Math.min(3000, ((l.ex && l.ex.a) || 0) + d))};
+        freezeBoxes();
+        var l = locById(id), f = locFrames().filter(function (x) { return x.id === id; })[0]; if (!l || !f) return;
+        var b = l.box || {x: f.x, y: f.y, w: f.w, h: f.h}, au = f.auto;
+        var nx = b.x - d, ny = b.y - d, nx2 = b.x + b.w + d, ny2 = b.y + b.h + d;
+        if (d < 0) { nx = Math.min(nx, au.x); ny = Math.min(ny, au.y); nx2 = Math.max(nx2, au.x + au.w); ny2 = Math.max(ny2, au.y + au.h); }
+        l.box = {x: Math.round(nx), y: Math.round(ny), w: Math.round(nx2 - nx), h: Math.round(ny2 - ny)};
         network.redraw();
     }
     canvasEl.addEventListener('pointerdown', function (e) {
         if (e.button === 2 && ADMIN) { var f = frameAt(e); if (f) { remember(); rgrow = {id: f.id, moved: false}; e.stopPropagation(); e.preventDefault(); } return; }
         if (e.button !== 0) return;
         var t = locHit(e); if (!t) return;
-        ldrag = {id: t.h.id, ids: t.h.ids, last: t.c, moved: false}; remember(); network.selectNodes(t.h.ids); updAlign();
+        freezeBoxes(); ldrag = {id: t.h.id, ids: t.h.ids, last: t.c, moved: false}; remember(); network.selectNodes(t.h.ids); updAlign();
         e.stopPropagation(); e.preventDefault();
     }, true);
     canvasEl.addEventListener('mousedown', function (e) { if (ldrag) { e.stopPropagation(); e.preventDefault(); } }, true);
     canvasEl.addEventListener('wheel', function (e) {
         if (!rgrow) return;
-        var l = locById(rgrow.id), before = (l.ex && l.ex.a) || 0, was = locFrames().filter(function (f) { return f.id === rgrow.id; })[0];
-        growFrame(rgrow.id, (e.deltaY < 0 ? 1 : -1) * 20);
-        var me = locFrames().filter(function (f) { return f.id === rgrow.id; })[0], grew = ((l.ex && l.ex.a) || 0) > before;
-        if (grew && me && (locFrames().some(function (f) { return f.id !== me.id && !locChain(locById(f.id)).some(function (a) { return a.id === me.id; }) && !locChain(l).some(function (a) { return a.id === f.id; }) && rectHit(me, f, 4); }))) l.ex = {a: before};
+        var l = locById(rgrow.id), old = l.box ? {x: l.box.x, y: l.box.y, w: l.box.w, h: l.box.h} : null, d = e.deltaY < 0 ? 20 : -20;
+        growFrame(rgrow.id, d);
+        var me = locFrames().filter(function (f) { return f.id === rgrow.id; })[0];
+        if (d > 0 && me && locFrames().some(function (f) { return f.id !== me.id && !locChain(locById(f.id)).some(function (a) { return a.id === me.id; }) && !locChain(l).some(function (a) { return a.id === f.id; }) && rectHit(me, f, 4); })) l.box = old;
         rgrow.moved = true; network.redraw(); e.preventDefault(); e.stopPropagation(); lastWheel = Date.now();
     }, {capture: true, passive: false});
     canvasEl.addEventListener('contextmenu', function (e) { if (rgrow || (ADMIN && frameAt(e))) e.preventDefault(); });
@@ -1519,10 +1532,10 @@
         // a location can neither overlap another location nor run over a device that is not in it (so nothing is absorbed by accident):
         // try the whole step, then only sideways, then only up/down; when blocked it simply stays where it is
         var step = [[dx, dy], [dx, 0], [0, dy]].filter(function (d) { return (d[0] || d[1]) && !locBlocked(ldrag, d[0], d[1]); })[0];
-        if (step) { ldrag.ids.forEach(function (id) { network.moveNode(id, pos[id].x + step[0], pos[id].y + step[1]); }); ldrag.moved = true; }
+        if (step) { ldrag.ids.forEach(function (id) { network.moveNode(id, pos[id].x + step[0], pos[id].y + step[1]); }); ldrag.moved = true; shiftBoxes(ldrag.id, step[0], step[1]); }
         ldrag.last = c;
     });
-    document.addEventListener('pointerup', function () { if (ldrag) { if (ldrag.moved) saveLayoutSoon(); ldrag = null; } });
+    document.addEventListener('pointerup', function () { if (ldrag) { if (ldrag.moved) { saveLayoutSoon(); saveStylesSoon(); } ldrag = null; } });
     canvasEl.addEventListener('dblclick', function (e) {
         var t = locHit(e); if (!t) return;
         var l = locById(t.h.id); if (!l) return;
@@ -1549,8 +1562,8 @@
                 if (!rest.length) return;   // the whole location was moved
                 var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
                 rest.forEach(function (x) { var b = network.getBoundingBox(x); x1 = Math.min(x1, b.left); y1 = Math.min(y1, b.top); x2 = Math.max(x2, b.right); y2 = Math.max(y2, b.bottom); });
-                var dd = locDepth(cur), pd = 16 + 20 * (3 - Math.min(3, dd)), ea = (cur.ex && cur.ex.a) || 0;   // the frame as it is drawn around the other devices (the moved one does not stretch it)
-                if (pt.x < x1 - pd - ea || pt.x > x2 + pd + ea || pt.y < y1 - pd - 24 - ea || pt.y > y2 + pd + ea) (leave[cur.id] = leave[cur.id] || []).push(id);
+                var bx = cur.box;   // the saved frame (it does not stretch while a device moves inside it)
+                if (bx ? (pt.x < bx.x || pt.x > bx.x + bx.w || pt.y < bx.y || pt.y > bx.y + bx.h) : (pt.x < x1 - 16 || pt.x > x2 + 16 || pt.y < y1 - 40 || pt.y > y2 + 16)) (leave[cur.id] = leave[cur.id] || []).push(id);
                 return;
             }
             var best = null;   // the deepest open location whose frame the device now stands in
@@ -1561,7 +1574,7 @@
         var names = function (list) { return list.map(function (i) { return nm(nodes.get(i)); }).join(', '); };
         var changed = false;
         Object.keys(leave).forEach(function (lid) {
-            if (confirm(TXT.loc_ask_out.replace('%d', names(leave[lid])).replace('%l', locById(lid).name))) { locById(lid).members = locById(lid).members.filter(function (m) { return leave[lid].indexOf(m) < 0; }); changed = true; }
+            if (confirm(TXT.loc_ask_out.replace('%d', names(leave[lid])).replace('%l', locById(lid).name))) { locById(lid).members = locById(lid).members.filter(function (m) { return leave[lid].indexOf(m) < 0; }); delete locById(lid).box; changed = true; }
             else back(leave[lid]);
         });
         Object.keys(enter).forEach(function (lid) {
@@ -1570,7 +1583,7 @@
                 locById(lid).members = locById(lid).members.concat(enter[lid]); changed = true;
             } else back(enter[lid]);
         });
-        if (changed) saveLoc(); else network.redraw();
+        if (changed) saveLoc(); else { network.redraw(); saveStylesSoon(); }
         saveLayoutSoon();
     });
     var locDragFrom = {};
@@ -1579,7 +1592,7 @@
         Object.keys(locDragFrom).forEach(function (id) {
             var n = nodes.get(id); if (!n) return;
             var to = network.getPositions([id])[id], dx = to.x - locDragFrom[id].x, dy = to.y - locDragFrom[id].y, pos = network.getPositions(n._members);
-            n._members.forEach(function (m) { if (pos[m]) network.moveNode(m, pos[m].x + dx, pos[m].y + dy); });
+            n._members.forEach(function (m) { if (pos[m]) network.moveNode(m, pos[m].x + dx, pos[m].y + dy); }); shiftBoxes(n._loc, dx, dy);
         });
         if (Object.keys(locDragFrom).length) saveLayoutSoon();
         locDragFrom = {};
