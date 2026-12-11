@@ -28,6 +28,7 @@ class MapController extends Controller
 {
     public const TABS = [
         'map' => 'fa-sitemap',
+        'backups' => 'fa-history',
         'updates' => 'fa-cloud-download',
         'settings' => 'fa-cog',
     ];
@@ -54,6 +55,13 @@ class MapController extends Controller
         // whoever is on neither the editors nor the viewers list (and is no admin) has no access to the map
         if (PluginSettings::role($request->user()) === null) {
             abort(403, \ArK761\NetMapL2L3\Support\T::get('map.no_access'));
+        }
+
+        if ($request->query('tab') === 'backups' && $request->query('download') !== null) {
+            $st = PluginSettings::canEdit($request->user()) ? $this->loadState($this->mapName($request), (string) $request->query('download')) : abort(403);
+            abort_unless($st, 404);
+
+            return response()->json(self::cfg($st), 200, ['Content-Disposition' => 'attachment; filename="netmap-backup-'.preg_replace('/\W+/', '', (string) $request->query('download')).'.json"'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
 
         // JSON API of the map (permissions of the logged in user are applied)
@@ -106,7 +114,7 @@ class MapController extends Controller
         $canEdit = PluginSettings::canEdit($request->user());
         $data = [
             'tab' => $tab,
-            'tabs' => self::TABS,
+            'tabs' => $canEdit ? self::TABS : array_diff_key(self::TABS, ['backups' => 1]),
             'version' => P::VERSION,
             'settings' => PluginSettings::all(),
             'options' => PluginSettings::OPTIONS,
@@ -125,6 +133,22 @@ class MapController extends Controller
 
         if ($tab === 'map') {
             $data['selectedCount'] = count(PluginSettings::selectedDevices());
+        }
+
+        if ($tab === 'backups') {
+            if (! $canEdit) {
+                abort(403);
+            }
+            $map = $this->mapName($request);
+            $data['items'] = $this->historyItems($map);
+            $data['mapName'] = $map;
+            $data['view'] = null;
+            if (preg_match('/^[hp]\d+$/', (string) $request->query('view'))) {
+                $st = $this->loadState($map, (string) $request->query('view'));
+                if ($st) {
+                    $data['view'] = ['id' => (string) $request->query('view'), 'cfg' => self::cfg($st), 'diff' => self::diff(self::cfg($this->currentRow($map)), self::cfg($st))];
+                }
+            }
         }
 
         if ($tab === 'settings') {
@@ -527,7 +551,7 @@ class MapController extends Controller
     }
 
     /** Keeps the current shared layout in layout_history before it is changed (identical states are stored once, the newest 300 are kept). */
-    private static function snapshot(string $map, int $by): void
+    public static function snapshot(string $map, int $by, string $note = ''): void
     {
         try {
             $db = DB::connection(P::DB_CONNECTION);
@@ -537,10 +561,10 @@ class MapController extends Controller
             }
             $hash = md5((string) $row->positions.'|'.(string) ($row->styles ?? ''));
             $last = $db->table('layout_history')->where('map', $map)->orderByDesc('id')->first();
-            if ($last && $last->hash === $hash) {
+            if ($note === '' && $last && $last->hash === $hash) {
                 return;
             }
-            $db->table('layout_history')->insert(['map' => $map, 'saved_by' => $by, 'hash' => $hash, 'positions' => $row->positions, 'styles' => $row->styles ?? null, 'created_at' => now()]);
+            $db->table('layout_history')->insert(['map' => $map, 'saved_by' => $by, 'hash' => $hash, 'positions' => $row->positions, 'styles' => $row->styles ?? null, 'created_at' => now()] + ($note !== '' ? ['note' => mb_substr($note, 0, 120)] : []));
             $old = $db->table('layout_history')->where('map', $map)->orderByDesc('id')->skip(300)->take(1)->value('id');
             if ($old) {
                 $db->table('layout_history')->where('map', $map)->where('id', '<=', $old)->delete();
@@ -550,10 +574,14 @@ class MapController extends Controller
         }
     }
 
-    /** The saved states of the map (history + the old personal layouts) for the "backups" panel. */
     private function history(Request $request)
     {
-        $map = $this->mapName($request);
+        return response()->json(['items' => $this->historyItems($this->mapName($request))]);
+    }
+
+    /** The saved states of the map (history + the old personal layouts) for the backups tab / panel. */
+    private function historyItems(string $map): array
+    {
         $db = DB::connection(P::DB_CONNECTION);
         $names = [];
         foreach (self::userList() as $u) {
@@ -567,15 +595,67 @@ class MapController extends Controller
         $out = [];
         try {
             foreach ($db->table('layout_history')->where('map', $map)->orderByDesc('id')->limit(60)->get() as $h) {
-                $out[] = ['id' => 'h'.$h->id, 'at' => (string) $h->created_at, 'who' => $names[(int) $h->saved_by] ?? '', 'kind' => 'history'] + $info($h->positions, $h->styles);
+                $out[] = ['id' => 'h'.$h->id, 'at' => (string) $h->created_at, 'who' => $names[(int) $h->saved_by] ?? '', 'kind' => 'history', 'note' => (string) ($h->note ?? '')] + $info($h->positions, $h->styles);
             }
             foreach ($db->table('layouts')->where('map', $map)->where('user_id', '!=', 0)->get() as $r) {
-                $out[] = ['id' => 'p'.$r->user_id, 'at' => (string) $r->updated_at, 'who' => $names[(int) $r->user_id] ?? ('#'.$r->user_id), 'kind' => 'personal'] + $info($r->positions, $r->styles ?? null);
+                $out[] = ['id' => 'p'.$r->user_id, 'at' => (string) $r->updated_at, 'who' => $names[(int) $r->user_id] ?? ('#'.$r->user_id), 'kind' => 'personal', 'note' => ''] + $info($r->positions, $r->styles ?? null);
             }
         } catch (Throwable) {
         }
 
-        return response()->json(['items' => $out]);
+        return $out;
+    }
+
+    private function loadState(string $map, string $id): ?object
+    {
+        $db = DB::connection(P::DB_CONNECTION);
+        try {
+            if (preg_match('/^h(\d+)$/', $id, $m)) {
+                return $db->table('layout_history')->where(['map' => $map, 'id' => (int) $m[1]])->first();
+            }
+            if (preg_match('/^p(\d+)$/', $id, $m)) {
+                return $db->table('layouts')->where(['map' => $map, 'user_id' => (int) $m[1]])->first();
+            }
+        } catch (Throwable) {
+        }
+
+        return null;
+    }
+
+    private function currentRow(string $map): ?object
+    {
+        try {
+            return DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => 0, 'map' => $map])->first();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** The configuration of a saved state as one readable array. */
+    private static function cfg(?object $row): array
+    {
+        $st = $row ? (json_decode((string) ($row->styles ?? ''), true) ?: []) : [];
+
+        return ['locations' => $st['locations'] ?? [], 'bundles' => $st['bundles'] ?? [], 'groups' => $st['groups'] ?? [], 'edges' => $st['edges'] ?? new \stdClass,
+            'positions' => $row ? (json_decode((string) $row->positions, true) ?: new \stdClass) : new \stdClass];
+    }
+
+    /** What differs between the current map ($now) and a saved state ($old): added / removed / changed items per part. */
+    private static function diff(array $now, array $old): array
+    {
+        $out = [];
+        foreach (['locations', 'bundles'] as $part) {
+            $a = []; $b = [];
+            foreach ($now[$part] as $x) { $a[$x['id'] ?? md5(json_encode($x))] = $x; }
+            foreach ($old[$part] as $x) { $b[$x['id'] ?? md5(json_encode($x))] = $x; }
+            $out[$part] = ['add' => array_values(array_map(fn ($x) => $x['name'] ?? '?', array_diff_key($b, $a))), 'del' => array_values(array_map(fn ($x) => $x['name'] ?? '?', array_diff_key($a, $b))),
+                'chg' => array_values(array_map(fn ($k) => $b[$k]['name'] ?? '?', array_keys(array_filter($b, fn ($x, $k) => isset($a[$k]) && $a[$k] != $x, ARRAY_FILTER_USE_BOTH))))];
+        }
+        $out['groups'] = ['now' => count($now['groups']), 'then' => count($old['groups'])];
+        $out['positions'] = ['moved' => count(array_filter((array) $old['positions'], fn ($p, $k) => isset(((array) $now['positions'])[$k]) && ((array) $now['positions'])[$k] != $p, ARRAY_FILTER_USE_BOTH))];
+        $out['edges'] = ['now' => count((array) $now['edges']), 'then' => count((array) $old['edges'])];
+
+        return $out;
     }
 
     /** Puts a saved state back as the shared layout (the current one is kept in the history first). */
@@ -584,20 +664,15 @@ class MapController extends Controller
         $map = $this->mapName($request);
         $id = (string) $request->input('id');
         $db = DB::connection(P::DB_CONNECTION);
-        $src = null;
-        if (preg_match('/^h(\d+)$/', $id, $m)) {
-            $src = $db->table('layout_history')->where(['map' => $map, 'id' => (int) $m[1]])->first();
-        } elseif (preg_match('/^p(\d+)$/', $id, $m)) {
-            $src = $db->table('layouts')->where(['map' => $map, 'user_id' => (int) $m[1]])->first();
-        }
+        $src = $this->loadState($map, $id);
         if (! $src) {
-            return response()->json(['ok' => false], 404);
+            return $request->expectsJson() ? response()->json(['ok' => false], 404) : redirect(url('plugin/netmap-l2l3').'?tab=backups');
         }
         self::snapshot($map, (int) $request->user()->user_id);
         $now = now();
         $db->table('layouts')->updateOrInsert(['user_id' => 0, 'map' => $map], ['positions' => $src->positions, 'styles' => $src->styles ?? null, 'updated_at' => $now, 'created_at' => $now]);
 
-        return response()->json(['ok' => true]);
+        return $request->input('tab_form') ? redirect(url('plugin/netmap-l2l3').'?tab=backups') : response()->json(['ok' => true]);
     }
 
     /** @return array<int, array{id: int, name: string}> LibreNMS users, for the list of editors */
@@ -635,6 +710,17 @@ class MapController extends Controller
 
     private function post(Request $request, string $tab)
     {
+        if ($tab === 'backups') {
+            abort_unless(PluginSettings::canEdit($request->user()), 403);
+            if ($request->input('action') === 'backup_now') {
+                self::snapshot($this->mapName($request), (int) $request->user()->user_id, trim((string) $request->input('note')) ?: '*');
+            } elseif ($request->input('action') === 'restore_history') {
+                $request->merge(['tab_form' => 1]);
+                $this->restoreHistory($request);
+            }
+
+            return redirect(url('plugin/netmap-l2l3').'?tab=backups');
+        }
         if ($tab === 'map' && $request->input('action') === 'restore_history') {
             return PluginSettings::canEdit($request->user()) ? $this->restoreHistory($request) : abort(403);
         }

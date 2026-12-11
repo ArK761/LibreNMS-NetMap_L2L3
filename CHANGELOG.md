@@ -286,3 +286,7 @@
 ## 0.13.3
 - Devices of one location (like units in a rack) are drawn with the same width (the widest one).
 - Dragging a device out of the other devices of its location asks "remove from the location?" on release, even while it is still inside the frame (no 60 px tolerance any more).
+
+## 0.14.0
+- New tab "Zálohy" (editors only): every saved state of the map with time, author and counts; show the configuration (JSON), the difference to the current map, download as JSON, restore, and "Zálohovať teraz" with a note (new column via migration).
+- The location frame can be enlarged: drag its left / right / bottom edge (never over another location or a foreign device; the parent grows with it).

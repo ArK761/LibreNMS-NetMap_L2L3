@@ -13,6 +13,19 @@ class Locations
     public const DEPTH = 4;
 
     /** @return array<int, array{id: string, name: string, parent: ?string, color: ?string, collapsed: bool, members: string[]}> */
+    /** Extra room (px) the user pulled out on the left / right / bottom edge of a location frame. */
+    private static function extra(mixed $in): array
+    {
+        $in = is_array($in) ? $in : [];
+        $o = [];
+        foreach (['l', 'r', 'b'] as $k) {
+            $v = is_numeric($in[$k] ?? null) ? (int) round((float) $in[$k]) : 0;
+            $o[$k] = max(0, min(5000, $v));
+        }
+
+        return $o;
+    }
+
     public static function clean(mixed $in): array
     {
         $rows = [];
@@ -31,6 +44,7 @@ class Locations
                 'parent' => is_string($l['parent'] ?? null) && preg_match('/^l\d{1,9}$/', $l['parent']) ? $l['parent'] : null,
                 'color' => is_string($l['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $l['color']) ? strtolower($l['color']) : null,
                 'collapsed' => ! empty($l['collapsed']),
+                'ex' => self::extra($l['ex'] ?? null),
                 'members' => array_values(array_unique(array_filter((array) ($l['members'] ?? []),
                     fn ($m) => is_string($m) && preg_match('/^[dm]:\d{1,10}$/', $m)))),
             ];
