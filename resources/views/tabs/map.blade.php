@@ -223,6 +223,8 @@
             <div class="form-group"><label>{{ $t('map.ed_label') }}</label>
                 <input type="text" class="form-control input-sm" id="ne-label" maxlength="80" placeholder="{{ $t('map.ed_label_ph') }}">
                 <label class="small"><input type="checkbox" id="ne-nolabel"> {{ $t('map.ed_nolabel') }}</label></div>
+            <div style="margin-bottom: 8px"><label class="small" style="display:block;margin-bottom:2px">{{ $t('map.bun') }}</label>
+                <select class="form-control input-sm" id="ne-bun"></select></div>
             <div style="display: flex; flex-wrap: wrap; gap: 4px">
                 <button class="btn btn-default btn-xs" id="ne-reset"><i class="fa fa-undo"></i> {{ $t('map.ed_reset') }}</button>
                 <button class="btn btn-default btn-xs" id="ne-hide"></button>
@@ -331,7 +333,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -983,10 +985,26 @@
         $('ne-label').value = st.label || ''; $('ne-label').placeholder = autoLabel(e).replace(/\n/g, ' ') || ED.auto_label;
         $('ne-nolabel').checked = !!st.nolabel;
         $('ne-hide').innerHTML = '<i class="fa fa-eye' + (st.hidden ? '' : '-slash') + '"></i> ' + (st.hidden ? ED.unhide : ED.hide);
+        fillEdgeBun(o);
         var manual = e.source === 'manual';
         if ($('ne-edit')) { $('ne-edit').style.display = manual ? '' : 'none'; $('ne-delete').style.display = manual ? '' : 'none'; }
         panel.style.display = '';
     }
+    function fillEdgeBun(o) {   // which port-channel does this physical link belong to (and put it into one)
+        var sel = $('ne-bun'), cur = bunOfEdge(o.id), html = '<option value="">' + lesc(TXT.bun_none_sel) + '</option>';
+        bundles.forEach(function (b) {
+            var fa = b.a.indexOf(o.from) >= 0, ta = b.a.indexOf(o.to) >= 0, fb = b.b.indexOf(o.from) >= 0, tb = b.b.indexOf(o.to) >= 0;
+            if (!((fa && tb) || (fb && ta))) return;   // the link must run between the two sides of the bundle
+            html += '<option value="' + lesc(b.id) + '"' + (cur === b ? ' selected' : '') + '>' + lesc(b.name || TXT.bun_default) + ' (' + sideName(b.a) + ' ⇄ ' + sideName(b.b) + ')</option>';
+        });
+        sel.innerHTML = html;
+    }
+    $('ne-bun').onchange = function () {
+        if (!curEdge) return;
+        remember(); bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return m !== curEdge; }); });
+        var b = this.value ? bunById(this.value) : null; if (b) b.members.push(curEdge);
+        saveBun();
+    };
     function closeEdge() { curEdge = null; panel.style.display = 'none'; }
     var lastRemember = 0;
     function setStyle(patch) {
