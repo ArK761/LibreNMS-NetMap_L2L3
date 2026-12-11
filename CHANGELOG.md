@@ -311,3 +311,6 @@
 
 ## 0.14.7
 - Locations dialog: a location with two or more sub-locations has a "split" button; every sub-location becomes a top-level location with its own frame (named after the former parent).
+
+## 0.14.8
+- All devices from LibreNMS are drawn with the same width (the widest one), not only those of one location; own objects keep their size.

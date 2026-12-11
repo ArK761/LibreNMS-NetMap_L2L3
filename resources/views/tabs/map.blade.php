@@ -1345,23 +1345,16 @@
     function saveLoc() { saveStylesSoon(); applyLoc(); network.redraw(); fillLocView(); if (locDlg.style.display !== 'none') drawLocDlg(); }
 
     /** Collapsed locations: members hidden, one building node instead, links to the rest of the map merged into one line "N links". */
-    /** Devices of one location are like units in a rack: all get the width of the widest one (the centre stays; groups are re-aligned left by tidyGroups). */
+    /** All devices from LibreNMS are drawn with the same width (the widest one); own objects keep their size. */
     function equalizeRacks() {
-        var upd = [];
-        function members(l) { return l.members.filter(function (id) { var n = nodes.get(id); return n && n._pn; }); }
-        var want = {};
-        locs.forEach(function (l) {
-            var ids = members(l), w = 0;
-            ids.forEach(function (id) { w = Math.max(w, nodes.get(id)._w); });
-            ids.forEach(function (id) { want[id] = w; });
+        var all = nodes.get({filter: function (n) { return n._pn; }}), w = 0, upd = [];
+        all.forEach(function (n) { w = Math.max(w, n._w); });
+        all.forEach(function (n) {
+            var cur = Math.max(n._w, n._minW || 0);
+            if (cur === w) return;
+            upd.push({id: n.id, image: panelSvg(n._pn, w), _minW: w});
         });
-        nodes.get({filter: function (n) { return n._pn; }}).forEach(function (n) {
-            var w = want[n.id] || 0, cur = Math.max(n._w, n._minW || 0), tgt = Math.max(n._w, w);
-            if (tgt === cur) return;
-            upd.push({id: n.id, image: panelSvg(n._pn, tgt), _minW: w});
-        });
-        if (!upd.length) return;
-        nodes.update(upd);
+        if (upd.length) nodes.update(upd);
     }
 
     function applyLoc() {
