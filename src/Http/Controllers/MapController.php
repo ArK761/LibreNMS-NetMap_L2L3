@@ -287,7 +287,9 @@ class MapController extends Controller
     private function layout($user, string $map, bool $all = false): array
     {
         try {
-            $row = DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => (int) $user->user_id, 'map' => $map])->first();
+            $row = DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => (int) $user->user_id, 'map' => $map])->first()
+                // a user who never arranged the map starts from the newest arrangement of a colleague (positions only mean something for devices the user may see anyway)
+                ?? DB::connection(P::DB_CONNECTION)->table('layouts')->where('map', $map)->orderByDesc('updated_at')->first();
         } catch (Throwable) {
             $row = null;
         }

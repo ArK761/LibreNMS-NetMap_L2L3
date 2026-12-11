@@ -9,7 +9,7 @@ Plugin for [LibreNMS](https://www.librenms.org/): dynamic **L2 map** (switches a
 - L2: links from Oxidized configs (Dell, MikroTik, ...) + LLDP/CDP (`links`), trunk/access, VLANs, port utilisation. No STP.
 - L3: IPv4 only (`ipv4_addresses`, `ipv4_networks`), point-to-point /30 and /31 as a direct link. No OSPF, BGP, IPv6, VRF.
 - Manual nodes, links and subnets for devices without config (e.g. Kerio firewall).
-- Dynamic map, saved layout per user, export PNG / SVG / PDF (large formats) / JSON / draw.io.
+- Dynamic map, saved layout per user (a new user starts from the newest layout of a colleague), export PNG / SVG / PDF (large formats) / JSON / draw.io.
 
 ## Installation (first time, on the LibreNMS server)
 The package is not on Packagist, so Composer has to be told where it is. Put the repository into the **global**

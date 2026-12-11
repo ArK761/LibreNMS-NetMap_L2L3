@@ -267,3 +267,6 @@
 
 ## 0.11.7
 - A cable added from the port-channel panel (and a link edited in the dialog) shows up in the list and on the map as soon as the map has reloaded - no fixed delay, no manual refresh.
+
+## 0.12.0
+- A user who has never arranged the map starts from the newest arrangement (positions, groups, locations, port-channels) saved by a colleague instead of a tiny automatic circle. The first change they make is saved as their own layout.
