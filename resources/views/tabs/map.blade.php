@@ -1672,6 +1672,7 @@
         return edges.get().filter(function (e) {
             if (e._agg || e._raw.kind === 'agg' || e.id.indexOf('e:s') === 0) return false;   // merged location lines and "?" stubs
             if (!((a[e.from] && z[e.to]) || (z[e.from] && a[e.to]))) return false;
+            if (styles[e.id] && styles[e.id].hidden && !(cur && cur.members.indexOf(e.id) >= 0)) return false;   // hidden by the user = gone
             if (bundles.some(function (x) { return x.src === e.id; })) return false;   // the logical link itself is not a member
             var o = bunOfEdge(e.id); return !o || o === cur;
         });
@@ -1696,9 +1697,11 @@
         var have = {}; (b ? b.members : []).forEach(function (m) { have[m] = 1; });
         var rows = cand.map(function (e) {
             return '<label style="display:block;font-weight:normal"><input type="checkbox" class="nb-m" value="' + lesc(e.id) + '"' + ((b ? have[e.id] : true) ? ' checked' : '') + '> ' + lesc(edgeLabel(e)) +
-                (e._raw.source !== 'manual' ? ' <span class="text-muted small" title="' + lesc(TXT.bun_auto_tip) + '">(' + lesc(TXT.bun_auto) + ' · ' + lesc(e._raw.protocol || 'LibreNMS') + (e._raw.kind === 'lag' ? ', Po' : '') + ')</span>' : '') + (e._raw.source === 'manual' ? ' <span class="text-muted small">(' + lesc(ED.manual_tag) + ')</span>' + (window.netmapEditLink ? ' <a href="#" class="nb-edit small" data-e="' + lesc(e.id) + '"><i class="fa fa-pencil"></i> ' + lesc(ED.edit) + '</a> <a href="#" class="nb-del small text-danger" data-e="' + lesc(e.id) + '"><i class="fa fa-trash"></i> ' + lesc(ED.delete) + '</a>' : '') : '') + '</label>';
+                (e._raw.source !== 'manual' ? ' <span class="text-muted small" title="' + lesc(TXT.bun_auto_tip) + '">(' + lesc(TXT.bun_auto) + ' · ' + lesc(e._raw.protocol || 'LibreNMS') +  (e._raw.kind === 'lag' ? ', Po' : '') + ')</span> <a href="#" class="nb-hide small text-danger" data-e="' + lesc(e.id) + '"><i class="fa fa-eye-slash"></i> ' + lesc(ED.hide) + '</a>' : '') + (e._raw.source === 'manual' ? ' <span class="text-muted small">(' + lesc(ED.manual_tag) + ')</span>' + (window.netmapEditLink ? ' <a href="#" class="nb-edit small" data-e="' + lesc(e.id) + '"><i class="fa fa-pencil"></i> ' + lesc(ED.edit) + '</a> <a href="#" class="nb-del small text-danger" data-e="' + lesc(e.id) + '"><i class="fa fa-trash"></i> ' + lesc(ED.delete) + '</a>' : '') : '') + '</label>';
         }).join('');
         $('nb-members').onclick = function (ev) {   // edit the port / speed of a manual link without leaving the panel
+            var h = ev.target.closest ? ev.target.closest('.nb-hide') : null;
+            if (h) { ev.preventDefault(); hideLinks([h.getAttribute('data-e')]); return; }
             var d = ev.target.closest ? ev.target.closest('.nb-del') : null;
             if (d) {   // delete the manual cable itself
                 ev.preventDefault(); var oo = edges.get(d.getAttribute('data-e')); if (!oo || !oo._raw || !oo._raw.manual_id || !confirm(ED.confirm_del)) return;
@@ -1762,13 +1765,22 @@
     }
     if ($('nb-nsp')) { $('nb-npa').oninput = $('nb-npb').oninput = $('nb-npa').onchange = $('nb-npb').onchange = bunAutoSpeed; $('nb-nsp').oninput = function () { this.dataset.manual = this.value ? '1' : ''; }; }
     if ($('nb-na')) { $('nb-na').onchange = function () { fillBunPorts('a'); }; $('nb-nb').onchange = function () { fillBunPorts('b'); }; }
+    function hideLinks(ids, quiet) {   // automatic links come from LibreNMS and cannot be deleted: hide them (and take them out of the port-channel)
+        if (!quiet) remember();
+        ids.forEach(function (id) { styles[id] = Object.assign({}, styles[id] || {}, {hidden: true}); redrawEdge(id); });
+        bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return ids.indexOf(m) < 0; }); });
+        saveBun(); window.netmapBunRefresh();
+    }
     $('nb-all').onclick = function (e) { e.preventDefault(); document.querySelectorAll('#nb-members .nb-m').forEach(function (c) { c.checked = true; }); };
     $('nb-none').onclick = function (e) { e.preventDefault(); document.querySelectorAll('#nb-members .nb-m').forEach(function (c) { c.checked = false; }); };   // then "Save": nothing stays in the port-channel
     if ($('nb-delall')) $('nb-delall').onclick = function (e) {   // delete every manual cable of this port-channel (automatic ones cannot be deleted)
         e.preventDefault(); if (!bunDlg) return;
-        var list = Array.prototype.slice.call(document.querySelectorAll('#nb-members .nb-m:checked')).map(function (c) { return edges.get(c.value); }).filter(function (o) { return o && o._raw && o._raw.manual_id; });
-        if (!list.length || !confirm(TXT.bun_delall_q.replace('%n', list.length))) return;
+        var all = Array.prototype.slice.call(document.querySelectorAll('#nb-members .nb-m:checked')).map(function (c) { return edges.get(c.value); }).filter(Boolean);
+        var list = all.filter(function (o) { return o._raw && o._raw.manual_id; }), auto = all.filter(function (o) { return !(o._raw && o._raw.manual_id); });
+        if (!all.length || !confirm(TXT.bun_delall_q.replace('%n', list.length).replace('%a', auto.length))) return;
         remember();
+        if (auto.length) hideLinks(auto.map(function (o) { return o.id; }), true);
+        if (!list.length) return;
         Promise.all(list.map(function (o) { return post({action: 'delete_link', id: o._raw.manual_id}); })).then(function () {
             var ids = list.map(function (o) { return o.id; });
             bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return ids.indexOf(m) < 0; }); });

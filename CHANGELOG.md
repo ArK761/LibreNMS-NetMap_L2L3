@@ -238,3 +238,6 @@
 
 ## 0.10.13
 - Port-channel panel: automatic links (from LibreNMS LLDP/CDP) are labelled "automatic · protocol" with a tooltip, so it is clear where each row comes from.
+
+## 0.10.14
+- Port-channel panel: "delete all ticked" now also gets rid of automatic links - they come from LibreNMS and cannot be deleted, so they are hidden (and never offered again); each automatic row has its own "Hide". Show them again with "Show hidden links".

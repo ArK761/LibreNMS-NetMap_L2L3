@@ -142,7 +142,7 @@ return [
         'bun_all' => 'označiť všetky',
         'bun_none_all' => 'odznačiť všetky (a Uložiť = vybrať z port-channelu)',
         'bun_delall' => 'zmazať všetky zaškrtnuté káble',
-        'bun_delall_q' => 'Naozaj zmazať %n ručných káblov? Automatické linky sa nezmažú.',
+        'bun_delall_q' => 'Zmazať %n ručných káblov a skryť %a automatických liniek (tie sa z LibreNMS zmazať nedajú, len skryť; vrátiš ich cez „Zobraziť skryté linky“)?',
         'bun_auto' => 'automatická',
         'bun_auto_tip' => 'Nájdená automaticky z LibreNMS (LLDP/CDP susedia portov). Nie je to ručná linka; nezaškrtnutá ostane na mape ako samostatná čiara.',
         'nothing_undo' => 'Nie je čo vrátiť.',
