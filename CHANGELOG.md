@@ -229,3 +229,6 @@
 - Manual link without a speed takes it from the LibreNMS ports (smaller side of a cable, sum of the member ports of a port-channel); the port-channel then shows the summed speed automatically.
 - New cable in the port-channel panel: the speed field fills itself from the chosen ports.
 - Ports that already have a cable are no longer suggested for a new cable.
+
+## 0.10.11
+- Port-channel panel: "Delete" next to every manual cable (removes the cable itself and takes it out of the port-channel).

@@ -346,7 +346,7 @@
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
             'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
-    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
+    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
@@ -1695,9 +1695,19 @@
         var have = {}; (b ? b.members : []).forEach(function (m) { have[m] = 1; });
         var rows = cand.map(function (e) {
             return '<label style="display:block;font-weight:normal"><input type="checkbox" class="nb-m" value="' + lesc(e.id) + '"' + ((b ? have[e.id] : true) ? ' checked' : '') + '> ' + lesc(edgeLabel(e)) +
-                (e._raw.source === 'manual' ? ' <span class="text-muted small">(' + lesc(ED.manual_tag) + ')</span>' + (window.netmapEditLink ? ' <a href="#" class="nb-edit small" data-e="' + lesc(e.id) + '"><i class="fa fa-pencil"></i> ' + lesc(ED.edit) + '</a>' : '') : '') + '</label>';
+                (e._raw.source === 'manual' ? ' <span class="text-muted small">(' + lesc(ED.manual_tag) + ')</span>' + (window.netmapEditLink ? ' <a href="#" class="nb-edit small" data-e="' + lesc(e.id) + '"><i class="fa fa-pencil"></i> ' + lesc(ED.edit) + '</a> <a href="#" class="nb-del small text-danger" data-e="' + lesc(e.id) + '"><i class="fa fa-trash"></i> ' + lesc(ED.delete) + '</a>' : '') : '') + '</label>';
         }).join('');
         $('nb-members').onclick = function (ev) {   // edit the port / speed of a manual link without leaving the panel
+            var d = ev.target.closest ? ev.target.closest('.nb-del') : null;
+            if (d) {   // delete the manual cable itself
+                ev.preventDefault(); var oo = edges.get(d.getAttribute('data-e')); if (!oo || !oo._raw || !oo._raw.manual_id || !confirm(ED.confirm_del)) return;
+                post({action: 'delete_link', id: oo._raw.manual_id}).then(function (r) {
+                    if (!r.ok) { msg(TXT.error); return; }
+                    remember(); bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return m !== oo.id; }); });
+                    saveStylesSoon(); load(true); setTimeout(window.netmapBunRefresh, 900);
+                }).catch(function () { msg(TXT.error); });
+                return;
+            }
             var a = ev.target.closest ? ev.target.closest('.nb-edit') : null; if (!a) return; ev.preventDefault();
             var o = edges.get(a.getAttribute('data-e')); if (o && window.netmapEditLink) window.netmapEditLink(o.from, o.to, o._raw);
         };
