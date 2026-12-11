@@ -241,3 +241,7 @@
 
 ## 0.10.14
 - Port-channel panel: "delete all ticked" now also gets rid of automatic links - they come from LibreNMS and cannot be deleted, so they are hidden (and never offered again); each automatic row has its own "Hide". Show them again with "Show hidden links".
+
+## 0.11.0
+- Port-channel panel saves every change by itself (no Save button); the port-channel is created as soon as you press "Port-channel" and its links are pre-ticked. Deleting asks once.
+- Fix: an endless redraw loop when a port-channel member link was hidden (the page got slow). Hidden links stay hidden after the vertical-link refresh.

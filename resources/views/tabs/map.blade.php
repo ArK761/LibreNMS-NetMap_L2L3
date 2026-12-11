@@ -119,7 +119,6 @@
             <button type="button" class="btn btn-default btn-sm" id="nb-nadd"><i class="fa fa-plus"></i> {{ $t('map.bun_nadd') }}</button>
         </div>
         @endif
-        <button class="btn btn-primary btn-sm" id="nb-save"><i class="fa fa-check"></i> {{ $t('map.bun_save') }}</button>
         <button class="btn btn-danger btn-sm" id="nb-delete"><i class="fa fa-trash"></i> {{ $t('map.bun_delete') }}</button>
     </div>
 </div>
@@ -1156,7 +1155,7 @@
         var ch = Object.keys(out).filter(function (id) { return !vertSet[id]; }).concat(Object.keys(vertSet).filter(function (id) { return !out[id]; }));
         if (ch.length) {   // only when the set changes: switch those vis lines to invisible / back
             vertSet = out;
-            setTimeout(function () { edges.update(ch.map(function (id) { var o = edges.get(id); return o ? toEdge(o._raw) : null; }).filter(Boolean)); applyLoc(); }, 0);
+            setTimeout(function () { edges.update(ch.map(function (id) { var o = edges.get(id); if (!o) return null; var t = toEdge(o._raw); t.hidden = o.hidden; return t; }).filter(Boolean)); }, 0);   // keep it hidden when a location / port-channel hides it
         }
     }
     // grab a vertical line with the left mouse button and drag it left / right
@@ -1723,20 +1722,24 @@
         var U = units(); if (U.length !== 2) return;
         var real = function (u) { return u.ids.filter(function (id) { var n = nodes.get(id); return n && (n._dev || n._own); }); };
         bunDlg = {id: null, a: real(U[0]), b: real(U[1])}; if (!bunDlg.a.length || !bunDlg.b.length) return;
-        curBun = null; drawBun(null);
+        remember();   // the port-channel exists at once (the panel saves by itself); links between the sides are ticked
+        var nb = {id: newBunId(), name: '', a: bunDlg.a, b: bunDlg.b, members: bunCandidates(bunDlg.a, bunDlg.b, null).map(function (e) { return e.id; }), color: null, open: false, bend: 0};
+        bundles.push(nb); curBun = nb.id; saveBun(); openBun(nb);
     };
     $('nb-close').onclick = function () { $('netmap-bun').style.display = 'none'; bunDlg = null; curBun = null; network.redraw(); };
-    $('nb-save').onclick = function () {
-        if (!bunDlg) return;
-        var members = Array.prototype.slice.call(document.querySelectorAll('#nb-members .nb-m:checked')).map(function (c) { return c.value; });
-        remember();
-        var b = bunDlg.id ? bunById(bunDlg.id) : null;
-        if (!b) { b = {id: newBunId(), name: '', a: bunDlg.a, b: bunDlg.b, members: [], color: null, open: false}; bundles.push(b); }
-        b.name = $('nb-name').value.trim().slice(0, 80); b.members = members; b.open = $('nb-open').checked;
+    var bunStamp = 0, bunTimer = null;
+    function persistBun() {   // every change in the panel is saved at once (no Save button)
+        var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return;
+        if (Date.now() - bunStamp > 1500) remember(); bunStamp = Date.now();
+        b.name = $('nb-name').value.trim().slice(0, 80); b.open = $('nb-open').checked;
+        b.members = Array.prototype.slice.call(document.querySelectorAll('#nb-members .nb-m:checked')).map(function (c) { return c.value; });
         b.bend = (parseInt($('nb-bend').value, 10) || 0) / 100;
         b.color = $('nb-color').value === '#6f42c1' ? null : $('nb-color').value;
-        curBun = b.id; bunDlg = {id: b.id, a: b.a, b: b.b}; saveBun(); drawBun(b);
-    };
+        saveBun();
+    }
+    $('nb-name').oninput = function () { clearTimeout(bunTimer); bunTimer = setTimeout(persistBun, 500); };
+    ['nb-color', 'nb-open', 'nb-bend'].forEach(function (id) { $(id).onchange = persistBun; });
+    $('nb-members').addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('nb-m')) persistBun(); });
     window.netmapBunRefresh = function () { if (bunDlg && $('netmap-bun').style.display !== 'none') drawBun(bunDlg.id ? bunById(bunDlg.id) : null); };
     var bunPortCache = {};
     function fillBunPorts(side) {   // suggest the real port names of the chosen device (from LibreNMS / Oxidized)
@@ -1802,7 +1805,6 @@
             if (!r.ok) { msg(ED['err_' + r.error] || TXT.error); return; }
             var eid = 'e:m' + r.id, b = bunDlg.id ? bunById(bunDlg.id) : null;
             if (b) { remember(); b.members.push(eid); saveStylesSoon(); }
-            else { bunDlg.pending = (bunDlg.pending || []).concat([eid]); }
             $('nb-npa').value = ''; $('nb-npb').value = ''; $('nb-nsp').value = ''; $('nb-nsp').dataset.manual = ''; load(true);
             setTimeout(function () { if (bunDlg) { var cb = bunDlg.id ? bunById(bunDlg.id) : null; drawBun(cb); (bunDlg.pending || []).forEach(function (x) { var c = document.querySelector('#nb-members .nb-m[value="' + x + '"]'); if (c) c.checked = true; }); } }, 900);
         }).catch(function () { msg(TXT.error); });
