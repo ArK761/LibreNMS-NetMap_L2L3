@@ -184,3 +184,6 @@
 
 ## 0.9.4
 - Right click on a device: menu "Put into location: <path>", "New location...", "Take out of location".
+
+## 0.9.5
+- Checkbox "Show locations" (off = clean map without frames, collapsed locations open) and "Highlight links between locations" (links between different top level locations orange and thicker). Both remembered in the browser.

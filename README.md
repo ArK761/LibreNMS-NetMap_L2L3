@@ -72,6 +72,7 @@ Button **Locations** on the map (every user has own locations, like groups and t
   devices; a group always goes whole. A device is in one location only (the most specific one).
 - On the map every location is a coloured frame with its name (outer levels bigger). **Drag the name** = move everything
   in the location. **Double click the name** = collapse it.
+- **Show locations** (checkbox): off = a clean map without frames (everything open). **Highlight links between locations**: links between two different sites (top level) are orange and thicker.
 - **Right click on a device** → *Put into location: …* (the whole group / all selected go together), *New location…*, *Take out of location*.
 - **Collapsed** location = one building icon "Name (N)"; links to the rest of the map are merged into one line
   **"N links"** with the summed speed. Double click the building = open it; dragging it moves its devices along.

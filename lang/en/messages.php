@@ -116,6 +116,8 @@ return [
         'ed_ungroup1_tip' => 'Takes only the selected devices (Ctrl+click) out of their group, the others stay together. To add: select the group + the device and press Group.',
         'loc_put' => 'Put into location:',
         'loc_newhere' => 'New location…',
+        'loc_show_frames' => 'Show locations',
+        'loc_mark' => 'Highlight links between locations',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',

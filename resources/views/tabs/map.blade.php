@@ -64,6 +64,8 @@
         <button class="btn btn-default btn-sm" id="netmap-loc-btn" title="{{ $t('map.loc_tip') }}"><i class="fa fa-building"></i> {{ $t('map.loc') }}</button>
     </div>
     <select id="netmap-locview" class="form-control input-sm" style="display: inline-block; width: auto; height: 30px"></select>
+    <label class="checkbox-inline"><input type="checkbox" id="netmap-locshow"> {{ $t('map.loc_show_frames') }}</label>
+    <label class="checkbox-inline"><input type="checkbox" id="netmap-locmark"> {{ $t('map.loc_mark') }}</label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-snap"> {{ $t('map.snap') }}</label>
     <label class="checkbox-inline"><input type="checkbox" id="netmap-showhidden"> {{ $t('map.ed_show_hidden') }}</label>
     <span class="text-muted small" id="netmap-selinfo" style="margin-left: 8px"></span>
@@ -314,7 +316,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'loc_put' => $t('map.loc_put'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -1172,7 +1174,10 @@
     function locAll(l) { var out = l.members.slice(); locKids(l.id).forEach(function (k) { out = out.concat(locAll(k)); }); return out; }
     function locPath(l) { return locChain(l).map(function (x) { return x.name; }).join(' › '); }
     function locColor(l) { return l.color || LOC_COLORS[locDepth(l) % 4]; }
+    var showLoc = localStorage.getItem('netmap.locshow') !== '0', markLoc = localStorage.getItem('netmap.locmark') === '1';
+    function locTop(nid) { var l = locOf(nid); return l ? locChain(l)[0].id : null; }
     function locRep(nid) {   // the top-most collapsed location the node is in (the node is drawn as that location)
+        if (!showLoc) return null;
         var l = locOf(nid); if (!l) return null;
         var c = locChain(l); for (var i = 0; i < c.length; i++) if (c[i].collapsed) return c[i];
         return null;
@@ -1186,7 +1191,7 @@
 
     /** Collapsed locations: members hidden, one building node instead, links to the rest of the map merged into one line "N links". */
     function applyLoc() {
-        var upd = [], repOf = {};
+        var upd = [], repOf = {}, eupd = [];
         nodes.get().forEach(function (n) {
             if (n._loc) return;
             var r = locRep(n.id), want = r ? true : !!n._baseHidden;
@@ -1211,9 +1216,17 @@
             if (nodes.get(nid)) nodes.update(o); else { o.x = Math.round(cx / ids.length); o.y = Math.round(cy / ids.length); nodes.add(o); }
         });
         nodes.get({filter: function (n) { return n._loc && !have[n.id]; }}).forEach(function (n) { nodes.remove(n.id); });
-        var agg = {}, eupd = [], haveE = {};
+        var agg = {}, haveE = {};
         edges.get().forEach(function (e) {
             if (e._agg) return;
+            if (markLoc && !e._baseHidden && e._shape !== undefined) {   // links between two different sites (top level locations): orange and thicker
+                var ta = locTop(e.from), tb = locTop(e.to);
+                if (ta && tb && ta !== tb) {
+                    var mk = {id: e.id, _color: '#e67e22', width: Math.max(e.width || 1, 3) + 1};
+                    if (e._shape !== 'elbow_h' && e._shape !== 'elbow_v' && !e._vert) mk.color = {color: '#e67e22', highlight: '#337ab7', hover: '#337ab7'};
+                    eupd.push(mk);
+                }
+            }
             var a = repOf[e.from] ? 'l:' + repOf[e.from] : e.from, b = repOf[e.to] ? 'l:' + repOf[e.to] : e.to, col = a !== e.from || b !== e.to;
             var want = col ? true : !!e._baseHidden;
             if (!!e.hidden !== want) eupd.push({id: e.id, hidden: want});
@@ -1235,7 +1248,7 @@
     /** Frames of the open locations (outer ones bigger), with the name; also used by the export. */
     var locHits = [];
     function locFrames() {
-        var out = [];
+        var out = []; if (!showLoc) return out;
         locSorted().forEach(function (l) {
             if (!locOpen(l)) return;
             var ids = locAll(l).filter(function (id) { var n = nodes.get(id); return n && !n.hidden; });
@@ -1314,6 +1327,9 @@
             locSorted().map(function (l) { return '<option value="' + l.id + '">' + lesc(TXT.loc_only + ': ' + locPath(l)) + '</option>'; }).join('');
         locView.disabled = !locs.length;
     }
+    var cbShow = $('netmap-locshow'), cbMark = $('netmap-locmark'); cbShow.checked = showLoc; cbMark.checked = markLoc;
+    cbShow.onchange = function () { showLoc = cbShow.checked; localStorage.setItem('netmap.locshow', showLoc ? '1' : '0'); rerender(); network.redraw(); };
+    cbMark.onchange = function () { markLoc = cbMark.checked; localStorage.setItem('netmap.locmark', markLoc ? '1' : '0'); rerender(); network.redraw(); };
     locView.onchange = function () {
         var v = locView.value; if (!v) return;
         remember();
