@@ -1582,13 +1582,14 @@
             var d = {x: dx / L, y: dy / L}, off = (i - 1) * 16, nx = -d.y * off, ny = d.x * off;
             var oa = clampIn(A, {x: ca.x + (b.dx || 0), y: ca.y + (b.dy || 0)}), ob = clampIn(B, {x: cb.x + (b.dx || 0), y: cb.y + (b.dy || 0)});
             var p1 = rayExit(A, oa, d), p2 = rayExit(B, ob, {x: -d.x, y: -d.y}), n = 0, sp = 0;
-            b.members.forEach(function (m) { var e = edges.get(m); if (e && !e._agg) { n++; sp += (e._raw && e._raw.speed) || 0; } });
+            var each = {};
+            b.members.forEach(function (m) { var e = edges.get(m); if (e && !e._agg) { n++; var v = (e._raw && e._raw.speed) || 0; sp += v; each[v] = 1; } });
             var se = b.src && edges.get(b.src); if (se && !n) sp += (se._raw && se._raw.speed) || 0; else if (se) sp = sp || ((se._raw && se._raw.speed) || 0);
             p1 = {x: p1.x + nx, y: p1.y + ny}; p2 = {x: p2.x + nx, y: p2.y + ny};
             var mid0 = {x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2}, bd = b.bend || 0, Ln = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2)) || 1;
             var ctrl = bd ? {x: mid0.x - d.y * bd * Ln, y: mid0.y + d.x * bd * Ln} : null;   // control point of the quadratic curve
             out.push({b: b, p1: p1, p2: p2, ctrl: ctrl, mid: ctrl ? {x: (p1.x + 2 * ctrl.x + p2.x) / 4, y: (p1.y + 2 * ctrl.y + p2.y) / 4} : mid0, n: n, speed: sp, color: b.color || '#6f42c1', width: Math.min(14, 3 + n * 1.3),
-                label: (b.name || TXT.bun_default) + (n ? ' ×' + n : '') + (sp ? ' · ' + speedShort(sp) : '')});
+                label: (b.name || TXT.bun_default) + (n ? ' ' + (Object.keys(each).length === 1 && sp && n > 1 ? n + '×' + speedShort(sp / n) : '×' + n) : '') + (sp ? (n > 1 ? ' = ' : ' · ') + speedShort(sp) : '')});
         });
         return out;
     }

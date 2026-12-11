@@ -218,3 +218,6 @@
 
 ## 0.10.7
 - Port-channel panel: "Edit" next to every manual physical link (change ports, speed, note) without leaving the panel; the list refreshes after saving.
+
+## 0.10.8
+- Port-channel label shows the arithmetic: "PortChannel 2×10G = 20G" (same member speeds), otherwise "×N = sum".
