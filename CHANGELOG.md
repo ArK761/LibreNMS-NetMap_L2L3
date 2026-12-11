@@ -296,3 +296,6 @@
 
 ## 0.14.2
 - Location frames: visible white grips (squares) on the left, right and bottom edge and at the bottom corners; the hit zone is about 28 px on screen at any zoom, so they are easy to grab.
+
+## 0.14.3
+- Location frames: the grips are gone. Hold the right mouse button on the frame (its name band or border) and turn the mouse wheel: the frame grows / shrinks evenly on all sides (never over another location or a foreign device).

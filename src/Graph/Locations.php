@@ -13,12 +13,12 @@ class Locations
     public const DEPTH = 4;
 
     /** @return array<int, array{id: string, name: string, parent: ?string, color: ?string, collapsed: bool, members: string[]}> */
-    /** Extra room (px) the user pulled out on the left / right / bottom edge of a location frame. */
+    /** Extra room (px) the user added around a location frame (right mouse button + wheel). */
     private static function extra(mixed $in): array
     {
         $in = is_array($in) ? $in : [];
         $o = [];
-        foreach (['l', 'r', 'b'] as $k) {
+        foreach (['a'] as $k) {
             $v = is_numeric($in[$k] ?? null) ? (int) round((float) $in[$k]) : 0;
             $o[$k] = max(0, min(5000, $v));
         }

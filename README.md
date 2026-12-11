@@ -116,4 +116,4 @@ this repository with `lnms plugin:add`, updates its database and clears the view
 GPL-3.0, see [LICENSE](LICENSE).
 
 ### Backups tab
-The "Zálohy" tab (editors/admins) lists every saved state of the shared map (the newest 300), shows its configuration and the difference to the current map, downloads it as JSON, restores it, and makes a manual backup with a note. Location frames can be enlarged by dragging their left, right or bottom edge.
+The "Zálohy" tab (editors/admins) lists every saved state of the shared map (the newest 300), shows its configuration and the difference to the current map, downloads it as JSON, restores it, and makes a manual backup with a note. Location frames can be enlarged or shrunk: hold the right mouse button on the frame (name band or border) and turn the wheel.

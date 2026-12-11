@@ -1431,8 +1431,8 @@
             var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
             ids.forEach(function (id) { var bb = network.getBoundingBox(id); x1 = Math.min(x1, bb.left); y1 = Math.min(y1, bb.top); x2 = Math.max(x2, bb.right); y2 = Math.max(y2, bb.bottom); });
             var d = locDepth(l), pad = 16 + 20 * (3 - Math.min(3, d)), top = pad + 24;
-            var ex = l.ex || {};   // extra room the user pulled out on the left / right / bottom edge
-            out.push({id: l.id, title: l.name, color: locColor(l), depth: d, ids: ids, x: x1 - pad - (ex.l || 0), y: y1 - top, w: x2 - x1 + 2 * pad + (ex.l || 0) + (ex.r || 0), h: y2 - y1 + pad + top + (ex.b || 0)});
+            var ex = l.ex || {};   // extra room the user added (right mouse button on the frame + wheel)
+            out.push({id: l.id, title: l.name, color: locColor(l), depth: d, ids: ids, x: x1 - pad - (ex.a || 0), y: y1 - top - (ex.a || 0), w: x2 - x1 + 2 * pad + 2 * (ex.a || 0), h: y2 - y1 + pad + top + 2 * (ex.a || 0)});
         });
         // a parent always contains the (enlarged) frames of its sub-locations
         out.slice().sort(function (a, b) { return b.depth - a.depth; }).forEach(function (k) {
@@ -1444,7 +1444,7 @@
         return out;
     }
     network.on('beforeDrawing', function (ctx) {
-        locHits = []; locEdges = [];
+        locHits = [];
         locFrames().forEach(function (f) {
             ctx.save(); ctx.strokeStyle = f.color; ctx.lineWidth = 2.2 - f.depth * .5; ctx.globalAlpha = 1; ctx.fillStyle = f.color;
             ctx.globalAlpha = .045; ctx.fillRect(f.x, f.y, f.w, f.h); ctx.globalAlpha = 1;
@@ -1455,24 +1455,9 @@
             ctx.fillStyle = f.color; ctx.fillRect(f.x, f.y, tw, 24);
             ctx.fillStyle = '#ffffff'; ctx.fillText('▾ ' + f.title, f.x + 7, f.y + 12.5); ctx.restore();
             locHits.push({id: f.id, x: f.x, y: f.y, w: f.w, h: 24, ids: f.ids});
-            if (ADMIN) {   // grips to enlarge the frame: visible squares on the edges, hit zones sized in screen pixels (so they stay easy to hit at any zoom)
-                var sc = network.getScale() || 1, g = Math.max(8, 14 / sc), q = Math.max(5, 9 / sc), my = f.y + 24 + (f.h - 24) / 2;
-                locEdges.push({id: f.id, side: 'r', x: f.x + f.w - g, y: f.y + 24, w: 2 * g, h: f.h - 24 - g}, {id: f.id, side: 'l', x: f.x - g, y: f.y + 24, w: 2 * g, h: f.h - 24 - g},
-                    {id: f.id, side: 'b', x: f.x + g, y: f.y + f.h - g, w: f.w - 2 * g, h: 2 * g}, {id: f.id, side: 'br', x: f.x + f.w - g, y: f.y + f.h - g, w: 2 * g, h: 2 * g},
-                    {id: f.id, side: 'bl', x: f.x - g, y: f.y + f.h - g, w: 2 * g, h: 2 * g});
-                ctx.save(); ctx.fillStyle = '#ffffff'; ctx.strokeStyle = f.color; ctx.lineWidth = 1.6 / sc;
-                [[f.x + f.w, my], [f.x, my], [f.x + f.w / 2, f.y + f.h], [f.x + f.w, f.y + f.h], [f.x, f.y + f.h]].forEach(function (c) { ctx.beginPath(); ctx.rect(c[0] - q / 2, c[1] - q / 2, q, q); ctx.fill(); ctx.stroke(); });
-                ctx.restore();
-            }
         });
     });
-    var locEdges = [], edrag = null;
-    function edgeHit(e) {
-        var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top});
-        for (var i = locEdges.length - 1; i >= 0; i--) { var h = locEdges[i]; if (c.x >= h.x && c.x <= h.x + h.w && c.y >= h.y && c.y <= h.y + h.h) return {h: h, c: c}; }
-        return null;
-    }
-    var CUR = {r: 'ew-resize', l: 'ew-resize', b: 'ns-resize', br: 'nwse-resize', bl: 'nesw-resize'};
+    var locEdges = [], rgrow = null;
     function locHit(e) {
         var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top});
         for (var i = locHits.length - 1; i >= 0; i--) { var h = locHits[i]; if (c.x >= h.x && c.x <= h.x + h.w && c.y >= h.y && c.y <= h.y + h.h) return {h: h, c: c}; }
@@ -1494,43 +1479,39 @@
             return rectHit(moved, {x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top}, 4);
         });
     }
+    // frame size: hold the right mouse button on the frame (its name band or border) and turn the wheel
+    function frameAt(e) {
+        var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top}), tol = 10 / (network.getScale() || 1), best = null;
+        locFrames().forEach(function (f) {
+            var inb = c.x >= f.x - tol && c.x <= f.x + f.w + tol && c.y >= f.y - tol && c.y <= f.y + f.h + tol, inner = c.x > f.x + tol && c.x < f.x + f.w - tol && c.y > f.y + 24 && c.y < f.y + f.h - tol;
+            if (inb && !inner && (!best || f.depth >= best.depth)) best = f;
+        });
+        return best;
+    }
+    function growFrame(id, d) {
+        var l = locById(id); if (!l) return; l.ex = {a: Math.max(0, Math.min(3000, ((l.ex && l.ex.a) || 0) + d))};
+        network.redraw();
+    }
     canvasEl.addEventListener('pointerdown', function (e) {
+        if (e.button === 2 && ADMIN) { var f = frameAt(e); if (f) { remember(); rgrow = {id: f.id, moved: false}; e.stopPropagation(); e.preventDefault(); } return; }
         if (e.button !== 0) return;
-        var eg = edgeHit(e);
-        if (eg && !nodeUnder(e)) {
-            var lo = locById(eg.h.id); lo.ex = lo.ex || {}; remember();
-            edrag = {l: lo, side: eg.h.side, last: eg.c, ex: {l: lo.ex.l || 0, r: lo.ex.r || 0, b: lo.ex.b || 0}, moved: false};
-            e.stopPropagation(); e.preventDefault(); return;
-        }
         var t = locHit(e); if (!t) return;
         ldrag = {id: t.h.id, ids: t.h.ids, last: t.c, moved: false}; remember(); network.selectNodes(t.h.ids); updAlign();
         e.stopPropagation(); e.preventDefault();
     }, true);
     canvasEl.addEventListener('mousedown', function (e) { if (ldrag) { e.stopPropagation(); e.preventDefault(); } }, true);
+    canvasEl.addEventListener('wheel', function (e) {
+        if (!rgrow) return;
+        var l = locById(rgrow.id), before = (l.ex && l.ex.a) || 0, was = locFrames().filter(function (f) { return f.id === rgrow.id; })[0];
+        growFrame(rgrow.id, (e.deltaY < 0 ? 1 : -1) * 20);
+        var me = locFrames().filter(function (f) { return f.id === rgrow.id; })[0], grew = ((l.ex && l.ex.a) || 0) > before;
+        if (grew && me && (locFrames().some(function (f) { return f.id !== me.id && !locChain(locById(f.id)).some(function (a) { return a.id === me.id; }) && !locChain(l).some(function (a) { return a.id === f.id; }) && rectHit(me, f, 4); }))) l.ex = {a: before};
+        rgrow.moved = true; network.redraw(); e.preventDefault(); e.stopPropagation(); lastWheel = Date.now();
+    }, {capture: true, passive: false});
+    canvasEl.addEventListener('contextmenu', function (e) { if (rgrow || (ADMIN && frameAt(e))) e.preventDefault(); });
+    document.addEventListener('pointerup', function (e) { if (rgrow && e.button === 2) { if (rgrow.moved) saveLoc(); rgrow = null; } });
     function nodeUnder(e) { var r = canvasEl.getBoundingClientRect(); return network.getNodeAt({x: e.clientX - r.left, y: e.clientY - r.top}) !== undefined; }
-    canvasEl.addEventListener('pointermove', function (e) { if (!ldrag && !vdrag && !edrag) { var g = edgeHit(e); if (g) canvasEl.style.cursor = CUR[g.h.side]; else { var t = locHit(e); if (t) canvasEl.style.cursor = 'move'; } } });
-    document.addEventListener('pointermove', function (e) {
-        if (!edrag) return;
-        var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top}), dx = c.x - edrag.last.x, dy = c.y - edrag.last.y, ex = edrag.l.ex, old = {l: ex.l || 0, r: ex.r || 0, b: ex.b || 0};
-        if (edrag.side.indexOf('r') >= 0) ex.r = Math.max(0, Math.round((ex.r || 0) + dx));
-        if (edrag.side.indexOf('l') >= 0) ex.l = Math.max(0, Math.round((ex.l || 0) - dx));
-        if (edrag.side.indexOf('b') >= 0) ex.b = Math.max(0, Math.round((ex.b || 0) + dy));
-        var l0 = edrag.l, kin = {};
-        locChain(l0).forEach(function (a) { kin[a.id] = 1; }); (function walk(x) { kin[x.id] = 1; locKids(x.id).forEach(walk); })(l0);
-        function hits() {   // what the frame touches now (so only NEW collisions block the resize)
-            var me = locFrames().filter(function (f) { return f.id === l0.id; })[0], mine = {}, out = {}; if (!me) return out;
-            me.ids.forEach(function (i) { mine[i] = 1; });
-            locFrames().forEach(function (f) { if (!kin[f.id] && rectHit(me, f, 4)) out['f' + f.id] = 1; });
-            nodes.get().forEach(function (n) {
-                if (n.hidden || mine[n.id]) return; var b; try { b = network.getBoundingBox(n.id); } catch (er) { return; }
-                if (rectHit(me, {x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top}, 4)) out[n.id] = 1; });
-            return out;
-        }
-        var after = hits(), saved = {l: ex.l, r: ex.r, b: ex.b}; ex.l = old.l; ex.r = old.r; ex.b = old.b; var before = hits(); ex.l = saved.l; ex.r = saved.r; ex.b = saved.b;
-        var bad = Object.keys(after).some(function (k) { return !before[k]; });
-        if (bad) { ex.l = old.l; ex.r = old.r; ex.b = old.b; } else { edrag.last = c; edrag.moved = true; network.redraw(); }
-    });
-    document.addEventListener('pointerup', function () { if (edrag) { if (edrag.moved) saveLoc(); edrag = null; } });
+    canvasEl.addEventListener('pointermove', function (e) { if (!ldrag && !vdrag) { var t = locHit(e); if (t) canvasEl.style.cursor = 'move'; } });
     document.addEventListener('pointermove', function (e) {
         if (!ldrag) return;
         var r = canvasEl.getBoundingClientRect(), c = network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top}), dx = c.x - ldrag.last.x, dy = c.y - ldrag.last.y;
