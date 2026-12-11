@@ -314,7 +314,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'loc_put' => $t('map.loc_put'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -781,8 +781,8 @@
     function hideCtx() { ctx.style.display = 'none'; }
     document.addEventListener('mousedown', function (e) { if (!ctx.contains(e.target)) hideCtx(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideCtx(); });
-    function showCtx(dx, dy) {   // right click on an empty place: add a device or an own object right there
-        var at = network.DOMtoCanvas({x: dx, y: dy}), items = window.netmapCtxItems ? window.netmapCtxItems(at) : [];
+    function showCtx(dx, dy, nid) {   // right click: on a device = put it into a location; on an empty place = add a device / object right there
+        var at = network.DOMtoCanvas({x: dx, y: dy}), items = nid ? (window.netmapNodeCtx ? window.netmapNodeCtx(nid) : []) : (window.netmapCtxItems ? window.netmapCtxItems(at) : []);
         if (!items.length) return;
         ctx.innerHTML = ''; items.forEach(function (it) {
             var li = document.createElement('li'), a = document.createElement('a');
@@ -797,7 +797,9 @@
         banding = false; band.style.display = 'none';
         var b = bandRect(e), pos = network.getPositions();
         if (b.x2 - b.x1 < 5 && b.y2 - b.y1 < 5) {   // a click, not a rectangle
-            if (e.button === 2 && !network.getNodeAt({x: b.x1, y: b.y1}) && !network.getEdgeAt({x: b.x1, y: b.y1})) showCtx(b.x1, b.y1);
+            var hitN = network.getNodeAt({x: b.x1, y: b.y1});
+            if (e.button === 2 && hitN !== undefined) showCtx(b.x1, b.y1, hitN);
+            else if (e.button === 2 && !network.getEdgeAt({x: b.x1, y: b.y1})) showCtx(b.x1, b.y1);
             return;
         }
         var ids = Object.keys(pos).filter(function (id) {
@@ -1420,6 +1422,18 @@
     network.on('deselectNode', function () { if (locDlg.style.display !== 'none') drawLocDlg(); });
     fillLocView();
     window.netmapLocFrames = locFrames;
+    // right click on a device: the menu to put it (the whole group, or all selected) into a location
+    window.netmapNodeCtx = function (nid) {
+        var n = nodes.get(nid); if (!n || n._loc || !(n._dev || n._own)) return [];
+        if (network.getSelectedNodes().indexOf(nid) < 0) { network.selectNodes([nid]); updAlign(); }
+        var ids = selForLoc(); if (!ids.length) return [];
+        var items = locSorted().map(function (l) {
+            return {icon: 'fa-sign-in', text: TXT.loc_put + ' ' + lesc(locPath(l)), run: function () { remember(); assign(ids, l); saveLoc(); }};
+        });
+        items.push({icon: 'fa-plus', text: TXT.loc_newhere, run: function () { locDlg.style.display = ''; drawLocDlg(); $('nl-n0').focus(); }});
+        if (ids.some(function (x) { return locOf(x); })) items.push({icon: 'fa-sign-out', text: TXT.loc_unassign, run: function () { remember(); assign(ids, null); saveLoc(); }});
+        return items;
+    };
 
     $('netmap-ungroup1').onclick = function () {   // take only the selected devices out of their group, the others stay together
         var ids = selDevices(); if (!ids.length) return;

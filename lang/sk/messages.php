@@ -114,6 +114,8 @@ return [
         'loc_level' => 'Úroveň',
         'ed_ungroup1' => 'Vybrať zo skupiny',
         'ed_ungroup1_tip' => 'Vyberie zo skupiny len označené zariadenia (Ctrl+klik), ostatné ostanú spolu. Pridať do skupiny: označ skupinu + zariadenie a daj Zoskupiť.',
+        'loc_put' => 'Dať do lokality:',
+        'loc_newhere' => 'Nová lokalita…',
         'nothing_undo' => 'Nie je čo vrátiť.',
         'ed_obj_look' => 'Vzhľad objektu',
         'ed_obj_w' => 'Šírka',

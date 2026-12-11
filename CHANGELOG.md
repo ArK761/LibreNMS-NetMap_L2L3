@@ -181,3 +181,6 @@
 
 ## 0.9.3
 - New object type "Server infrastructure" (rack with servers and a gear icon); can be resized and coloured like the others.
+
+## 0.9.4
+- Right click on a device: menu "Put into location: <path>", "New location...", "Take out of location".
