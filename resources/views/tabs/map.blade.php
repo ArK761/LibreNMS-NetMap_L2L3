@@ -1555,6 +1555,11 @@
         var hx = (b.right - b.left) / 2, hy = (b.bottom - b.top) / 2, t = Math.min(Math.abs(d.x) > 1e-6 ? hx / Math.abs(d.x) : Infinity, Math.abs(d.y) > 1e-6 ? hy / Math.abs(d.y) : Infinity);
         return {x: c.x + d.x * t, y: c.y + d.y * t};
     }
+    function clampIn(b, p) { return {x: Math.max(b.left, Math.min(b.right, p.x)), y: Math.max(b.top, Math.min(b.bottom, p.y))}; }
+    function rayExit(b, p, d) {   // leave the box b from the inner point p in direction d
+        var tx = d.x > 1e-6 ? (b.right - p.x) / d.x : d.x < -1e-6 ? (b.left - p.x) / d.x : Infinity, ty = d.y > 1e-6 ? (b.bottom - p.y) / d.y : d.y < -1e-6 ? (b.top - p.y) / d.y : Infinity, t = Math.max(0, Math.min(tx, ty));
+        return {x: p.x + d.x * t, y: p.y + d.y * t};
+    }
     /** The bundles as lines (used for drawing, clicking and the export). */
     function bundleLines() {
         var out = [], pair = {};
@@ -1564,7 +1569,8 @@
             var dx = cb.x - ca.x, dy = cb.y - ca.y, L = Math.sqrt(dx * dx + dy * dy); if (L < 10) return;
             var k = (A.left + '|' + A.top + '|' + B.left + '|' + B.top), k2 = (B.left + '|' + B.top + '|' + A.left + '|' + A.top), key = k < k2 ? k : k2, i = pair[key] = (pair[key] || 0) + 1;
             var d = {x: dx / L, y: dy / L}, off = (i - 1) * 16, nx = -d.y * off, ny = d.x * off;
-            var p1 = rayPt(A, ca, d), p2 = rayPt(B, cb, {x: -d.x, y: -d.y}), n = 0, sp = 0;
+            var oa = clampIn(A, {x: ca.x + (b.dx || 0), y: ca.y + (b.dy || 0)}), ob = clampIn(B, {x: cb.x + (b.dx || 0), y: cb.y + (b.dy || 0)});
+            var p1 = rayExit(A, oa, d), p2 = rayExit(B, ob, {x: -d.x, y: -d.y}), n = 0, sp = 0;
             b.members.forEach(function (m) { var e = edges.get(m); if (e && !e._agg) { n++; sp += (e._raw && e._raw.speed) || 0; } });
             var se = b.src && edges.get(b.src); if (se && !n) sp += (se._raw && se._raw.speed) || 0; else if (se) sp = sp || ((se._raw && se._raw.speed) || 0);
             p1 = {x: p1.x + nx, y: p1.y + ny}; p2 = {x: p2.x + nx, y: p2.y + ny};
@@ -1596,6 +1602,25 @@
         });
         return hit;
     }
+    // drag the whole port-channel line left/right/up/down (the line stays inside the two blocks)
+    var bdrag = null;
+    function domC(e) { var r = canvasEl.getBoundingClientRect(); return network.DOMtoCanvas({x: e.clientX - r.left, y: e.clientY - r.top}); }
+    canvasEl.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
+        var c = domC(e), b = bunAt(c); if (!b) return;
+        remember(); bdrag = {b: b, x: c.x, y: c.y, dx: b.dx || 0, dy: b.dy || 0, moved: false};
+        e.stopPropagation(); e.preventDefault();
+    }, true);
+    canvasEl.addEventListener('mousedown', function (e) { if (bdrag) { e.stopPropagation(); e.preventDefault(); } }, true);
+    canvasEl.addEventListener('pointermove', function (e) { if (!bdrag && !vdrag) canvasEl.style.cursor = bunAt(domC(e)) ? 'move' : ''; });
+    document.addEventListener('pointermove', function (e) {
+        if (!bdrag) return; var c = domC(e);
+        bdrag.b.dx = Math.round(bdrag.dx + c.x - bdrag.x); bdrag.b.dy = Math.round(bdrag.dy + c.y - bdrag.y); bdrag.moved = true; network.redraw();
+    });
+    document.addEventListener('pointerup', function () {
+        if (!bdrag) return; var m = bdrag.moved, b = bdrag.b; bdrag = null;
+        if (m) saveStylesSoon(); else { curBun = b.id; openBun(b); network.redraw(); }
+    });
     network.on('click', function (p) {
         if (p.nodes.length) return;
         var b = bunAt(p.pointer.canvas);
