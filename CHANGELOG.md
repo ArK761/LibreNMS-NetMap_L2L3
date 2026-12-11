@@ -232,3 +232,6 @@
 
 ## 0.10.11
 - Port-channel panel: "Delete" next to every manual cable (removes the cable itself and takes it out of the port-channel).
+
+## 0.10.12
+- Port-channel panel: "tick all", "untick all" and "delete all ticked cables" for emptying a port-channel at once.

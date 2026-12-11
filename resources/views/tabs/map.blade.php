@@ -107,6 +107,7 @@
         </div>
         <div class="form-inline" style="margin-bottom: 8px"><strong>{{ $t('map.bun_bend') }}:</strong> <input type="range" id="nb-bend" min="-100" max="100" value="0" style="width: 200px; display: inline-block; vertical-align: middle"></div>
         <div style="margin-bottom: 4px"><strong>{{ $t('map.bun_members') }}</strong> <span class="text-muted small">{{ $t('map.bun_members_hint') }}</span></div>
+        <div style="margin-bottom: 4px"><a href="#" id="nb-all" class="small">{{ $t('map.bun_all') }}</a> · <a href="#" id="nb-none" class="small">{{ $t('map.bun_none_all') }}</a>@if($isAdmin) · <a href="#" id="nb-delall" class="small text-danger"><i class="fa fa-trash"></i> {{ $t('map.bun_delall') }}</a>@endif</div>
         <div id="nb-members" style="max-height: 180px; overflow: auto; margin-bottom: 8px"></div>
         @if($isAdmin)
         <div class="form-inline" id="nb-new" style="margin-bottom: 8px; padding: 6px; background: #f6f6f6; border-radius: 3px">
@@ -345,7 +346,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -1761,6 +1762,19 @@
     }
     if ($('nb-nsp')) { $('nb-npa').oninput = $('nb-npb').oninput = $('nb-npa').onchange = $('nb-npb').onchange = bunAutoSpeed; $('nb-nsp').oninput = function () { this.dataset.manual = this.value ? '1' : ''; }; }
     if ($('nb-na')) { $('nb-na').onchange = function () { fillBunPorts('a'); }; $('nb-nb').onchange = function () { fillBunPorts('b'); }; }
+    $('nb-all').onclick = function (e) { e.preventDefault(); document.querySelectorAll('#nb-members .nb-m').forEach(function (c) { c.checked = true; }); };
+    $('nb-none').onclick = function (e) { e.preventDefault(); document.querySelectorAll('#nb-members .nb-m').forEach(function (c) { c.checked = false; }); };   // then "Save": nothing stays in the port-channel
+    if ($('nb-delall')) $('nb-delall').onclick = function (e) {   // delete every manual cable of this port-channel (automatic ones cannot be deleted)
+        e.preventDefault(); if (!bunDlg) return;
+        var list = Array.prototype.slice.call(document.querySelectorAll('#nb-members .nb-m:checked')).map(function (c) { return edges.get(c.value); }).filter(function (o) { return o && o._raw && o._raw.manual_id; });
+        if (!list.length || !confirm(TXT.bun_delall_q.replace('%n', list.length))) return;
+        remember();
+        Promise.all(list.map(function (o) { return post({action: 'delete_link', id: o._raw.manual_id}); })).then(function () {
+            var ids = list.map(function (o) { return o.id; });
+            bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return ids.indexOf(m) < 0; }); });
+            saveStylesSoon(); load(true); setTimeout(window.netmapBunRefresh, 900);
+        }).catch(function () { msg(TXT.error); });
+    };
     $('nb-bend').oninput = function () {   // live preview of the curve
         var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return; b.bend = (parseInt(this.value, 10) || 0) / 100; network.redraw();
     };
