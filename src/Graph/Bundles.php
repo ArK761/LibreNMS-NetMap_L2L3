@@ -1,0 +1,58 @@
+<?php
+
+namespace ArK761\NetMapL2L3\Graph;
+
+/**
+ * Port-channel bundles on the map (per user): a logical link between two sides (one device or a group of devices each)
+ * that collects existing physical links. {id, name, a: node ids, b: node ids, members: link ids, color, open}.
+ */
+class Bundles
+{
+    public const MAX = 300;
+
+    /** @return array<int, array{id: string, name: string, a: string[], b: string[], members: string[], color: ?string, open: bool}> */
+    public static function clean(mixed $in): array
+    {
+        $out = [];
+        $seen = [];
+        $used = [];
+        foreach (is_array($in) ? $in : [] as $b) {
+            if (! is_array($b) || count($out) >= self::MAX) {
+                continue;
+            }
+            $id = is_string($b['id'] ?? null) && preg_match('/^b\d{1,9}$/', $b['id']) ? $b['id'] : null;
+            $a = self::nodes($b['a'] ?? null);
+            $z = self::nodes($b['b'] ?? null);
+            if ($id === null || isset($seen[$id]) || ! $a || ! $z || array_intersect($a, $z)) {
+                continue;
+            }
+            $seen[$id] = true;
+            // a physical link belongs to one bundle only (the first one wins)
+            $members = array_values(array_filter(array_unique(array_filter((array) ($b['members'] ?? []),
+                fn ($m) => is_string($m) && preg_match('/^e:[\w.\-]{1,64}$/', $m))), function ($m) use (&$used) {
+                    if (isset($used[$m])) {
+                        return false;
+                    }
+
+                    return $used[$m] = true;
+                }));
+            $out[] = [
+                'id' => $id,
+                'name' => mb_substr(trim(is_string($b['name'] ?? null) ? $b['name'] : ''), 0, 80),
+                'a' => $a,
+                'b' => $z,
+                'members' => array_slice($members, 0, 200),
+                'color' => is_string($b['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $b['color']) ? strtolower($b['color']) : null,
+                'open' => ! empty($b['open']),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @return string[] */
+    private static function nodes(mixed $in): array
+    {
+        return array_slice(array_values(array_unique(array_filter((array) $in, fn ($n) => is_string($n) && preg_match('/^[dm]:\d{1,10}$/', $n)))), 0, 50);
+    }
+}

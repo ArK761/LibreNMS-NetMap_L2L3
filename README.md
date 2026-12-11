@@ -61,6 +61,10 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 - Front panels are drawn from the device config (Oxidized) or, for MikroTik, from the model name (e.g. CRS326-24S+2Q+);
   green ports are UP in LibreNMS.
 
+### Port-channel (bundle of links)
+
+Select two blocks (two devices, two groups or two locations; Ctrl+click to add) and press **Port-channel**. Give it a name, choose the physical links between the two sides that belong to it (add missing ones first with *Add link*). The map then shows one thick line `name ×N · speed` between the two sides; tick *also show the single links* to see the members. Click the line to edit or delete it. Deleting a port-channel keeps the physical links.
+
 ## Locations
 
 Button **Locations** on the map (every user has own locations, like groups and the link look):

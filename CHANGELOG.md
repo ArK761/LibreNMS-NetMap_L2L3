@@ -190,3 +190,8 @@
 
 ## 0.9.6
 - A location is moved by dragging its whole top band (before only the small name tag).
+
+## 0.10.0
+- Port-channel (logical bundle): select two blocks (two devices, two groups or two locations), button "Port-channel", name it, tick the existing physical links that belong to it. Drawn as one thick labelled line (name ×links · summed speed) between the two sides; the member links are hidden unless "also show the single links" is ticked. Click the line to edit or delete it. Works with undo, is saved per user and is included in the exports.
+- Align / distribute now also works on whole locations (all devices of a location selected = one block).
+- Fix: links hidden by a location/bundle no longer reappear after the vertical-link refresh.

@@ -92,6 +92,10 @@
             }
             edges.push(e);
         });
+        (ctx.bundleLines ? ctx.bundleLines() : []).forEach(function (l) {   // port-channels: one thick labelled line per bundle
+            edges.push({id: 'pc:' + l.b.id, from: l.b.a[0], to: l.b.b[0], width: l.width, color: l.color, dashes: null, arrows: 'none', kind: 'straight', pts: [l.p1, l.p2], mid: l.mid,
+                label: l.label, raw: {kind: 'portchannel', source: 'portchannel', speed: l.speed || null, members: l.n, from_port: null, to_port: null, protocol: null}, style: {}});
+        });
         var frames = [];
         (ctx.groups() || []).forEach(function (g) {
             var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;

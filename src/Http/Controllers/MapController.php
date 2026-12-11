@@ -277,7 +277,7 @@ class MapController extends Controller
 
         $st = $row && isset($row->styles) ? (json_decode((string) $row->styles, true) ?: []) : [];
 
-        return ['positions' => (object) $pos, 'styles' => (object) ($st['edges'] ?? []), 'groups' => $st['groups'] ?? [], 'locations' => $st['locations'] ?? []];
+        return ['positions' => (object) $pos, 'styles' => (object) ($st['edges'] ?? []), 'groups' => $st['groups'] ?? [], 'locations' => $st['locations'] ?? [], 'bundles' => $st['bundles'] ?? []];
     }
 
     /** Groups of devices that move together (e.g. a pair of core switches). @return array<int, string[]> */
@@ -439,7 +439,7 @@ class MapController extends Controller
             $data = strlen($raw) <= 1_000_000 ? json_decode($raw, true) : null;
             $styles = self::cleanStyles($data['edges'] ?? null);
             $groups = self::cleanGroups($data['groups'] ?? null);
-            $json = json_encode(['edges' => (object) $styles, 'groups' => $groups, 'locations' => \ArK761\NetMapL2L3\Graph\Locations::clean($data['locations'] ?? null)]);
+            $json = json_encode(['edges' => (object) $styles, 'groups' => $groups, 'locations' => \ArK761\NetMapL2L3\Graph\Locations::clean($data['locations'] ?? null), 'bundles' => \ArK761\NetMapL2L3\Graph\Bundles::clean($data['bundles'] ?? null)]);
             $now = now();
             if ($table->where(['user_id' => $uid, 'map' => $map])->exists()) {
                 $table->where(['user_id' => $uid, 'map' => $map])->update(['styles' => $json, 'updated_at' => $now]);
