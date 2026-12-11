@@ -111,6 +111,8 @@ return [
         'loc_l2_ph' => 'Floor (e.g. 1st)',
         'loc_l3_ph' => 'Server room (e.g. DC01)',
         'loc_level' => 'Level',
+        'ed_ungroup1' => 'Take out of group',
+        'ed_ungroup1_tip' => 'Takes only the selected devices (Ctrl+click) out of their group, the others stay together. To add: select the group + the device and press Group.',
         'nothing_undo' => 'Nothing to undo.',
         'ed_obj_look' => 'Object look',
         'ed_obj_w' => 'Width',

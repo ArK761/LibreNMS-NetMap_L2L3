@@ -58,6 +58,7 @@
     <div class="btn-group">
         <button class="btn btn-default btn-sm" id="netmap-group" disabled title="{{ $t('map.ed_group_tip') }}"><i class="fa fa-object-group"></i> {{ $t('map.ed_group') }}</button>
         <button class="btn btn-default btn-sm" id="netmap-ungroup" disabled><i class="fa fa-object-ungroup"></i> {{ $t('map.ed_ungroup') }}</button>
+        <button class="btn btn-default btn-sm" id="netmap-ungroup1" disabled title="{{ $t('map.ed_ungroup1_tip') }}"><i class="fa fa-sign-out"></i> {{ $t('map.ed_ungroup1') }}</button>
     </div>
     <div class="btn-group">
         <button class="btn btn-default btn-sm" id="netmap-loc-btn" title="{{ $t('map.loc_tip') }}"><i class="fa fa-building"></i> {{ $t('map.loc') }}</button>
@@ -1412,6 +1413,13 @@
     fillLocView();
     window.netmapLocFrames = locFrames;
 
+    $('netmap-ungroup1').onclick = function () {   // take only the selected devices out of their group, the others stay together
+        var ids = selDevices(); if (!ids.length) return;
+        remember();
+        groups = groups.map(function (g) { return g.filter(function (x) { return ids.indexOf(x) < 0; }); }).filter(function (g) { return g.length > 1; });
+        network.redraw(); saveStylesSoon(); updAlign();
+    };
+
     // ---- buttons follow the selection ----
     window.netmapEditorButtons = function () {
         var n = network.getSelectedNodes(), e = network.getSelectedEdges(), devs = selDevices();
@@ -1419,6 +1427,7 @@
         if (window.netmapObjPanel) window.netmapObjPanel(n.length === 1 && nodes.get(n[0]) && nodes.get(n[0])._own ? n[0] : null);
         $('netmap-group').disabled = devs.length < 2;
         $('netmap-ungroup').disabled = !n.some(function (x) { return groupOf(x) >= 0; });
+        $('netmap-ungroup1').disabled = !devs.some(function (x) { return groupOf(x) >= 0; });
         if ($('netmap-addlink')) { $('netmap-addlink').disabled = !(n.length === 2 && devs.length === 2); $('netmap-rmdev').disabled = !devs.length; }
     };
 

@@ -175,3 +175,6 @@
 ## 0.9.1
 - Locations have 4 levels: Site › Building › Floor › Server room; "New" has a field for every level (existing names are reused),
   the list shows the level of every location.
+
+## 0.9.2
+- Button "Take out of group": removes only the selected devices from their group (the others stay together).
