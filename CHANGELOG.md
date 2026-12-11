@@ -255,3 +255,6 @@
 
 ## 0.11.3
 - No shortened port names: the speed is read from the exact LibreNMS port name. Port fields (new cable and link dialog) search the real LibreNMS ports by name AND description (ifAlias); a single hit fills in the exact port name.
+
+## 0.11.4
+- Fix: port speeds from LibreNMS were never read (a method that only exists on models was called on plain database rows), so the speed field stayed empty and manual links showed no speed.

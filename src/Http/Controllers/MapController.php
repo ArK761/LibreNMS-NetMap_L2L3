@@ -367,7 +367,7 @@ class MapController extends Controller
                     continue;
                 }
                 $alias = trim((string) $p->ifAlias);
-                $info = [$alias !== $name && $alias !== (string) $p->ifDescr ? $alias : '', strtolower((string) $p->ifOperStatus) === 'up', (float) $p->getRawOriginal('ifSpeed')];
+                $info = [$alias !== $name && $alias !== (string) $p->ifDescr ? $alias : '', strtolower((string) $p->ifOperStatus) === 'up', (float) $p->ifSpeed];
                 if (Lag::isLag($p->ifType, $name)) {
                     $lags[$name] = $info;
                 } elseif (! Lag::isVirtual($p->ifType) || \ArK761\NetMapL2L3\Graph\Faceplate::looksPhysical($name)) {

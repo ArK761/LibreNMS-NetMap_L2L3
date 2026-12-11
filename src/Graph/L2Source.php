@@ -242,7 +242,7 @@ class L2Source
         $speed = [];   // device_id => canonical port name => bps
         try {
             foreach (DB::table('ports')->whereIn('device_id', array_keys($devs))->where('deleted', 0)->get(['device_id', 'ifName', 'ifDescr', 'ifSpeed']) as $p) {
-                $v = (float) $p->getRawOriginal('ifSpeed');
+                $v = (float) $p->ifSpeed;
                 foreach ([$p->ifName, $p->ifDescr] as $n) {
                     if ($n !== null && $n !== '' && $v > 0) {
                         $c = ManualLinks::canon((string) $n);
