@@ -297,9 +297,31 @@ class MapController extends Controller
     private function layout($user, string $map, bool $all = false): array
     {
         try {
-            $row = DB::connection(P::DB_CONNECTION)->table('layouts')->where(['user_id' => 0, 'map' => $map])->first()
-                // before the shared layout existed every user had their own: the newest of them becomes the starting point
-                ?? DB::connection(P::DB_CONNECTION)->table('layouts')->where('map', $map)->orderByDesc('updated_at')->first();
+            $tbl = fn () => DB::connection(P::DB_CONNECTION)->table('layouts');
+            $row = $tbl()->where(['user_id' => 0, 'map' => $map])->first();
+            // the shared layout is missing, or it was only ever created by position saves (no styles: no locations, port-channels, groups):
+            // it starts from the fullest personal layout, and is stored at once so every user gets the very same map
+            $empty = ! $row || trim((string) ($row->styles ?? '')) === '' || trim((string) $row->styles) === '{}' || trim((string) $row->styles) === 'null';
+            if ($empty) {
+                $best = null;
+                $bestScore = -1;
+                foreach ($tbl()->where('map', $map)->where('user_id', '!=', 0)->get() as $r) {
+                    $st = json_decode((string) ($r->styles ?? ''), true) ?: [];
+                    $score = count($st['locations'] ?? []) * 1000 + count($st['bundles'] ?? []) * 1000 + count($st['groups'] ?? []) * 100 + count(json_decode((string) $r->positions, true) ?: []);
+                    if ($score > $bestScore) {
+                        $best = $r;
+                        $bestScore = $score;
+                    }
+                }
+                $bs = trim((string) ($best->styles ?? ''));
+                if ($best && $bs !== '' && $bs !== '{}' && $bs !== 'null') {   // nothing to repair from when no personal layout ever saved styles
+                    $now = now();
+                    $tbl()->updateOrInsert(['user_id' => 0, 'map' => $map], ['positions' => $best->positions, 'styles' => $best->styles ?? null, 'updated_at' => $now, 'created_at' => $now]);
+                    $row = $best;
+                } elseif (! $row && $best) {
+                    $row = $best;   // positions only
+                }
+            }
         } catch (Throwable) {
             $row = null;
         }

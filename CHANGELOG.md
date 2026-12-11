@@ -275,3 +275,6 @@
 - One shared map for everybody (one layout, groups, locations, port-channels). Settings: editors (may edit, admins always) and viewers (only look). Not on a list = no access. The lists decide which devices a user sees, regardless of LibreNMS device permissions.
 - Editors see changes of other editors by themselves (checked every 20 s, not while dragging).
 - Viewers get a read-only map (no dragging, no editing buttons).
+
+## 0.13.1
+- Fix: the shared map could start without locations / port-channels / groups (a colleague opening it first created an empty shared layout). The shared layout is now repaired from the fullest personal layout, so everybody gets the same map.
