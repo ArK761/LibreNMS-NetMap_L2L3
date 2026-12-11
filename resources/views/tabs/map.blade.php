@@ -671,7 +671,7 @@
     }
 
     function load(fresh) {
-        fetch(URL + '?api=graph&map=' + map + (fresh ? '&fresh=1' : ''), {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+        return fetch(URL + '?api=graph&map=' + map + (fresh ? '&fresh=1' : ''), {credentials: 'same-origin', headers: {Accept: 'application/json'}})
             .then(function (r) { return r.json(); })
             .then(function (g) {
                 if (g.error) { msg(TXT.error + ': ' + g.error); return; }
@@ -1771,7 +1771,7 @@
                     if (!r.ok) { msg(TXT.error); return; }
                     remember(); bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return m !== oo.id; }); });
                     edges.remove(oo.id); window.netmapBunRefresh(); saveBun();   // gone at once, the reload below only confirms it
-                    load(true); setTimeout(window.netmapBunRefresh, 900);
+                    load(true).then(function () { window.netmapBunRefresh(); });
                 }).catch(function () { msg(TXT.error); });
                 return;
             }
@@ -1864,7 +1864,7 @@
             var ids = list.map(function (o) { return o.id; });
             bundles.forEach(function (b) { b.members = b.members.filter(function (m) { return ids.indexOf(m) < 0; }); });
             list.forEach(function (o) { edges.remove(o.id); }); window.netmapBunRefresh(); saveBun();
-            load(true); setTimeout(window.netmapBunRefresh, 900);
+            load(true).then(function () { window.netmapBunRefresh(); });
         }).catch(function () { msg(TXT.error); });
     };
     $('nb-bend').oninput = function () {   // live preview of the curve
@@ -1882,8 +1882,9 @@
             if (!r.ok) { msg(ED['err_' + r.error] || TXT.error); return; }
             var eid = 'e:m' + r.id, b = bunDlg.id ? bunById(bunDlg.id) : null;
             if (b) { remember(); b.members.push(eid); saveStylesSoon(); }
-            $('nb-npa').value = ''; $('nb-npb').value = ''; $('nb-nsp').value = ''; $('nb-nsp').dataset.manual = ''; load(true);
-            setTimeout(function () { if (bunDlg) { var cb = bunDlg.id ? bunById(bunDlg.id) : null; drawBun(cb); (bunDlg.pending || []).forEach(function (x) { var c = document.querySelector('#nb-members .nb-m[value="' + x + '"]'); if (c) c.checked = true; }); } }, 900);
+            $('nb-npa').value = ''; $('nb-npb').value = ''; $('nb-nsp').value = ''; $('nb-nsp').dataset.manual = '';
+            load(true).then(function () { window.netmapBunRefresh(); });   // the new cable shows up in the list and on the map as soon as the map is reloaded
+            
         }).catch(function () { msg(TXT.error); });
     };
     $('nb-delete').onclick = function () {
@@ -2015,7 +2016,7 @@
                 a_port: $('nd-a-port').value, b_port: $('nd-b-port').value, label: $('nd-label').value, a_ports: am, b_ports: bm,
                 speed: sp ? (k === 'lag' ? sp * Math.max(am.length, bm.length, 1) : sp) : ''};
             post({action: 'add_link', id: dl.id || '', link: JSON.stringify(link)}).then(function (r) {
-                if (r.ok) { showDlg('netmap-dlg', false); load(true); msg(TXT.saved, 'success'); setTimeout(function () { if (window.netmapBunRefresh) window.netmapBunRefresh(); }, 900); }
+                if (r.ok) { showDlg('netmap-dlg', false); msg(TXT.saved, 'success'); load(true).then(function () { if (window.netmapBunRefresh) window.netmapBunRefresh(); }); }
                 else $('nd-err').textContent = ED['err_' + r.error] || TXT.error;
             }).catch(function () { $('nd-err').textContent = TXT.error; });
         };

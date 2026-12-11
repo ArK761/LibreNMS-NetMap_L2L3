@@ -264,3 +264,6 @@
 
 ## 0.11.6
 - Deleting a manual link (panel, port-channel list, delete-all) removes it from the map and the list at once, no refresh needed.
+
+## 0.11.7
+- A cable added from the port-channel panel (and a link edited in the dialog) shows up in the list and on the map as soon as the map has reloaded - no fixed delay, no manual refresh.
