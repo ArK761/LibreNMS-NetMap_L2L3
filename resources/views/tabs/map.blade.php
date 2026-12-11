@@ -346,7 +346,7 @@
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
             'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
-    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
+    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
@@ -1679,8 +1679,12 @@
         var have = {}; (b ? b.members : []).forEach(function (m) { have[m] = 1; });
         var rows = cand.map(function (e) {
             return '<label style="display:block;font-weight:normal"><input type="checkbox" class="nb-m" value="' + lesc(e.id) + '"' + ((b ? have[e.id] : true) ? ' checked' : '') + '> ' + lesc(edgeLabel(e)) +
-                (e._raw.source === 'manual' ? ' <span class="text-muted small">(' + lesc(ED.manual_tag) + ')</span>' : '') + '</label>';
+                (e._raw.source === 'manual' ? ' <span class="text-muted small">(' + lesc(ED.manual_tag) + ')</span>' + (window.netmapEditLink ? ' <a href="#" class="nb-edit small" data-e="' + lesc(e.id) + '"><i class="fa fa-pencil"></i> ' + lesc(ED.edit) + '</a>' : '') : '') + '</label>';
         }).join('');
+        $('nb-members').onclick = function (ev) {   // edit the port / speed of a manual link without leaving the panel
+            var a = ev.target.closest ? ev.target.closest('.nb-edit') : null; if (!a) return; ev.preventDefault();
+            var o = edges.get(a.getAttribute('data-e')); if (o && window.netmapEditLink) window.netmapEditLink(o.from, o.to, o._raw);
+        };
         $('nb-members').innerHTML = rows || '<span class="text-muted">' + lesc(TXT.bun_none) + '</span>';
         panel.style.display = '';
     }
@@ -1703,6 +1707,7 @@
         b.color = $('nb-color').value === '#6f42c1' ? null : $('nb-color').value;
         curBun = b.id; bunDlg = {id: b.id, a: b.a, b: b.b}; saveBun(); drawBun(b);
     };
+    window.netmapBunRefresh = function () { if (bunDlg && $('netmap-bun').style.display !== 'none') drawBun(bunDlg.id ? bunById(bunDlg.id) : null); };
     var bunPortCache = {};
     function fillBunPorts(side) {   // suggest the real port names of the chosen device (from LibreNMS / Oxidized)
         var n = nodes.get($(side === 'a' ? 'nb-na' : 'nb-nb').value), dl = $(side === 'a' ? 'nb-la' : 'nb-lb');
@@ -1851,6 +1856,7 @@
                 sum();
             }).catch(function () { $('nd-err').textContent = TXT.error; });
         }
+        window.netmapEditLink = openLink;
         $('netmap-addlink').onclick = function () { var n = selDevices(); if (n.length === 2) openLink(n[0], n[1], null); };
         if ($('ne-edit')) $('ne-edit').onclick = function () { var o = edges.get(curEdge); if (o) openLink(o.from, o.to, o._raw); };
         $('nd-close').onclick = $('nd-cancel').onclick = function () { showDlg('netmap-dlg', false); };
@@ -1860,7 +1866,7 @@
                 a_port: $('nd-a-port').value, b_port: $('nd-b-port').value, label: $('nd-label').value, a_ports: am, b_ports: bm,
                 speed: sp ? (k === 'lag' ? sp * Math.max(am.length, bm.length, 1) : sp) : ''};
             post({action: 'add_link', id: dl.id || '', link: JSON.stringify(link)}).then(function (r) {
-                if (r.ok) { showDlg('netmap-dlg', false); load(true); msg(TXT.saved, 'success'); }
+                if (r.ok) { showDlg('netmap-dlg', false); load(true); msg(TXT.saved, 'success'); setTimeout(function () { if (window.netmapBunRefresh) window.netmapBunRefresh(); }, 900); }
                 else $('nd-err').textContent = ED['err_' + r.error] || TXT.error;
             }).catch(function () { $('nd-err').textContent = TXT.error; });
         };

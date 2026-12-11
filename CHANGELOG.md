@@ -215,3 +215,6 @@
 ## 0.10.6
 - Port-channel panel: the port fields suggest the real port names of the chosen device.
 - A port that already has a cable cannot get a second one (checked in the panel and on the server for manual links).
+
+## 0.10.7
+- Port-channel panel: "Edit" next to every manual physical link (change ports, speed, note) without leaving the panel; the list refreshes after saving.
