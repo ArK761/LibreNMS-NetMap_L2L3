@@ -1455,11 +1455,14 @@
             ctx.fillStyle = f.color; ctx.fillRect(f.x, f.y, tw, 24);
             ctx.fillStyle = '#ffffff'; ctx.fillText('▾ ' + f.title, f.x + 7, f.y + 12.5); ctx.restore();
             locHits.push({id: f.id, x: f.x, y: f.y, w: f.w, h: 24, ids: f.ids});
-            if (ADMIN) {   // grips to enlarge the frame: left / right / bottom edge
-                var g = 8;
+            if (ADMIN) {   // grips to enlarge the frame: visible squares on the edges, hit zones sized in screen pixels (so they stay easy to hit at any zoom)
+                var sc = network.getScale() || 1, g = Math.max(8, 14 / sc), q = Math.max(5, 9 / sc), my = f.y + 24 + (f.h - 24) / 2;
                 locEdges.push({id: f.id, side: 'r', x: f.x + f.w - g, y: f.y + 24, w: 2 * g, h: f.h - 24 - g}, {id: f.id, side: 'l', x: f.x - g, y: f.y + 24, w: 2 * g, h: f.h - 24 - g},
                     {id: f.id, side: 'b', x: f.x + g, y: f.y + f.h - g, w: f.w - 2 * g, h: 2 * g}, {id: f.id, side: 'br', x: f.x + f.w - g, y: f.y + f.h - g, w: 2 * g, h: 2 * g},
                     {id: f.id, side: 'bl', x: f.x - g, y: f.y + f.h - g, w: 2 * g, h: 2 * g});
+                ctx.save(); ctx.fillStyle = '#ffffff'; ctx.strokeStyle = f.color; ctx.lineWidth = 1.6 / sc;
+                [[f.x + f.w, my], [f.x, my], [f.x + f.w / 2, f.y + f.h], [f.x + f.w, f.y + f.h], [f.x, f.y + f.h]].forEach(function (c) { ctx.beginPath(); ctx.rect(c[0] - q / 2, c[1] - q / 2, q, q); ctx.fill(); ctx.stroke(); });
+                ctx.restore();
             }
         });
     });

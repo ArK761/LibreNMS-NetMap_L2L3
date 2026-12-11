@@ -293,3 +293,6 @@
 
 ## 0.14.1
 - The "Zálohy" button is gone from the map toolbar; "Zálohy" is the 4th tab (after Nastavenia).
+
+## 0.14.2
+- Location frames: visible white grips (squares) on the left, right and bottom edge and at the bottom corners; the hit zone is about 28 px on screen at any zoom, so they are easy to grab.
