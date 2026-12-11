@@ -207,3 +207,7 @@
 
 ## 0.10.4
 - Manual link: ports are optional on both sides (a link to a server / firewall without a known port can be saved).
+
+## 0.10.5
+- Port-channel panel: add a new physical cable (ports on both sides, speed) straight from the panel - it is created as a manual link and put into the port-channel; works for groups too (choose the device on each side).
+- Port-channel line can be curved (slider "Curve"); drawn curved in the exports too.

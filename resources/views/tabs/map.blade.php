@@ -105,8 +105,18 @@
             <input type="color" id="nb-color" value="#6f42c1" style="width: 36px; height: 28px; padding: 0; border: 0" title="{{ $t('map.loc_color') }}">
             <label class="checkbox-inline"><input type="checkbox" id="nb-open"> {{ $t('map.bun_open') }}</label>
         </div>
+        <div class="form-inline" style="margin-bottom: 8px"><strong>{{ $t('map.bun_bend') }}:</strong> <input type="range" id="nb-bend" min="-100" max="100" value="0" style="width: 200px; display: inline-block; vertical-align: middle"></div>
         <div style="margin-bottom: 4px"><strong>{{ $t('map.bun_members') }}</strong> <span class="text-muted small">{{ $t('map.bun_members_hint') }}</span></div>
         <div id="nb-members" style="max-height: 180px; overflow: auto; margin-bottom: 8px"></div>
+        @if($isAdmin)
+        <div class="form-inline" id="nb-new" style="margin-bottom: 8px; padding: 6px; background: #f6f6f6; border-radius: 3px">
+            <strong>{{ $t('map.bun_newlink') }}:</strong>
+            <select id="nb-na" class="form-control input-sm"></select> <input id="nb-npa" class="form-control input-sm" placeholder="{{ $t('map.ed_port_ph') }}" style="width: 150px">
+            ⇄ <select id="nb-nb" class="form-control input-sm"></select> <input id="nb-npb" class="form-control input-sm" placeholder="{{ $t('map.ed_port_ph') }}" style="width: 150px">
+            <input id="nb-nsp" class="form-control input-sm" placeholder="Gbit/s" style="width: 70px" title="{{ $t('map.ed_speed') }}">
+            <button type="button" class="btn btn-default btn-sm" id="nb-nadd"><i class="fa fa-plus"></i> {{ $t('map.bun_nadd') }}</button>
+        </div>
+        @endif
         <button class="btn btn-primary btn-sm" id="nb-save"><i class="fa fa-check"></i> {{ $t('map.bun_save') }}</button>
         <button class="btn btn-danger btn-sm" id="nb-delete"><i class="fa fa-trash"></i> {{ $t('map.bun_delete') }}</button>
     </div>
@@ -1574,7 +1584,9 @@
             b.members.forEach(function (m) { var e = edges.get(m); if (e && !e._agg) { n++; sp += (e._raw && e._raw.speed) || 0; } });
             var se = b.src && edges.get(b.src); if (se && !n) sp += (se._raw && se._raw.speed) || 0; else if (se) sp = sp || ((se._raw && se._raw.speed) || 0);
             p1 = {x: p1.x + nx, y: p1.y + ny}; p2 = {x: p2.x + nx, y: p2.y + ny};
-            out.push({b: b, p1: p1, p2: p2, mid: {x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2}, n: n, speed: sp, color: b.color || '#6f42c1', width: Math.min(14, 3 + n * 1.3),
+            var mid0 = {x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2}, bd = b.bend || 0, Ln = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2)) || 1;
+            var ctrl = bd ? {x: mid0.x - d.y * bd * Ln, y: mid0.y + d.x * bd * Ln} : null;   // control point of the quadratic curve
+            out.push({b: b, p1: p1, p2: p2, ctrl: ctrl, mid: ctrl ? {x: (p1.x + 2 * ctrl.x + p2.x) / 4, y: (p1.y + 2 * ctrl.y + p2.y) / 4} : mid0, n: n, speed: sp, color: b.color || '#6f42c1', width: Math.min(14, 3 + n * 1.3),
                 label: (b.name || TXT.bun_default) + (n ? ' ×' + n : '') + (sp ? ' · ' + speedShort(sp) : '')});
         });
         return out;
@@ -1583,9 +1595,10 @@
     network.on('afterDrawing', function (ctx) {
         bundleLines().forEach(function (l) {
             ctx.save(); ctx.lineCap = 'round';
-            if (curBun === l.b.id) { ctx.strokeStyle = '#337ab7'; ctx.lineWidth = l.width + 6; ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(l.p1.x, l.p1.y); ctx.lineTo(l.p2.x, l.p2.y); ctx.stroke(); ctx.globalAlpha = 1; }
-            ctx.strokeStyle = l.color; ctx.lineWidth = l.width; ctx.beginPath(); ctx.moveTo(l.p1.x, l.p1.y); ctx.lineTo(l.p2.x, l.p2.y); ctx.stroke();
-            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.setLineDash([2, 6]); ctx.globalAlpha = .7; ctx.beginPath(); ctx.moveTo(l.p1.x, l.p1.y); ctx.lineTo(l.p2.x, l.p2.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+            var path = function () { ctx.beginPath(); ctx.moveTo(l.p1.x, l.p1.y); if (l.ctrl) ctx.quadraticCurveTo(l.ctrl.x, l.ctrl.y, l.p2.x, l.p2.y); else ctx.lineTo(l.p2.x, l.p2.y); };
+            if (curBun === l.b.id) { ctx.strokeStyle = '#337ab7'; ctx.lineWidth = l.width + 6; ctx.globalAlpha = .35; path(); ctx.stroke(); ctx.globalAlpha = 1; }
+            ctx.strokeStyle = l.color; ctx.lineWidth = l.width; path(); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.setLineDash([2, 6]); ctx.globalAlpha = .7; path(); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
             ctx.font = 'bold 12px Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
             var w = ctx.measureText(l.label).width + 12;
             ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(l.mid.x - w / 2, l.mid.y - 10, w, 20);
@@ -1596,9 +1609,11 @@
     function bunAt(c) {
         var tol = 8 / network.getScale(), hit = null;
         bundleLines().forEach(function (l) {
-            var vx = l.p2.x - l.p1.x, vy = l.p2.y - l.p1.y, t = Math.max(0, Math.min(1, ((c.x - l.p1.x) * vx + (c.y - l.p1.y) * vy) / (vx * vx + vy * vy || 1)));
-            var dx = c.x - (l.p1.x + t * vx), dy = c.y - (l.p1.y + t * vy);
-            if (Math.sqrt(dx * dx + dy * dy) < tol + l.width / 2) hit = l.b;
+            for (var i = 0; i <= 24; i++) {   // sample the (possibly curved) line
+                var t = i / 24, u = 1 - t, q = l.ctrl || {x: (l.p1.x + l.p2.x) / 2, y: (l.p1.y + l.p2.y) / 2};
+                var x = u * u * l.p1.x + 2 * u * t * q.x + t * t * l.p2.x, y = u * u * l.p1.y + 2 * u * t * q.y + t * t * l.p2.y;
+                if (Math.sqrt((c.x - x) * (c.x - x) + (c.y - y) * (c.y - y)) < tol + l.width / 2) { hit = l.b; break; }
+            }
         });
         return hit;
     }
@@ -1653,6 +1668,11 @@
         $('nb-name').value = b ? b.name : (bunDlg.name || '');
         $('nb-color').value = b && b.color ? b.color : '#6f42c1';
         $('nb-open').checked = b ? !!b.open : false;
+        $('nb-bend').value = b ? Math.round((b.bend || 0) * 100) : 0;
+        if ($('nb-na')) {
+            var opt = function (ids) { return ids.map(function (i) { return '<option value="' + lesc(i) + '">' + lesc(nm(nodes.get(i) || {})) + '</option>'; }).join(''); };
+            $('nb-na').innerHTML = opt(bunDlg.a); $('nb-nb').innerHTML = opt(bunDlg.b);
+        }
         $('nb-delete').style.visibility = b ? 'visible' : 'hidden';
         $('nb-sides').textContent = sideName(bunDlg.a) + '  ⇄  ' + sideName(bunDlg.b);
         var have = {}; (b ? b.members : []).forEach(function (m) { have[m] = 1; });
@@ -1678,8 +1698,25 @@
         var b = bunDlg.id ? bunById(bunDlg.id) : null;
         if (!b) { b = {id: newBunId(), name: '', a: bunDlg.a, b: bunDlg.b, members: [], color: null, open: false}; bundles.push(b); }
         b.name = $('nb-name').value.trim().slice(0, 80); b.members = members; b.open = $('nb-open').checked;
+        b.bend = (parseInt($('nb-bend').value, 10) || 0) / 100;
         b.color = $('nb-color').value === '#6f42c1' ? null : $('nb-color').value;
         curBun = b.id; bunDlg = {id: b.id, a: b.a, b: b.b}; saveBun(); drawBun(b);
+    };
+    $('nb-bend').oninput = function () {   // live preview of the curve
+        var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return; b.bend = (parseInt(this.value, 10) || 0) / 100; network.redraw();
+    };
+    if ($('nb-nadd')) $('nb-nadd').onclick = function () {   // a new physical cable between the two sides, straight into this port-channel
+        if (!bunDlg) return;
+        var sp = parseFloat($('nb-nsp').value) || 0; if (!bunDlg.id) bunDlg.name = $('nb-name').value;
+        var link = {a_node: $('nb-na').value, b_node: $('nb-nb').value, kind: 'link', note: '', a_port: $('nb-npa').value, b_port: $('nb-npb').value, speed: sp ? sp * 1e9 : ''};
+        post({action: 'add_link', id: '', link: JSON.stringify(link)}).then(function (r) {
+            if (!r.ok) { msg(ED['err_' + r.error] || TXT.error); return; }
+            var eid = 'e:m' + r.id, b = bunDlg.id ? bunById(bunDlg.id) : null;
+            if (b) { remember(); b.members.push(eid); saveStylesSoon(); }
+            else { bunDlg.pending = (bunDlg.pending || []).concat([eid]); }
+            $('nb-npa').value = ''; $('nb-npb').value = ''; load(true);
+            setTimeout(function () { if (bunDlg) { var cb = bunDlg.id ? bunById(bunDlg.id) : null; drawBun(cb); (bunDlg.pending || []).forEach(function (x) { var c = document.querySelector('#nb-members .nb-m[value="' + x + '"]'); if (c) c.checked = true; }); } }, 900);
+        }).catch(function () { msg(TXT.error); });
     };
     $('nb-delete').onclick = function () {
         if (!bunDlg || !bunDlg.id || !confirm(TXT.bun_confirm_del)) return;
