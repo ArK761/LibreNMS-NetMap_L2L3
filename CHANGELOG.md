@@ -278,3 +278,7 @@
 
 ## 0.13.1
 - Fix: the shared map could start without locations / port-channels / groups (a colleague opening it first created an empty shared layout). The shared layout is now repaired from the fullest personal layout, so everybody gets the same map.
+
+## 0.13.2
+- FIX (0.13.0 / 0.13.1 broke the map for everybody): the read-only mode was switched on before the permission was known, so nodes could not be dragged and the editing toolbar was hidden for admins too. Now it is only applied to real viewers.
+- Backups: every change of the shared map is kept (newest 300), button "Backups" lists them and the old personal layouts; any state can be put back. A bundle of locations / port-channels lost by a bad save can be restored from there.

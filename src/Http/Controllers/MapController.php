@@ -63,6 +63,9 @@ class MapController extends Controller
         if ($request->query('api') === 'ports') {
             return $this->ports($request);
         }
+        if ($request->query('api') === 'history') {
+            return PluginSettings::canEdit($request->user()) ? $this->history($request) : abort(403);
+        }
         if ($request->query('api') === 'layout') {
             return response()->json($this->layout($request->user(), $this->mapName($request), true));
         }
@@ -467,6 +470,7 @@ class MapController extends Controller
         $map = $this->mapName($request);
         $uid = 0;   // ONE layout for everybody: all editors work on the same map and everybody sees what the editors saved
         $table = DB::connection(P::DB_CONNECTION)->table('layouts');
+        self::snapshot($map, (int) $request->user()->user_id);   // backup of the state that is about to be replaced
 
         if ($request->input('action') === 'reset_layout') {
             // keep a backup ("b:l2"), so the reset can be undone
@@ -522,6 +526,80 @@ class MapController extends Controller
         return response()->json(['ok' => true, 'count' => count($clean)]);
     }
 
+    /** Keeps the current shared layout in layout_history before it is changed (identical states are stored once, the newest 300 are kept). */
+    private static function snapshot(string $map, int $by): void
+    {
+        try {
+            $db = DB::connection(P::DB_CONNECTION);
+            $row = $db->table('layouts')->where(['user_id' => 0, 'map' => $map])->first();
+            if (! $row) {
+                return;
+            }
+            $hash = md5((string) $row->positions.'|'.(string) ($row->styles ?? ''));
+            $last = $db->table('layout_history')->where('map', $map)->orderByDesc('id')->first();
+            if ($last && $last->hash === $hash) {
+                return;
+            }
+            $db->table('layout_history')->insert(['map' => $map, 'saved_by' => $by, 'hash' => $hash, 'positions' => $row->positions, 'styles' => $row->styles ?? null, 'created_at' => now()]);
+            $old = $db->table('layout_history')->where('map', $map)->orderByDesc('id')->skip(300)->take(1)->value('id');
+            if ($old) {
+                $db->table('layout_history')->where('map', $map)->where('id', '<=', $old)->delete();
+            }
+        } catch (Throwable) {
+            // table not migrated yet: no history, the save goes on
+        }
+    }
+
+    /** The saved states of the map (history + the old personal layouts) for the "backups" panel. */
+    private function history(Request $request)
+    {
+        $map = $this->mapName($request);
+        $db = DB::connection(P::DB_CONNECTION);
+        $names = [];
+        foreach (self::userList() as $u) {
+            $names[$u['id']] = $u['name'];
+        }
+        $info = function ($positions, $styles): array {
+            $st = json_decode((string) $styles, true) ?: [];
+
+            return ['loc' => count($st['locations'] ?? []), 'bun' => count($st['bundles'] ?? []), 'grp' => count($st['groups'] ?? []), 'pos' => count(json_decode((string) $positions, true) ?: [])];
+        };
+        $out = [];
+        try {
+            foreach ($db->table('layout_history')->where('map', $map)->orderByDesc('id')->limit(60)->get() as $h) {
+                $out[] = ['id' => 'h'.$h->id, 'at' => (string) $h->created_at, 'who' => $names[(int) $h->saved_by] ?? '', 'kind' => 'history'] + $info($h->positions, $h->styles);
+            }
+            foreach ($db->table('layouts')->where('map', $map)->where('user_id', '!=', 0)->get() as $r) {
+                $out[] = ['id' => 'p'.$r->user_id, 'at' => (string) $r->updated_at, 'who' => $names[(int) $r->user_id] ?? ('#'.$r->user_id), 'kind' => 'personal'] + $info($r->positions, $r->styles ?? null);
+            }
+        } catch (Throwable) {
+        }
+
+        return response()->json(['items' => $out]);
+    }
+
+    /** Puts a saved state back as the shared layout (the current one is kept in the history first). */
+    private function restoreHistory(Request $request)
+    {
+        $map = $this->mapName($request);
+        $id = (string) $request->input('id');
+        $db = DB::connection(P::DB_CONNECTION);
+        $src = null;
+        if (preg_match('/^h(\d+)$/', $id, $m)) {
+            $src = $db->table('layout_history')->where(['map' => $map, 'id' => (int) $m[1]])->first();
+        } elseif (preg_match('/^p(\d+)$/', $id, $m)) {
+            $src = $db->table('layouts')->where(['map' => $map, 'user_id' => (int) $m[1]])->first();
+        }
+        if (! $src) {
+            return response()->json(['ok' => false], 404);
+        }
+        self::snapshot($map, (int) $request->user()->user_id);
+        $now = now();
+        $db->table('layouts')->updateOrInsert(['user_id' => 0, 'map' => $map], ['positions' => $src->positions, 'styles' => $src->styles ?? null, 'updated_at' => $now, 'created_at' => $now]);
+
+        return response()->json(['ok' => true]);
+    }
+
     /** @return array<int, array{id: int, name: string}> LibreNMS users, for the list of editors */
     private static function userList(): array
     {
@@ -557,6 +635,9 @@ class MapController extends Controller
 
     private function post(Request $request, string $tab)
     {
+        if ($tab === 'map' && $request->input('action') === 'restore_history') {
+            return PluginSettings::canEdit($request->user()) ? $this->restoreHistory($request) : abort(403);
+        }
         if ($tab === 'map' && in_array($request->input('action'), ['save_layout', 'reset_layout', 'restore_layout', 'save_styles'], true)) {
             if (! PluginSettings::canEdit($request->user())) {
                 abort(403);

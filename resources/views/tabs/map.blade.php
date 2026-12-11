@@ -48,6 +48,7 @@
         <button class="btn btn-default btn-sm netmap-al3" id="netmap-di-v" disabled title="{{ $t('map.dist_v_tip') }}"><i class="fa fa-ellipsis-v"></i> {{ $t('map.dist_v') }}</button>
     </div>
     @if($canEdit)
+    <div class="btn-group"><button class="btn btn-default btn-sm" id="netmap-histbtn" title="{{ $t('map.hist_tip') }}"><i class="fa fa-history"></i> {{ $t('map.hist') }}</button></div>
     <div class="btn-group">
         <button class="btn btn-default btn-sm" id="netmap-addobj" title="{{ $t('map.ed_addobj_tip') }}"><i class="fa fa-cloud"></i> {{ $t('map.ed_addobj') }}</button>
         <button class="btn btn-default btn-sm" id="netmap-adddev" title="{{ $t('map.ed_adddev_tip') }}"><i class="fa fa-plus-circle"></i> {{ $t('map.ed_adddev') }}</button>
@@ -122,6 +123,12 @@
         <button class="btn btn-danger btn-sm" id="nb-delete"><i class="fa fa-trash"></i> {{ $t('map.bun_delete') }}</button>
     </div>
 </div>
+@if($canEdit)
+<div id="netmap-hist" class="panel panel-default" style="display: none">
+    <div class="panel-heading"><button type="button" class="close" id="nh-close">&times;</button><strong>{{ $t('map.hist') }}</strong> <span class="text-muted small">{{ $t('map.hist_hint') }}</span></div>
+    <div class="panel-body" id="nh-body" style="max-height: 320px; overflow: auto"></div>
+</div>
+@endif
 <div id="netmap-exp" class="panel panel-default" style="display: none">
     <div class="panel-heading"><button type="button" class="close" id="nx-close">&times;</button><strong>{{ $t('map.exp_title') }}</strong></div>
     <div class="panel-body form-inline">
@@ -345,7 +352,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'bun_dupport' => $t('map.bun_dupport'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -357,10 +364,6 @@
         edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
     });
 
-    if (!ADMIN) {   // a viewer cannot change the shared map
-        network.setOptions({interaction: {dragNodes: false}});
-        var alignBar = document.getElementById('netmap-align'); if (alignBar) alignBar.style.display = 'none';
-    }
     window.NetMapL2L3 = {network: network, nodes: nodes, edges: edges, fit: function () { fitView(null, false); }};   // handle for debugging / browser tests
     var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse', stub: 'dot'};
     function utilColor(u) { return u === null ? '#8aa' : u < 0.3 ? '#5cb85c' : u < 0.6 ? '#f0ad4e' : u < 0.85 ? '#ec7a2f' : '#d9534f'; }
@@ -705,8 +708,9 @@
     var layoutHash = '', syncTimer = null, lastLocal = 0, pointerDown = false;
     document.addEventListener('pointerdown', function () { pointerDown = true; }, true);
     document.addEventListener('pointerup', function () { pointerDown = false; }, true);
+    var lastWheel = 0; document.getElementById('netmap-canvas').addEventListener('wheel', function () { lastWheel = Date.now(); }, {passive: true});
     function syncLayout() {
-        if (pointerDown || Date.now() - lastLocal < 8000 || document.hidden) return;
+        if (pointerDown || Date.now() - lastLocal < 8000 || Date.now() - lastWheel < 5000 || document.hidden) return;
         fetch(URL + '?api=layout&map=' + map, {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.json(); }).then(function (d) {
             var h = JSON.stringify(d); if (h === layoutHash || pointerDown || Date.now() - lastLocal < 8000) return;
             layoutHash = h; savedPos = d.positions || {}; styles = d.styles || {}; groups = d.groups || []; locs = d.locations || []; bundles = d.bundles || [];
@@ -788,6 +792,29 @@
     document.getElementById('netmap-vlan').onchange = function () { /* VLAN layer is filled in with the config parsers (phase 2b) */ };
 
     var PT = @js($pickerT), ADMIN = @js($canEdit), side = document.getElementById('netmap-side');
+    if (!ADMIN) {   // a viewer cannot change the shared map
+        network.setOptions({interaction: {dragNodes: false}});
+        var alignBar = document.getElementById('netmap-align'); if (alignBar) alignBar.style.display = 'none';
+    }
+    // ---- backups: every change of the shared map is kept; any state (also an old personal layout) can be put back ----
+    var $ = function (id) { return document.getElementById(id); };   // (the shared helper is defined further down)
+    function escH(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function getJsonH(q) { return fetch(URL + q, {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.json(); }); }
+    if (ADMIN && $('netmap-histbtn')) {
+        $('netmap-histbtn').onclick = function () {
+            var box = $('netmap-hist'); box.style.display = ''; $('nh-body').textContent = '…';
+            getJsonH('?api=history&map=' + map).then(function (r) {
+                $('nh-body').innerHTML = '<table class="table table-condensed" style="margin:0"><tbody>' + (r.items || []).map(function (h) {
+                    return '<tr><td>' + escH(h.at) + '</td><td>' + escH(h.kind === 'personal' ? TXT.hist_personal + ': ' + h.who : h.who) + '</td><td>' + h.loc + ' ' + escH(TXT.hist_loc) + ', ' + h.bun + ' ' + escH(TXT.hist_bun) + ', ' + h.grp + ' ' + escH(TXT.hist_grp) + ', ' + h.pos + ' ' + escH(TXT.hist_pos) + '</td><td><button class="btn btn-default btn-xs nh-restore" data-id="' + escH(h.id) + '"><i class="fa fa-undo"></i> ' + escH(TXT.hist_restore) + '</button></td></tr>';
+                }).join('') + '</tbody></table>' || '';
+            }).catch(function () { $('nh-body').textContent = TXT.error; });
+        };
+        $('nh-close').onclick = function () { $('netmap-hist').style.display = 'none'; };
+        $('nh-body').onclick = function (e) {
+            var b = e.target.closest ? e.target.closest('.nh-restore') : null; if (!b || !confirm(TXT.hist_confirm)) return;
+            post({action: 'restore_history', id: b.getAttribute('data-id')}).then(function (r) { if (r.ok) location.reload(); else msg(TXT.error); }).catch(function () { msg(TXT.error); });
+        };
+    }
     function openSide(n) {
         document.getElementById('netmap-side-title').textContent = nm(n);
         document.getElementById('netmap-side-sum').textContent = '';

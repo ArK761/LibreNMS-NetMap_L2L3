@@ -3,6 +3,16 @@
 return [
     'tab' => ['map' => 'Map', 'updates' => 'Updates', 'settings' => 'Settings'],
     'map' => [
+        'hist' => 'Backups',
+        'hist_tip' => 'Every change of the map is kept; any state can be put back',
+        'hist_hint' => '(last 60 changes and old personal layouts)',
+        'hist_personal' => 'personal layout',
+        'hist_loc' => 'locations',
+        'hist_bun' => 'port-channels',
+        'hist_grp' => 'groups',
+        'hist_pos' => 'positions',
+        'hist_restore' => 'Restore',
+        'hist_confirm' => 'Put this backup back as the shared map? The current state is kept in the backups first.',
         'no_access' => 'You have no access to the map. Ask an administrator to add you to the editors or viewers.',
         'align_h' => 'Align horizontally',
         'align_h_tip' => 'Same height (one row) for the selected nodes',

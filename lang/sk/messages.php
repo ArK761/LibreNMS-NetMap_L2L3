@@ -3,6 +3,16 @@
 return [
     'tab' => ['map' => 'Mapa', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
     'map' => [
+        'hist' => 'Zálohy',
+        'hist_tip' => 'Každá zmena mapy sa ukladá; môžeš vrátiť ktorýkoľvek stav',
+        'hist_hint' => '(posledných 60 zmien a staré osobné rozloženia)',
+        'hist_personal' => 'osobné rozloženie',
+        'hist_loc' => 'lokalít',
+        'hist_bun' => 'port-channelov',
+        'hist_grp' => 'skupín',
+        'hist_pos' => 'polôh',
+        'hist_restore' => 'Vrátiť',
+        'hist_confirm' => 'Vrátiť túto zálohu ako spoločnú mapu? Súčasný stav sa najprv uloží do záloh.',
         'no_access' => 'Nemáš prístup k mape. Požiadaj administrátora, aby ťa pridal medzi editorov alebo pozerajúcich.',
         'align_h' => 'Zarovnať vodorovne',
         'align_h_tip' => 'Vybrané uzly do jedného riadku (rovnaká výška)',
