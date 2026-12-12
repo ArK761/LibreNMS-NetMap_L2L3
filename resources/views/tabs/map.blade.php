@@ -2424,13 +2424,48 @@
         L.push('NOT DRAWN: not ticked ports ' + (st.not_ticked || 0) + ', neighbours outside selection ' + (st.outside_hidden || 0) + ', LLDP junk names ' + (st.junk || 0) + ', self links ' + (st.self || 0));
         return L.join('\n');
     }
+    // ---- port-channels (bundles) for the diagnostics: sides, logical interface per device, membership check, member cables ----
+    function bundleDiagText() {
+        var L = ['', 'PORT-CHANNELS / BUNDLES (' + bundles.length + ')'];
+        var nmOf = function (i) { var n = nodes.get(i); return n ? nm(n) : i; };
+        bundles.forEach(function (b) {
+            var sp = 0;
+            var members = b.members.map(function (m) { return edges.get(m); }).filter(function (e) { return e && e._raw; });
+            members.forEach(function (e) { sp += e._raw.speed || 0; });
+            L.push('- "' + (b.name || '(no name)') + '"  ' + b.a.map(nmOf).join(' + ') + '  <->  ' + b.b.map(nmOf).join(' + ') + '   ' + members.length + ' cables' + (sp ? ' · ' + speedShort(sp) : '') + (b.open ? ' · cables shown' : ''));
+            b.a.concat(b.b).forEach(function (i) {
+                var n = nodes.get(i); if (!n || !n._dev) return;
+                var lag = (b.lag || {})[i], r = lagMemCache[n._dev], txt;
+                if (!lag) txt = 'NOT SET';
+                else {
+                    var info = r && (r.lags || []).filter(function (l) { return l.n.toLowerCase().replace(/\s+/g, '') === lag.toLowerCase().replace(/\s+/g, ''); })[0];
+                    var ports = []; members.forEach(function (e) { var p = e.from === i ? e._raw.from_port : e.to === i ? e._raw.to_port : ''; if (p && e._raw.kind !== 'lag') ports.push(p); });
+                    if (!info || !info.m.length) txt = 'could not be checked (LibreNMS/config do not list its members' + (info ? '' : ' or know this name') + ')';
+                    else {
+                        var bad = ports.filter(function (p) { return !info.m.some(function (m) { return portSame(p, m); }); });
+                        txt = (bad.length ? 'NOT CONFIRMED for: ' + bad.join(', ') : 'members confirmed') + ' (known members: ' + info.m.join(', ') + ')';
+                    }
+                }
+                L.push('    ' + nm(n) + ': port-channel interface = ' + (lag || '-') + ' -> ' + txt);
+            });
+            members.forEach(function (e) {
+                L.push('    cable: ' + nmOf(e.from) + ' [' + (e._raw.from_port || '?') + '] <-> ' + nmOf(e.to) + ' [' + (e._raw.to_port || '?') + ']' + (e._raw.speed ? ' · ' + speedShort(e._raw.speed) : '') + ' · ' + (e._raw.source === 'manual' ? 'manual' : (e._raw.protocol || e._raw.source || 'auto') + (e._raw.kind === 'lag' ? ' (port-channel from ' + (e._raw.lag_src || '?') + ')' : '')));
+            });
+        });
+        return L.join('\n');
+    }
+    function diagFull() {
+        var devs = {}; bundles.forEach(function (b) { b.a.concat(b.b).forEach(function (i) { var n = nodes.get(i); if (n && n._dev && !lagMemCache[n._dev]) devs[n._dev] = 1; }); });
+        return Promise.all(Object.keys(devs).map(function (d) { return getJson('?api=lagmembers&device=' + d).then(function (r) { lagMemCache[d] = r; }).catch(function () {}); }))
+            .then(function () { return diagText() + bundleDiagText(); });
+    }
     var diagBox = document.getElementById('netmap-diag'), diagTa = document.getElementById('netmap-diag-text');
     function fillDiag() {
-        if (lastGraph && lastGraph.diag) { diagTa.value = diagText(); return; }
+        if (lastGraph && lastGraph.diag) { diagFull().then(function (t) { diagTa.value = t; }); return; }
         diagTa.value = '...';   // the graph in the browser is older than this version: load a fresh one
         fetch(URL + '?api=graph&map=' + map + '&fresh=1', {credentials: 'same-origin', headers: {Accept: 'application/json'}})
             .then(function (r) { return r.json(); })
-            .then(function (g) { if (g.error) { diagTa.value = TXT.error + ': ' + g.error; return; } lastGraph = g; diagTa.value = diagText(); })
+            .then(function (g) { if (g.error) { diagTa.value = TXT.error + ': ' + g.error; return; } lastGraph = g; return diagFull().then(function (t) { diagTa.value = t; }); })
             .catch(function (e) { diagTa.value = TXT.error + ': ' + e; });
     }
     document.getElementById('netmap-diag-btn').onclick = function () {

@@ -329,3 +329,6 @@
 
 ## 0.15.3
 - Dell OS10: the VLT interconnect (VLTi) is read from "vlt-domain / discovery-interface" as port-channel1000 with those ports as members (the config has no channel-group lines for it), so the membership check and the automatic port-channel detection know it.
+
+## 0.15.4
+- Diagnostics: new section "PORT-CHANNELS / BUNDLES" listing every bundle (sides, cables, speed), the port-channel interface chosen per device with the membership check result, and each member cable (ports, speed, source) - as copyable text.
