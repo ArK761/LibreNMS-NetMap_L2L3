@@ -1360,10 +1360,34 @@
     // ---- groups: devices that move together (e.g. a pair of core switches), stacked and aligned to the left ----
     canvasEl.addEventListener('pointerdown', function (e) {   // before vis starts dragging: select the whole group
         if (e.button !== 0 || bending || e.ctrlKey || e.metaKey || e.shiftKey) return;   // Ctrl+click = pick single devices, also inside a group
-        var id = network.getNodeAt(domPoint(e)), gi = id !== undefined ? groupOf(id) : -1;
-        if (gi >= 0 && e.altKey) { network.selectNodes([id]); return; }   // Alt + drag = move one device inside its group
-        if (gi >= 0 && network.getSelectedNodes().indexOf(id) < 0) network.selectNodes(groups[gi].filter(function (x) { return nodes.get(x); }));
+        var pt = domPoint(e), id = network.getNodeAt(pt);
+        if (id !== undefined) return;   // a click on a device selects just that device, also inside a group
+        if (network.getEdgeAt(pt) !== undefined) return;
+        var c = network.DOMtoCanvas(pt), hit = null;   // an empty spot inside the frame of a group = the whole group
+        groups.forEach(function (g, gi) {
+            var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+            g.forEach(function (i) { var bb = nodes.get(i) && !nodes.get(i).hidden && network.getBoundingBox(i); if (bb) { x1 = Math.min(x1, bb.left); y1 = Math.min(y1, bb.top); x2 = Math.max(x2, bb.right); y2 = Math.max(y2, bb.bottom); } });
+            if (x1 !== Infinity && c.x >= x1 - 14 && c.x <= x2 + 14 && c.y >= y1 - 14 && c.y <= y2 + 14) hit = gi;
+        });
+        if (hit === null) return;
+        var ids = groups[hit].filter(function (x) { return nodes.get(x) && !nodes.get(x).hidden; });
+        network.selectNodes(ids); updAlign();
+        gdrag = {ids: ids, last: c, moved: false}; e.stopPropagation(); e.preventDefault();
     }, true);
+    var gdrag = null;
+    document.addEventListener('pointermove', function (e) {
+        if (!gdrag) return;
+        var c = network.DOMtoCanvas(domPoint(e)), dx = c.x - gdrag.last.x, dy = c.y - gdrag.last.y;
+        if (!gdrag.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+        if (!gdrag.moved && ADMIN) { remember(); devDragFrom = network.getPositions(gdrag.ids); if (showLoc) freezeBoxes(); }
+        gdrag.moved = true;
+        if (ADMIN) { var pos = network.getPositions(gdrag.ids); gdrag.ids.forEach(function (i) { network.moveNode(i, pos[i].x + dx, pos[i].y + dy); }); }
+        gdrag.last = c;
+    });
+    document.addEventListener('pointerup', function () {
+        if (!gdrag) return; var g = gdrag; gdrag = null;
+        if (g.moved && ADMIN) { network.body.emitter.emit('dragEnd', {nodes: g.ids}); saveLayoutSoon(); }   // the location questions ("add to / remove from the location?") run as for a normal drag
+    });
     $('netmap-group').onclick = function () {
         var ids = selDevices(); if (ids.length < 2) return;
         remember();

@@ -338,3 +338,6 @@
 
 ## 0.15.6
 - Selection shows the BLOCKS: a group counts as one block. The toolbar line lists them ("blocks: 2 ([A + B] | C)"), every block gets a numbered dashed orange frame and the Port-channel button turns blue when exactly two blocks are selected.
+
+## 0.15.7
+- Groups: a click on a device selects just that device, even inside a group. A click on the empty space of the group frame (between / around the devices) selects the whole group and dragging it there moves the whole group.
