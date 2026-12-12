@@ -192,6 +192,7 @@
             <div class="form-group"><label id="ne-pa-name"></label>
                 <input class="form-control input-sm" id="ne-pa" list="ne-pa-list" autocomplete="off"><datalist id="ne-pa-list"></datalist>
                 <div class="small text-muted" id="ne-pa-desc"></div></div>
+            <div style="text-align: center; margin: -2px 0 4px"><button class="btn btn-default btn-xs" id="ne-par" title="{{ $t('map.ed_par_tip') }}"></button> <a href="#" class="small" id="ne-par-auto">{{ $t('map.ed_auto') }}</a></div>
             <div class="form-group"><label id="ne-pb-name"></label>
                 <input class="form-control input-sm" id="ne-pb" list="ne-pb-list" autocomplete="off"><datalist id="ne-pb-list"></datalist>
                 <div class="small text-muted" id="ne-pb-desc"></div></div>
@@ -382,7 +383,7 @@
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
             'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'sel_blocks' => $t('map.sel_blocks'), 'unselect' => $t('map.unselect'), 'bun_lag' => $t('map.bun_lag'), 'lag_unknown' => $t('map.lag_unknown'), 'lag_bad' => $t('map.lag_bad'), 'lag_ok' => $t('map.lag_ok'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
-    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj', 'pick_dev', 'ports', 'pfind', 'pfind_ok', 'pfind_none', 'pfind_many'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
+    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj', 'pick_dev', 'ports', 'pfind', 'pfind_ok', 'pfind_none', 'pfind_many', 'par_up', 'par_down'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
@@ -1128,6 +1129,20 @@
     }
     // ---- ports of the selected link: shown and (manual links) chosen here; the port is found by the description that names the other end ----
     var nePorts = {a: [], b: []};
+    function parentSide(o) {   // 'a' / 'b' = which end of the link is superior; '' = unknown. Chosen by hand, else the end whose uplink (AGG) port this is is the subordinate one
+        var st = styles[o.id] || {}; if (st.par === 'a' || st.par === 'b') return st.par;
+        var r = o._raw || {}, ua = isUp(o.from, r.from_port), ub = isUp(o.to, r.to_port);
+        return ua && !ub ? 'b' : ub && !ua ? 'a' : '';
+    }
+    function showPar(o) {
+        var p = parentSide(o), na = nm(nodes.get(o.from)), nb = nm(nodes.get(o.to));
+        $('ne-pa-name').textContent = na + (p === 'a' ? ' — ' + ED.par_up : p === 'b' ? ' — ' + ED.par_down : '');
+        $('ne-pb-name').textContent = nb + (p === 'b' ? ' — ' + ED.par_up : p === 'a' ? ' — ' + ED.par_down : '');
+        $('ne-par').innerHTML = p === 'a' ? '<i class="fa fa-arrow-down"></i> ⇅' : p === 'b' ? '<i class="fa fa-arrow-up"></i> ⇅' : '⇅ ?';
+        $('ne-par-auto').style.display = (styles[o.id] || {}).par ? '' : 'none';
+    }
+    $('ne-par').onclick = function () { var o = edges.get(curEdge); if (!o) return; var p = parentSide(o); setStyle({par: p === 'a' ? 'b' : 'a'}); showPar(o); };
+    $('ne-par-auto').onclick = function (ev) { ev.preventDefault(); var o = edges.get(curEdge); if (!o) return; setStyle({par: null}); showPar(o); };
     function portsOf(nodeId) {
         var n = nodes.get(nodeId); if (!n || !n._dev) return Promise.resolve({ports: [], lags: []});
         if (bunPortCache[n._dev]) return Promise.resolve(bunPortCache[n._dev]);
@@ -1155,13 +1170,13 @@
             if (curEdge !== id) return;
             side.forEach(function (x, i) {
                 var k = x[0], inp = $('ne-p' + k), all = (res[i].ports || []).concat(res[i].lags || []), other = nm(nodes.get(x[2])), used = usedPorts(x[1], id);
-                $('ne-p' + k + '-name').textContent = nm(nodes.get(x[1]));
                 inp.value = x[3] || ''; inp.readOnly = !can; inp.placeholder = can ? TXT.port_ph || '' : '';
                 nePorts[k] = all;
                 var hits = all.filter(function (p) { return nameHit(p.d, other); }), rest = all.filter(function (p) { return !nameHit(p.d, other); });
                 $('ne-p' + k + '-list').innerHTML = hits.concat(rest).filter(function (p) { return !used[portKey(p.n)] || portKey(p.n) === portKey(x[3]); }).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' – ' + p.d : '') + (nameHit(p.d, other) ? ' ★' : '')) + '</option>'; }).join('');
                 showPortDesc(k);
             });
+            showPar(o);
             if (can && (!e.from_port || !e.to_port)) autoPorts(o, true);
         });
     }
@@ -2627,6 +2642,13 @@
             np.forEach(function (e) { L.push('- ' + (lab[e.from] || e.from) + ' [' + (e.from_port || '???') + ']  <->  ' + (lab[e.to] || e.to) + ' [' + (e.to_port || '???') + ']'); });
             L.push('');
         }
+        var hl = [];
+        g.edges.forEach(function (e) {
+            var o = edges.get(e.id); if (!o) return; var p = parentSide(o); if (!p) return;
+            var up = p === 'a' ? [e.from, e.from_port] : [e.to, e.to_port], dn = p === 'a' ? [e.to, e.to_port] : [e.from, e.from_port];
+            hl.push('- ' + (lab[up[0]] || up[0]) + ' [' + (up[1] || '?') + ']  (superior)  ->  ' + (lab[dn[0]] || dn[0]) + ' [' + (dn[1] || '?') + ']  (subordinate)' + ((styles[e.id] || {}).par ? '' : '   [from the AGG port]'));
+        });
+        if (hl.length) { L.push('HIERARCHY (superior -> subordinate: ' + hl.length + ')'); hl.forEach(function (x) { L.push(x); }); L.push(''); }
         var wl = g.edges.filter(function (e) { return (styles[e.id] || {}).wan; });
         if (wl.length) {
             L.push('LINK TYPES (not internal: ' + wl.length + ')');

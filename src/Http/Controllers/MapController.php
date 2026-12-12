@@ -434,6 +434,9 @@ class MapController extends Controller
             if (in_array($st['wan'] ?? null, ['ext', 'hyb'], true)) {   // link type: absent = internal, ext = WAN / Internet from a provider, hyb = WAN carried inside a VLAN (tagged)
                 $c['wan'] = $st['wan'];
             }
+            if (in_array($st['par'] ?? null, ['a', 'b'], true)) {   // which end is the superior (parent) one: a = the 'from' end, b = the 'to' end; absent = decided from the AGG (uplink) port
+                $c['par'] = $st['par'];
+            }
             foreach (['nolabel', 'hidden'] as $flag) {
                 if (! empty($st[$flag])) {
                     $c[$flag] = true;

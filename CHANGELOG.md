@@ -374,3 +374,6 @@
 
 ## 0.16.1
 - Link type (link panel): internal / external (WAN, Internet from a provider) / hybrid (WAN carried in a VLAN tag). Shown as "WAN" / "WAN · VLAN" in the link label, saved with the link look, listed in the diagnostics (LINK TYPES). Basis for the L3 map (what stops when the WAN fails).
+
+## 0.16.2
+- Link panel: superior / subordinate end of a link (arrow between the two port rows swaps it; "auto" returns to the default taken from the AGG uplink port). Saved with the link look and listed in the diagnostics (HIERARCHY).
