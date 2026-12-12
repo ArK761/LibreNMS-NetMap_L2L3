@@ -172,7 +172,8 @@
 </div>
 
 <style>
-    #netmap-edge { position: absolute; top: 8px; left: 8px; z-index: 6; width: 290px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+    #netmap-edge { margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    #netmap-edge .ne-col { display: inline-block; vertical-align: top; box-sizing: border-box; padding: 0 10px; }
     #netmap-edge .form-group { margin-bottom: 6px; }
     #netmap-edge label { font-weight: normal; margin-bottom: 1px; }
     #netmap-dlg-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1050; }
@@ -180,6 +181,78 @@
     .netmap-plist { height: 210px; overflow: auto; border: 1px solid #ddd; padding: 4px 6px; font-size: 12px; }
     .netmap-plist label { display: block; font-weight: normal; margin: 0; white-space: nowrap; }
 </style>
+<div id="netmap-edge" class="panel panel-default" style="display: none">
+    <div class="panel-heading" style="padding: 6px 10px">
+        <button type="button" class="close" id="netmap-edge-close">&times;</button>
+        <strong>{{ $t('map.ed_look') }}</strong> <span class="text-muted" id="netmap-edge-title"></span>
+    </div>
+    <div class="panel-body" style="padding: 8px 4px">
+        <div class="ne-col" style="width: 38%; min-width: 300px">
+            <div style="margin-bottom: 6px"><strong>{{ $t('map.ed_ports') }}</strong> <span class="text-muted small" id="ne-pinfo"></span></div>
+            <div class="form-group"><label id="ne-pa-name"></label>
+                <input class="form-control input-sm" id="ne-pa" list="ne-pa-list" autocomplete="off"><datalist id="ne-pa-list"></datalist>
+                <div class="small text-muted" id="ne-pa-desc"></div></div>
+            <div class="form-group"><label id="ne-pb-name"></label>
+                <input class="form-control input-sm" id="ne-pb" list="ne-pb-list" autocomplete="off"><datalist id="ne-pb-list"></datalist>
+                <div class="small text-muted" id="ne-pb-desc"></div></div>
+            <div id="ne-pbtns" style="margin-bottom: 6px">
+                <button class="btn btn-default btn-xs" id="ne-pfind"><i class="fa fa-search"></i> {{ $t('map.ed_pfind') }}</button>
+                <button class="btn btn-primary btn-xs" id="ne-psave"><i class="fa fa-save"></i> {{ $t('map.ed_save') }}</button>
+            </div>
+            <div class="small text-danger" id="ne-perr"></div>
+            <div id="ne-up" style="margin-bottom: 8px"></div>
+            <div style="margin-bottom: 8px"><label class="small" style="display:block;margin-bottom:2px">{{ $t('map.bun') }}</label>
+                <select class="form-control input-sm" id="ne-bun"></select>
+                <button class="btn btn-default btn-xs" id="ne-mkbun" style="margin-top: 4px"><i class="fa fa-th-list"></i> {{ $t('map.bun_this') }}</button></div>
+        </div>
+        <div class="ne-col" style="width: 30%; min-width: 260px">
+            <div class="form-group"><label>{{ $t('map.ed_shape') }}</label>
+                <select class="form-control input-sm" id="ne-shape">
+                    <option value="straight">{{ $t('map.ed_straight') }}</option>
+                    <option value="arc">{{ $t('map.ed_arc') }}</option>
+                    <option value="elbow_h">{{ $t('map.ed_elbow_h') }}</option>
+                    <option value="elbow_v">{{ $t('map.ed_elbow_v') }}</option>
+                </select></div>
+            <div class="form-group" id="ne-bend-wrap"><label>{{ $t('map.ed_bend') }} <span class="text-muted small">({{ $t('map.ed_bend_tip') }})</span></label>
+                <div style="display: flex; gap: 6px; align-items: center"><input type="range" id="ne-bend" min="-100" max="100" step="1" style="flex: 1">
+                <button class="btn btn-default btn-xs" id="ne-flip" title="{{ $t('map.ed_flip') }}">&#8644; {{ $t('map.ed_flip') }}</button></div></div>
+            <div class="form-group"><label>{{ $t('map.ed_width') }}: <span id="ne-width-v"></span></label>
+                <input type="range" id="ne-width" min="1" max="20" step="0.5"></div>
+            <div class="form-group"><label>{{ $t('map.ed_color') }}</label>
+                <div><input type="color" id="ne-color" style="width: 60px; height: 26px; padding: 0; vertical-align: middle">
+                <button class="btn btn-default btn-xs" id="ne-color-auto">{{ $t('map.ed_auto') }}</button></div></div>
+        </div>
+        <div class="ne-col" style="width: 28%; min-width: 240px">
+            <div class="form-group" style="display: flex; gap: 6px">
+                <div style="flex: 1"><label>{{ $t('map.ed_dash') }}</label>
+                    <select class="form-control input-sm" id="ne-dash">
+                        <option value="solid">{{ $t('map.ed_solid') }}</option>
+                        <option value="dashed">{{ $t('map.ed_dashed') }}</option>
+                        <option value="dotted">{{ $t('map.ed_dotted') }}</option>
+                    </select></div>
+                <div style="flex: 1"><label>{{ $t('map.ed_arrows') }}</label>
+                    <select class="form-control input-sm" id="ne-arrows">
+                        <option value="none">{{ $t('map.ed_arr_none') }}</option>
+                        <option value="to">→</option>
+                        <option value="from">←</option>
+                        <option value="both">↔</option>
+                    </select></div>
+            </div>
+            <div class="form-group"><label>{{ $t('map.ed_label') }}</label>
+                <input type="text" class="form-control input-sm" id="ne-label" maxlength="80" placeholder="{{ $t('map.ed_label_ph') }}">
+                <label class="small"><input type="checkbox" id="ne-nolabel"> {{ $t('map.ed_nolabel') }}</label></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px">
+                <button class="btn btn-default btn-xs" id="ne-reset"><i class="fa fa-undo"></i> {{ $t('map.ed_reset') }}</button>
+                <button class="btn btn-default btn-xs" id="ne-hide"></button>
+                <button class="btn btn-default btn-xs" id="ne-impact"><i class="fa fa-bolt"></i> {{ $t('map.impact_link') }}</button>
+                @if($canEdit)
+                <button class="btn btn-default btn-xs" id="ne-edit"><i class="fa fa-pencil"></i> {{ $t('map.ed_edit') }}</button>
+                <button class="btn btn-danger btn-xs" id="ne-delete"><i class="fa fa-trash"></i> {{ $t('map.ed_delete') }}</button>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
 <div id="netmap-wrap" style="display: flex; gap: 10px">
     <div id="netmap-msg" class="alert alert-warning"></div>
     @if($canEdit)
@@ -203,61 +276,6 @@
         </div>
     </div>
     @endif
-    <div id="netmap-edge" class="panel panel-default" style="display: none">
-        <div class="panel-heading" style="padding: 6px 10px">
-            <button type="button" class="close" id="netmap-edge-close">&times;</button>
-            <strong>{{ $t('map.ed_look') }}</strong>
-            <div class="small text-muted" id="netmap-edge-title"></div>
-        </div>
-        <div class="panel-body" style="padding: 8px 10px">
-            <div class="form-group"><label>{{ $t('map.ed_shape') }}</label>
-                <select class="form-control input-sm" id="ne-shape">
-                    <option value="straight">{{ $t('map.ed_straight') }}</option>
-                    <option value="arc">{{ $t('map.ed_arc') }}</option>
-                    <option value="elbow_h">{{ $t('map.ed_elbow_h') }}</option>
-                    <option value="elbow_v">{{ $t('map.ed_elbow_v') }}</option>
-                </select></div>
-            <div class="form-group" id="ne-bend-wrap"><label>{{ $t('map.ed_bend') }} <span class="text-muted small">({{ $t('map.ed_bend_tip') }})</span></label>
-                <div style="display: flex; gap: 6px; align-items: center"><input type="range" id="ne-bend" min="-100" max="100" step="1" style="flex: 1">
-                <button class="btn btn-default btn-xs" id="ne-flip" title="{{ $t('map.ed_flip') }}">&#8644; {{ $t('map.ed_flip') }}</button></div></div>
-            <div class="form-group"><label>{{ $t('map.ed_width') }}: <span id="ne-width-v"></span></label>
-                <input type="range" id="ne-width" min="1" max="20" step="0.5"></div>
-            <div class="form-group"><label>{{ $t('map.ed_color') }}</label>
-                <div><input type="color" id="ne-color" style="width: 60px; height: 26px; padding: 0; vertical-align: middle">
-                <button class="btn btn-default btn-xs" id="ne-color-auto">{{ $t('map.ed_auto') }}</button></div></div>
-            <div class="form-group" style="display: flex; gap: 6px">
-                <div style="flex: 1"><label>{{ $t('map.ed_dash') }}</label>
-                    <select class="form-control input-sm" id="ne-dash">
-                        <option value="solid">{{ $t('map.ed_solid') }}</option>
-                        <option value="dashed">{{ $t('map.ed_dashed') }}</option>
-                        <option value="dotted">{{ $t('map.ed_dotted') }}</option>
-                    </select></div>
-                <div style="flex: 1"><label>{{ $t('map.ed_arrows') }}</label>
-                    <select class="form-control input-sm" id="ne-arrows">
-                        <option value="none">{{ $t('map.ed_arr_none') }}</option>
-                        <option value="to">→</option>
-                        <option value="from">←</option>
-                        <option value="both">↔</option>
-                    </select></div>
-            </div>
-            <div class="form-group"><label>{{ $t('map.ed_label') }}</label>
-                <input type="text" class="form-control input-sm" id="ne-label" maxlength="80" placeholder="{{ $t('map.ed_label_ph') }}">
-                <label class="small"><input type="checkbox" id="ne-nolabel"> {{ $t('map.ed_nolabel') }}</label></div>
-            <div id="ne-up" style="margin-bottom: 8px"></div>
-            <div style="margin-bottom: 8px"><label class="small" style="display:block;margin-bottom:2px">{{ $t('map.bun') }}</label>
-                <select class="form-control input-sm" id="ne-bun"></select>
-                <button class="btn btn-default btn-xs" id="ne-mkbun" style="margin-top: 4px"><i class="fa fa-th-list"></i> {{ $t('map.bun_this') }}</button></div>
-            <div style="display: flex; flex-wrap: wrap; gap: 4px">
-                <button class="btn btn-default btn-xs" id="ne-reset"><i class="fa fa-undo"></i> {{ $t('map.ed_reset') }}</button>
-                <button class="btn btn-default btn-xs" id="ne-hide"></button>
-                <button class="btn btn-default btn-xs" id="ne-impact"><i class="fa fa-bolt"></i> {{ $t('map.impact_link') }}</button>
-                @if($canEdit)
-                <button class="btn btn-default btn-xs" id="ne-edit"><i class="fa fa-pencil"></i> {{ $t('map.ed_edit') }}</button>
-                <button class="btn btn-danger btn-xs" id="ne-delete"><i class="fa fa-trash"></i> {{ $t('map.ed_delete') }}</button>
-                @endif
-            </div>
-        </div>
-    </div>
     <div id="netmap-canvas" style="flex: 1; min-width: 0"></div>
     <div id="netmap-side" class="panel panel-default" style="display: none; width: 400px; margin: 0; max-height: calc(100vh - 260px); overflow: auto">
         <div class="panel-heading">
@@ -358,7 +376,7 @@
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
             'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'sel_blocks' => $t('map.sel_blocks'), 'unselect' => $t('map.unselect'), 'bun_lag' => $t('map.bun_lag'), 'lag_unknown' => $t('map.lag_unknown'), 'lag_bad' => $t('map.lag_bad'), 'lag_ok' => $t('map.lag_ok'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
-    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj', 'pick_dev'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
+    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj', 'pick_dev', 'ports', 'pfind', 'pfind_ok', 'pfind_none', 'pfind_many'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
@@ -1096,11 +1114,81 @@
         $('ne-label').value = st.label || ''; $('ne-label').placeholder = autoLabel(e).replace(/\n/g, ' ') || ED.auto_label;
         $('ne-nolabel').checked = !!st.nolabel;
         $('ne-hide').innerHTML = '<i class="fa fa-eye' + (st.hidden ? '' : '-slash') + '"></i> ' + (st.hidden ? ED.unhide : ED.hide);
-        fillEdgeBun(o); fillEdgeUp(o);
+        fillEdgeBun(o); fillEdgeUp(o); fillEdgePorts(o);
         var manual = e.source === 'manual';
         if ($('ne-edit')) { $('ne-edit').style.display = manual ? '' : 'none'; $('ne-delete').style.display = manual ? '' : 'none'; }
         panel.style.display = '';
     }
+    // ---- ports of the selected link: shown and (manual links) chosen here; the port is found by the description that names the other end ----
+    var nePorts = {a: [], b: []};
+    function portsOf(nodeId) {
+        var n = nodes.get(nodeId); if (!n || !n._dev) return Promise.resolve({ports: [], lags: []});
+        if (bunPortCache[n._dev]) return Promise.resolve(bunPortCache[n._dev]);
+        return getJsonH('?api=portnames&device=' + n._dev).then(function (r) { bunPortCache[n._dev] = r; return r; }).catch(function () { return {ports: [], lags: []}; });
+    }
+    function usedPorts(nodeId, exceptEdge) {
+        var u = {}; edges.get().forEach(function (x) {
+            if (x.id === exceptEdge || !x._raw) return;
+            if (x.from === nodeId && x._raw.from_port) u[portKey(x._raw.from_port)] = 1;
+            if (x.to === nodeId && x._raw.to_port) u[portKey(x._raw.to_port)] = 1;
+        });
+        return u;
+    }
+    function nameHit(desc, other) {   // does a port description name the device on the other end?
+        var d = String(desc || '').toLowerCase(), t = String(other || '').toLowerCase().trim(); if (!d || !t) return false;
+        return d.indexOf(t) >= 0 || (t.indexOf('.') > 0 && d.indexOf(t.split('.')[0]) >= 0);
+    }
+    function fillEdgePorts(o) {
+        var e = o._raw, manual = e.source === 'manual', can = manual && ADMIN, id = o.id;
+        var side = [['a', o.from, o.to, e.from_port], ['b', o.to, o.from, e.to_port]];
+        $('ne-perr').textContent = '';
+        $('ne-pinfo').textContent = (e.speed ? speedShort(e.speed) : '') + (e.protocol ? ' · ' + String(e.protocol).toUpperCase() : manual ? ' · ' + ED.manual_tag : '');
+        $('ne-pbtns').style.display = can ? '' : 'none';
+        Promise.all(side.map(function (x) { return portsOf(x[1]); })).then(function (res) {
+            if (curEdge !== id) return;
+            side.forEach(function (x, i) {
+                var k = x[0], inp = $('ne-p' + k), all = (res[i].ports || []).concat(res[i].lags || []), other = nm(nodes.get(x[2])), used = usedPorts(x[1], id);
+                $('ne-p' + k + '-name').textContent = nm(nodes.get(x[1]));
+                inp.value = x[3] || ''; inp.readOnly = !can; inp.placeholder = can ? TXT.port_ph || '' : '';
+                nePorts[k] = all;
+                var hits = all.filter(function (p) { return nameHit(p.d, other); }), rest = all.filter(function (p) { return !nameHit(p.d, other); });
+                $('ne-p' + k + '-list').innerHTML = hits.concat(rest).filter(function (p) { return !used[portKey(p.n)] || portKey(p.n) === portKey(x[3]); }).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' – ' + p.d : '') + (nameHit(p.d, other) ? ' ★' : '')) + '</option>'; }).join('');
+                showPortDesc(k);
+            });
+            if (can && (!e.from_port || !e.to_port)) autoPorts(o, true);
+        });
+    }
+    function showPortDesc(k) {
+        var v = portKey($('ne-p' + k).value), p = nePorts[k].filter(function (x) { return portKey(x.n) === v; })[0];
+        $('ne-p' + k + '-desc').textContent = p ? [p.d, p.s ? speedShort(p.s) : '', p.u ? 'up' : 'down'].filter(Boolean).join(' · ') : '';
+    }
+    function autoPorts(o, quiet) {   // the port whose description contains the name of the device on the other end (and is not used by another link)
+        var out = [], any = false;
+        [['a', o.from, o.to], ['b', o.to, o.from]].forEach(function (x) {
+            var inp = $('ne-p' + x[0]), used = usedPorts(x[1], o.id);
+            if (inp.value.trim() && quiet) return;
+            var c = nePorts[x[0]].filter(function (p) { return nameHit(p.d, nm(nodes.get(x[2]))) && !used[portKey(p.n)]; });
+            if (c.length === 1) { inp.value = c[0].n; any = true; } else if (c.length > 1) out.push(nm(nodes.get(x[1])) + ': ' + c.map(function (p) { return p.n; }).join(', '));
+            showPortDesc(x[0]);
+        });
+        $('ne-perr').className = 'small ' + (any && !out.length ? 'text-success' : 'text-muted');
+        $('ne-perr').textContent = out.length ? ED.pfind_many + ' ' + out.join(' | ') : any ? ED.pfind_ok : quiet ? '' : ED.pfind_none;
+    }
+    ['a', 'b'].forEach(function (k) {
+        $('ne-p' + k).addEventListener('input', function () { showPortDesc(k); });
+        $('ne-p' + k).addEventListener('change', function () { showPortDesc(k); });
+    });
+    $('ne-pfind').onclick = function () { var o = edges.get(curEdge); if (o) autoPorts(o, false); };
+    $('ne-psave').onclick = function () {
+        var o = edges.get(curEdge); if (!o || !o._raw || o._raw.source !== 'manual') return; var r = o._raw;
+        var link = {a_node: o.from, b_node: o.to, kind: r.kind === 'lag' ? 'lag' : 'link', note: r.note || '', a_port: $('ne-pa').value.trim(), b_port: $('ne-pb').value.trim(), label: r.kind === 'lag' ? r.from_port : '', a_ports: r.a_ports || [], b_ports: r.b_ports || [], speed: r.speed || ''};
+        var id = curEdge;
+        post({action: 'add_link', id: r.manual_id || '', link: JSON.stringify(link)}).then(function (x) {
+            if (!x.ok) { $('ne-perr').className = 'small text-danger'; $('ne-perr').textContent = ED['err_' + x.error] || TXT.error; return; }
+            msg(TXT.saved, 'success');
+            load(true).then(function () { if (edges.get(id)) { network.selectEdges([id]); openEdge(id); } if (window.netmapBunRefresh) window.netmapBunRefresh(); });
+        }).catch(function () { $('ne-perr').className = 'small text-danger'; $('ne-perr').textContent = TXT.error; });
+    };
     // ---- uplink (AGG) port of a switch: when it fails nothing behind it works ----
     function isUp(node, port) { return !!(uplinks[node] && port && String(uplinks[node]).toLowerCase() === String(port).toLowerCase()); }
     function upEdgeOf(node) {

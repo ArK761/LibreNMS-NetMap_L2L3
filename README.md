@@ -53,6 +53,7 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 - **Group** (two or more devices): they are stacked one under another, aligned left, framed and move together. **Alt + drag** moves one device inside its group (order, distance). **Ungroup** splits them. **Take out of group** removes only the selected devices (Ctrl+click) from their group. To add a device to a group: select the group + the device (Ctrl+click) and press **Group**.
 - **Add link** (admins, exactly two devices selected): a plain link (one port on each side, e.g. SFP 10G) or a port-channel
   (name + member ports on each side, speed of one member). A manual link replaces the automatic one between the same ports / port-channel.
+- **Link panel** (click a link): a wide panel above the map (same style as the port-channel panel) shows the ports of both ends with their descriptions, speed and state; for manual links the ports are chosen there ("Nájsť port podľa popisu" picks the port whose description names the other device) and saved.
 - **Link look** (click a link): shape (straight, arc, elbow horizontal/vertical), bend (slider or drag the handle in the middle of the link),
   width, colour, solid/dashed/dotted, arrows, own label or no label. Saved per user. Several links between the same devices are spread into arcs automatically.
 - **Delete** key: removes a selected manual link, hides a selected automatic link (show again with *Show hidden links*),

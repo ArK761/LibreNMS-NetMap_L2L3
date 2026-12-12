@@ -368,3 +368,6 @@
 
 ## 0.15.17
 - Port-channel with "končiť v strede hrany": a small rectangle per end, click an edge (turns green) to choose which edge the line ends in; click again = automatic.
+
+## 0.16.0
+- Click on a link opens a wide panel above the map (like the port-channel panel) instead of the small side window: ports of both ends with description / speed / state, port chosen there for manual links (auto-find by the description that names the other device), look options moved into it.
