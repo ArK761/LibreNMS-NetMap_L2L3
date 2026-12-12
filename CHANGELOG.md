@@ -323,3 +323,6 @@
 
 ## 0.15.1
 - Port-channel panel: every device of the bundle has a field for its logical port-channel interface (the "port" the switch itself shows, where VLANs and IPs live). Filled automatically from automatic port-channel links, otherwise chosen from the LAG ports of the device (LibreNMS / Oxidized).
+
+## 0.15.2
+- Port-channel panel checks (never blocks) whether the cables are members of the typed port-channel, from the LibreNMS interface stack and the Oxidized config. A name LibreNMS/the config does not know (pfSense lagg0, ...) is accepted and marked as "could not be checked". Port names are compared tolerantly (e1/1/53 = ethernet1/1/53).

@@ -355,7 +355,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'bun_lag' => $t('map.bun_lag'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'bun_lag' => $t('map.bun_lag'), 'lag_unknown' => $t('map.lag_unknown'), 'lag_bad' => $t('map.lag_bad'), 'lag_ok' => $t('map.lag_ok'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -1976,6 +1976,27 @@
     };
     $('nb-close').onclick = function () { $('netmap-bun').style.display = 'none'; bunDlg = null; curBun = null; network.redraw(); };
     // the logical port-channel interface (what the switch itself shows as a port; VLANs / IPs live on it) of every device of the bundle
+    // port names differ between vendors (e1/1/53 / ethernet1/1/53 / ether3 / igb0): compare the number part and let the letters be an abbreviation of each other
+    function portSame(a, b) {
+        var x = String(a).toLowerCase().replace(/\s+/g, ''), y = String(b).toLowerCase().replace(/\s+/g, ''); if (x === y) return true;
+        var ta = x.match(/(\d+(?:[\/:.]\d+)*)$/), tb = y.match(/(\d+(?:[\/:.]\d+)*)$/); if (!ta || !tb || ta[1] !== tb[1]) return false;
+        var pa = x.slice(0, ta.index), pb = y.slice(0, tb.index); return pa === '' || pb === '' || pa.indexOf(pb) === 0 || pb.indexOf(pa) === 0;
+    }
+    var lagMemCache = {};
+    function checkLag(b, nid) {   // never blocks: only tells whether LibreNMS / the config confirm that the cables are members of the typed port-channel
+        var inp = document.querySelector('.nb-lag[data-n="' + nid + '"]'), n = nodes.get(nid); if (!inp || !n || !n._dev) return;
+        var out = document.getElementById('nb-lagc-' + nid.replace(':', '')); if (!out) { out = document.createElement('div'); out.id = 'nb-lagc-' + nid.replace(':', ''); out.className = 'small'; inp.parentNode.parentNode.insertBefore(out, inp.parentNode.nextSibling); }
+        var val = inp.value.trim(); if (!val) { out.innerHTML = ''; return; }
+        var run = function (r) {
+            var lag = (r.lags || []).filter(function (l) { return l.n.toLowerCase().replace(/\s+/g, '') === val.toLowerCase().replace(/\s+/g, ''); })[0];
+            var ports = []; b.members.forEach(function (m) { var e = edges.get(m); if (!e || !e._raw) return; var p = e.from === nid ? e._raw.from_port : e.to === nid ? e._raw.to_port : ''; if (p && e._raw.kind !== 'lag') ports.push(p); });
+            if (!lag || !lag.m.length) { out.innerHTML = '<span class="text-muted">' + lesc(TXT.lag_unknown) + '</span>'; return; }
+            var bad = ports.filter(function (p) { return !lag.m.some(function (m) { return portSame(p, m); }); });
+            out.innerHTML = !ports.length ? '' : bad.length ? '<span class="text-warning"><i class="fa fa-exclamation-triangle"></i> ' + lesc(TXT.lag_bad.replace(':ports', bad.join(', ')).replace(':lag', lag.n)) + '</span>'
+                : '<span class="text-success"><i class="fa fa-check"></i> ' + lesc(TXT.lag_ok.replace(':lag', lag.n)) + '</span>';
+        };
+        if (lagMemCache[n._dev]) run(lagMemCache[n._dev]); else getJson('?api=lagmembers&device=' + n._dev).then(function (r) { lagMemCache[n._dev] = r; run(r); }).catch(function () {});
+    }
     function fillBunLags(b) {
         var box = $('nb-lags'); if (!box) return;
         if (!b) { box.innerHTML = ''; return; }
@@ -1993,8 +2014,9 @@
             var show = function (r) { dl.innerHTML = (r.lags || []).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' – ' + p.d : '')) + '</option>'; }).join(''); };
             if (bunPortCache[n._dev]) show(bunPortCache[n._dev]); else getJson('?api=portnames&device=' + n._dev).then(function (r) { bunPortCache[n._dev] = r; show(r); }).catch(function () {});
         });
+        devs.forEach(function (i) { checkLag(b, i); });
         Array.prototype.forEach.call(box.querySelectorAll('.nb-lag'), function (inp) {
-            inp.onchange = function () { resolvePort(inp, 'nb-lagl-' + inp.getAttribute('data-n').replace(':', '')); var bb = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!bb) return; bb.lag = bb.lag || {}; if (inp.value.trim()) bb.lag[inp.getAttribute('data-n')] = inp.value.trim(); else delete bb.lag[inp.getAttribute('data-n')]; persistBun(); };
+            inp.onchange = function () { resolvePort(inp, 'nb-lagl-' + inp.getAttribute('data-n').replace(':', '')); var bb = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!bb) return; bb.lag = bb.lag || {}; if (inp.value.trim()) bb.lag[inp.getAttribute('data-n')] = inp.value.trim(); else delete bb.lag[inp.getAttribute('data-n')]; persistBun(); checkLag(bb, inp.getAttribute('data-n')); };
         });
     }
     var bunStamp = 0, bunTimer = null;

@@ -100,6 +100,11 @@ class MapController extends Controller
         if ($request->query('api') === 'portnames') {
             return $this->portNames($request);
         }
+        if ($request->query('api') === 'lagmembers') {
+            $device = PluginSettings::devices($request->user())->find((int) $request->query('device'));
+
+            return $device ? response()->json(['lags' => \ArK761\NetMapL2L3\Graph\LagMembers::forDevice($device)]) : response()->json(['error' => 'device not found'], 404);
+        }
 
         if ($request->isMethod('post')) {
             return $this->post($request, $tab);
