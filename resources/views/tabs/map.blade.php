@@ -2305,30 +2305,25 @@
             }).catch(function () { $('nd-err').textContent = TXT.error; });
         }
         window.netmapEditLink = openLink;
+        var linkQ = [];   // a group has several devices: the link goes to ALL of them, one dialog after another
+        function nextLink() { var q = linkQ.shift(); if (q) openLink(q[0], q[1], null); }
         $('netmap-addlink').onclick = function () {
             var U = units(); if (U.length !== 2) return;
-            var pick = [];
-            for (var i = 0; i < 2; i++) {
-                var d = U[i].ids.filter(devNode);
-                if (!d.length) return;
-                if (d.length > 1) {
-                    var txt = d.map(function (x, k) { return (k + 1) + ' = ' + nm(nodes.get(x)); }).join('\n');
-                    var r = window.prompt(ED.pick_dev + '\n' + txt, '1'), k = parseInt(r, 10);
-                    if (!(k >= 1 && k <= d.length)) return;
-                    pick.push(d[k - 1]);
-                } else pick.push(d[0]);
-            }
-            openLink(pick[0], pick[1], null);
+            var d0 = U[0].ids.filter(devNode), d1 = U[1].ids.filter(devNode);
+            if (!d0.length || !d1.length) return;
+            linkQ = [];
+            d0.forEach(function (a) { d1.forEach(function (b) { linkQ.push([a, b]); }); });
+            nextLink();
         };
         if ($('ne-edit')) $('ne-edit').onclick = function () { var o = edges.get(curEdge); if (o) openLink(o.from, o.to, o._raw); };
-        $('nd-close').onclick = $('nd-cancel').onclick = function () { showDlg('netmap-dlg', false); };
+        $('nd-close').onclick = $('nd-cancel').onclick = function () { linkQ = []; showDlg('netmap-dlg', false); };
         $('nd-save').onclick = function () {
             var k = kind(), sp = parseFloat($('nd-speed').value) || 0, am = members('a'), bm = members('b');
             var link = {a_node: dl.a.id, b_node: dl.b.id, kind: k, note: $('nd-note').value,
                 a_port: $('nd-a-port').value, b_port: $('nd-b-port').value, label: $('nd-label').value, a_ports: am, b_ports: bm,
                 speed: sp ? (k === 'lag' ? sp * Math.max(am.length, bm.length, 1) : sp) : ''};
             post({action: 'add_link', id: dl.id || '', link: JSON.stringify(link)}).then(function (r) {
-                if (r.ok) { showDlg('netmap-dlg', false); msg(TXT.saved, 'success'); load(true).then(function () { if (window.netmapBunRefresh) window.netmapBunRefresh(); }); }
+                if (r.ok) { showDlg('netmap-dlg', false); msg(TXT.saved, 'success'); if (linkQ.length) setTimeout(nextLink, 300); load(true).then(function () { if (window.netmapBunRefresh) window.netmapBunRefresh(); }); }
                 else $('nd-err').textContent = ED['err_' + r.error] || TXT.error;
             }).catch(function () { $('nd-err').textContent = TXT.error; });
         };
