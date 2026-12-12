@@ -48,6 +48,7 @@ return [
         'lag_bad' => 'podľa LibreNMS/konfigurácie nie sú :ports členmi :lag',
         'lag_ok' => 'káble sú členmi :lag (potvrdené)',
         'sel_blocks' => 'bloky',
+        'unselect' => 'Odznačiť',
         'hist_loc' => 'lokalít',
         'hist_bun' => 'port-channelov',
         'hist_grp' => 'skupín',

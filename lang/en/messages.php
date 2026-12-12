@@ -48,6 +48,7 @@ return [
         'lag_bad' => 'according to LibreNMS / the config :ports are not members of :lag',
         'lag_ok' => 'the cables are members of :lag (confirmed)',
         'sel_blocks' => 'blocks',
+        'unselect' => 'Clear selection',
         'hist_loc' => 'locations',
         'hist_bun' => 'port-channels',
         'hist_grp' => 'groups',

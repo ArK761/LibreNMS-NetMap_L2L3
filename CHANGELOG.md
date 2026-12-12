@@ -344,3 +344,6 @@
 
 ## 0.15.8
 - One device picked inside a group is a block of its own (no frame around the whole group, no group counted); the group is one block only when all of it is selected.
+
+## 0.15.9
+- The toolbar shows exactly what is selected (every block with the names of its devices) and has a button "Odznačiť" that clears the selection.
