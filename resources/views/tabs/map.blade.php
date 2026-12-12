@@ -1370,7 +1370,7 @@
 
     // ---- groups: devices that move together (e.g. a pair of core switches), stacked and aligned to the left ----
     canvasEl.addEventListener('pointerdown', function (e) {   // before vis starts dragging: select the whole group
-        if (e.button !== 0 || bending || e.shiftKey) return;
+        if (e.button !== 0 || bending || vdrag || e.shiftKey) return;   // a vertical link grabbed first is not a click on the group
         var pt = domPoint(e), id = network.getNodeAt(pt);
         if (id !== undefined) return;   // a click on a device selects just that device, also inside a group
         if (network.getEdgeAt(pt) !== undefined) return;
@@ -1606,7 +1606,7 @@
     }
     canvasEl.addEventListener('pointerdown', function (e) {
         if (e.button === 2 && ADMIN) { var f = frameAt(e); if (f) { remember(); rgrow = {id: f.id, moved: false}; e.stopPropagation(); e.preventDefault(); } return; }
-        if (e.button !== 0) return;
+        if (e.button !== 0 || vdrag) return;
         var t = locHit(e); if (!t) return;
         freezeBoxes(); ldrag = {id: t.h.id, ids: t.h.ids, last: t.c, moved: false}; remember(); network.selectNodes(t.h.ids); updAlign();
         e.stopPropagation(); e.preventDefault();

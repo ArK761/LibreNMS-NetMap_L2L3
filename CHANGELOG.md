@@ -353,3 +353,6 @@
 
 ## 0.15.11
 - "Pridať linku" works with a group + a switch selected (2 blocks): opens the link dialog for EVERY device of the group, one after another (cancel stops the rest).
+
+## 0.15.13
+- Fix: a vertical link between two switches of a group (or inside a location) can be clicked, edited, bent and dragged sideways again; the click no longer selects the group / location instead.
