@@ -2115,7 +2115,7 @@
         saveBun();
     }
     $('nb-name').oninput = function () { clearTimeout(bunTimer); bunTimer = setTimeout(persistBun, 500); };
-    ['nb-color', 'nb-open', 'nb-bend'].forEach(function (id) { $(id).onchange = persistBun; });
+    ['nb-color', 'nb-open', 'nb-edge', 'nb-bend'].forEach(function (id) { $(id).onchange = persistBun; });
     $('nb-members').addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('nb-m')) persistBun(); });
     window.netmapBunRefresh = function () { if (bunDlg && $('netmap-bun').style.display !== 'none') drawBun(bunDlg.id ? bunById(bunDlg.id) : null); };
     /** Typing in a port field searches the real LibreNMS ports by name AND description; one hit = the exact port name is filled in. */

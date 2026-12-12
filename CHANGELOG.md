@@ -362,3 +362,6 @@
 
 ## 0.15.15
 - Port-channel line: option "končiť v strede hrany" (end in the middle of the side of each device / group box facing the other end). Off by default.
+
+## 0.15.16
+- Fix: the "končiť v strede hrany" option of a port-channel is saved (was lost after refresh).
