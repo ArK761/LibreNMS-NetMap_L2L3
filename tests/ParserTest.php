@@ -65,4 +65,12 @@ class ParserTest extends TestCase
         $q = Parser::parse("vlt-domain 1\n discovery-interface ethernet 1/1/49,ethernet1/1/51\n!\n");
         $this->assertSame(['ethernet1/1/49', 'ethernet1/1/51'], $q['lags'][1000]['members']);
     }
+
+    public function testPfsenseLaggsFromConfigXml(): void
+    {
+        $cfg = "<pfsense>\n\t<laggs>\n\t\t<lagg>\n\t\t\t<members>ix0,ix1</members>\n\t\t\t<descr></descr>\n\t\t\t<laggif>lagg0</laggif>\n\t\t\t<proto>lacp</proto>\n\t\t</lagg>\n\t</laggs>\n</pfsense>";
+        $p = Parser::parse($cfg);
+        $this->assertSame(['ix0', 'ix1'], $p['lags']['lagg0']['members']);
+        $this->assertSame(['lagg0'], $p['lags']['lagg0']['names']);
+    }
 }

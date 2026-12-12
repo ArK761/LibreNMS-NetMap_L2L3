@@ -356,3 +356,6 @@
 
 ## 0.15.13
 - Fix: a vertical link between two switches of a group (or inside a location) can be clicked, edited, bent and dragged sideways again; the click no longer selects the group / location instead.
+
+## 0.15.14
+- pfSense: port-channels (`<laggs>`: laggif lagg0, members ix0,ix1) are read from the Oxidized config.xml; the port-channel field of a bundle offers them (config lags are listed next to those known to LibreNMS) and checks the member cables.

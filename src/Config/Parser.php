@@ -24,11 +24,39 @@ class Parser
     public static function parse(string $config): array
     {
         $config = str_replace(["\r\n", "\r"], "\n", $config);
+        if (preg_match('/<pfsense>|<laggs>/i', $config)) {
+            return self::pfsense($config);
+        }
         if (preg_match('/^\/interface\s/m', $config)) {
             return self::mikrotik($config);
         }
 
         return self::cli($config);
+    }
+
+    /** pfSense config.xml: <laggs><lagg><members>ix0,ix1</members><laggif>lagg0</laggif>. */
+    private static function pfsense(string $config): array
+    {
+        $out = ['vendor' => 'pfsense', 'lags' => [], 'desc' => [], 'ports' => []];
+        if (preg_match_all('/<lagg>(.*?)<\/lagg>/is', $config, $blocks)) {
+            foreach ($blocks[1] as $b) {
+                if (!preg_match('/<laggif>\s*([^<\s]+)\s*<\/laggif>/i', $b, $n)) {
+                    continue;
+                }
+                $lag = self::lag([self::norm($n[1])]);
+                if (preg_match('/<members>([^<]*)<\/members>/i', $b, $m)) {
+                    foreach (preg_split('/[\s,]+/', trim($m[1]), -1, PREG_SPLIT_NO_EMPTY) as $port) {
+                        $lag['members'][] = self::norm($port);
+                    }
+                }
+                if (preg_match('/<descr>([^<]*)<\/descr>/i', $b, $d)) {
+                    $lag['description'] = trim($d[1]);
+                }
+                $out['lags'][self::norm($n[1])] = $lag;
+            }
+        }
+
+        return $out;
     }
 
     /** Dell OS10 / N-series / Cisco-like: blocks "interface X" ... "exit" or "!". */

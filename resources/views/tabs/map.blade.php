@@ -2032,6 +2032,7 @@
         var pa = x.slice(0, ta.index), pb = y.slice(0, tb.index); return pa === '' || pb === '' || pa.indexOf(pb) === 0 || pb.indexOf(pa) === 0;
     }
     var lagMemCache = {};
+    function portKey(x) { return String(x || '').toLowerCase().replace(/\s+/g, ''); }
     function checkLag(b, nid) {   // never blocks: only tells whether LibreNMS / the config confirm that the cables are members of the typed port-channel
         var inp = document.querySelector('.nb-lag[data-n="' + nid + '"]'), n = nodes.get(nid); if (!inp || !n || !n._dev) return;
         var out = document.getElementById('nb-lagc-' + nid.replace(':', '')); if (!out) { out = document.createElement('div'); out.id = 'nb-lagc-' + nid.replace(':', ''); out.className = 'small'; inp.parentNode.parentNode.insertBefore(out, inp.parentNode.nextSibling); }
@@ -2081,8 +2082,14 @@
         }).join('');
         devs.forEach(function (i) {
             var n = nodes.get(i), dl = document.getElementById('nb-lagl-' + i.replace(':', ''));
-            var show = function (r) { dl.innerHTML = (r.lags || []).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' – ' + p.d : '')) + '</option>'; }).join(''); };
-            if (bunPortCache[n._dev]) show(bunPortCache[n._dev]); else getJson('?api=portnames&device=' + n._dev).then(function (r) { bunPortCache[n._dev] = r; show(r); }).catch(function () {});
+            var show = function (r) {   // port-channels known to LibreNMS + those found in the device config (e.g. pfSense lagg0)
+                var have = {}, h = '';
+                (r.lags || []).forEach(function (p) { have[portKey(p.n)] = 1; h += '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' – ' + p.d : '')) + '</option>'; });
+                ((lagMemCache[n._dev] || {}).lags || lagMemCache[n._dev] || []).forEach(function (l) { if (l && l.n && !have[portKey(l.n)]) { have[portKey(l.n)] = 1; h += '<option value="' + lesc(l.n) + '">' + lesc(l.n + ' – config') + '</option>'; } });
+                dl.innerHTML = h;
+            };
+            var go = function () { if (bunPortCache[n._dev]) show(bunPortCache[n._dev]); else getJson('?api=portnames&device=' + n._dev).then(function (r) { bunPortCache[n._dev] = r; show(r); }).catch(function () {}); };
+            if (lagMemCache[n._dev]) go(); else getJson('?api=lagmembers&device=' + n._dev).then(function (r) { lagMemCache[n._dev] = r; }).catch(function () {}).then(go);
         });
         devs.forEach(function (i) { checkLag(b, i); });
         Array.prototype.forEach.call(box.querySelectorAll('.nb-lag'), function (inp) {
