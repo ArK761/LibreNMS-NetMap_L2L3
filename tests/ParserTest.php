@@ -55,4 +55,14 @@ class ParserTest extends TestCase
     {
         $this->assertSame('port-channel10', Parser::norm('Port-channel 10'));
     }
+
+    public function testDellVltDiscoveryInterfaceBuildsPortChannel1000(): void
+    {
+        $cfg = "vlt-domain 1\n backup destination 172.20.254.8\n discovery-interface ethernet1/1/49-1/1/52\n peer-routing\n vlt-mac 10:10:00:00:99:99\n!\ninterface ethernet1/1/1\n no shutdown\n!\n";
+        $p = Parser::parse($cfg);
+        $this->assertSame(['ethernet1/1/49', 'ethernet1/1/50', 'ethernet1/1/51', 'ethernet1/1/52'], $p['lags'][1000]['members']);
+        $this->assertSame(['po1000', 'port-channel1000', 'portchannel1000'], $p['lags'][1000]['names']);
+        $q = Parser::parse("vlt-domain 1\n discovery-interface ethernet 1/1/49,ethernet1/1/51\n!\n");
+        $this->assertSame(['ethernet1/1/49', 'ethernet1/1/51'], $q['lags'][1000]['members']);
+    }
 }

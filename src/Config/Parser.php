@@ -38,13 +38,29 @@ class Parser
         $curPort = null;
         $cur = null;
         $curLag = null;
+        $vlt = false;   // inside "vlt-domain": the VLTi is port-channel1000, built from the discovery-interface ports (no channel-group lines)
 
         foreach (explode("\n", $config) as $raw) {
             $line = trim($raw);
             if ($line === '' || $line[0] === '#') {
                 continue;
             }
+            if (preg_match('/^vlt-domain\s+\d+/i', $line)) {
+                $vlt = true;
+                $cur = null;
+                $curPort = null;
+                $curLag = null;
+                continue;
+            }
+            if ($vlt && preg_match('/^discovery-interface\s+(.+)$/i', $line, $m)) {
+                $out['lags'][1000] ??= self::lag(self::dellNames(1000));
+                foreach (self::portList($m[1]) as $port) {
+                    $out['lags'][1000]['members'][] = self::norm($port);
+                }
+                continue;
+            }
             if (preg_match('/^interface\s+(.+)$/i', $line, $m)) {
+                $vlt = false;
                 $cur = null;
                 $curLag = null;
                 $curPort = null;
@@ -66,6 +82,7 @@ class Parser
                 continue;
             }
             if ($line === 'exit' || $line === '!' || $line === 'end') {
+                $vlt = false;
                 $curPort = null;
                 $cur = null;
                 $curLag = null;
@@ -150,6 +167,32 @@ class Parser
     }
 
     /** Names LibreNMS may use for Dell port-channel N. */
+    /**
+     * "ethernet1/1/49-1/1/52" / "ethernet 1/1/49-52" / "ethernet1/1/49,ethernet1/1/51" -> list of port names.
+     *
+     * @return string[]
+     */
+    private static function portList(string $text): array
+    {
+        $out = [];
+        $kind = 'ethernet';
+        foreach (explode(',', $text) as $item) {
+            $item = trim($item);
+            if (! preg_match('/^(?:([a-z\-]+)\s*)?(\d+(?:\/\d+)*\/)?(\d+)(?:\s*-\s*(?:\d+(?:\/\d+)*\/)?(\d+))?$/i', $item, $m)) {
+                continue;
+            }
+            $kind = $m[1] !== '' ? $m[1] : $kind;
+            $prefix = $m[2];
+            $from = (int) $m[3];
+            $to = isset($m[4]) && $m[4] !== '' ? (int) $m[4] : $from;
+            for ($i = $from; $i <= min($to, $from + 128); $i++) {
+                $out[] = $kind.$prefix.$i;
+            }
+        }
+
+        return $out;
+    }
+
     private static function dellNames(int $n): array
     {
         return ['po'.$n, 'port-channel'.$n, 'portchannel'.$n];

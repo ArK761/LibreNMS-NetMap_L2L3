@@ -326,3 +326,6 @@
 
 ## 0.15.2
 - Port-channel panel checks (never blocks) whether the cables are members of the typed port-channel, from the LibreNMS interface stack and the Oxidized config. A name LibreNMS/the config does not know (pfSense lagg0, ...) is accepted and marked as "could not be checked". Port names are compared tolerantly (e1/1/53 = ethernet1/1/53).
+
+## 0.15.3
+- Dell OS10: the VLT interconnect (VLTi) is read from "vlt-domain / discovery-interface" as port-channel1000 with those ports as members (the config has no channel-group lines for it), so the membership check and the automatic port-channel detection know it.
