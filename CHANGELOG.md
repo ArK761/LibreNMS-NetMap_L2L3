@@ -377,3 +377,6 @@
 
 ## 0.16.2
 - Link panel: superior / subordinate end of a link (arrow between the two port rows swaps it; "auto" returns to the default taken from the AGG uplink port). Saved with the link look and listed in the diagnostics (HIERARCHY).
+
+## 0.16.3
+- Link panel: the superior switch is always the upper row, the subordinate one the lower row; the arrow swaps them. "AGG" checkbox is above the ports (the lower switch port becomes its uplink: if the upper one fails, the lower one fails too); the old AGG checkboxes below are gone.

@@ -189,19 +189,21 @@
     <div class="panel-body" style="padding: 8px 4px">
         <div class="ne-col" style="width: 38%; min-width: 300px">
             <div style="margin-bottom: 6px"><strong>{{ $t('map.ed_ports') }}</strong> <span class="text-muted small" id="ne-pinfo"></span></div>
-            <div class="form-group"><label id="ne-pa-name"></label>
-                <input class="form-control input-sm" id="ne-pa" list="ne-pa-list" autocomplete="off"><datalist id="ne-pa-list"></datalist>
-                <div class="small text-muted" id="ne-pa-desc"></div></div>
-            <div style="text-align: center; margin: -2px 0 4px"><button class="btn btn-default btn-xs" id="ne-par" title="{{ $t('map.ed_par_tip') }}"></button> <a href="#" class="small" id="ne-par-auto">{{ $t('map.ed_auto') }}</a></div>
-            <div class="form-group"><label id="ne-pb-name"></label>
-                <input class="form-control input-sm" id="ne-pb" list="ne-pb-list" autocomplete="off"><datalist id="ne-pb-list"></datalist>
-                <div class="small text-muted" id="ne-pb-desc"></div></div>
+            <div id="ne-agg" style="margin-bottom: 6px"></div>
+            <div id="ne-prows" style="display: flex; flex-direction: column">
+                <div class="form-group" id="ne-ra" style="order: 1"><label id="ne-pa-name"></label>
+                    <input class="form-control input-sm" id="ne-pa" list="ne-pa-list" autocomplete="off"><datalist id="ne-pa-list"></datalist>
+                    <div class="small text-muted" id="ne-pa-desc"></div></div>
+                <div style="text-align: center; margin: -2px 0 4px; order: 2"><button class="btn btn-default btn-xs" id="ne-par" title="{{ $t('map.ed_par_tip') }}"></button> <a href="#" class="small" id="ne-par-auto">{{ $t('map.ed_auto') }}</a></div>
+                <div class="form-group" id="ne-rb" style="order: 3"><label id="ne-pb-name"></label>
+                    <input class="form-control input-sm" id="ne-pb" list="ne-pb-list" autocomplete="off"><datalist id="ne-pb-list"></datalist>
+                    <div class="small text-muted" id="ne-pb-desc"></div></div>
+            </div>
             <div id="ne-pbtns" style="margin-bottom: 6px">
                 <button class="btn btn-default btn-xs" id="ne-pfind"><i class="fa fa-search"></i> {{ $t('map.ed_pfind') }}</button>
                 <button class="btn btn-primary btn-xs" id="ne-psave"><i class="fa fa-save"></i> {{ $t('map.ed_save') }}</button>
             </div>
             <div class="small text-danger" id="ne-perr"></div>
-            <div id="ne-up" style="margin-bottom: 8px"></div>
             <div style="margin-bottom: 8px"><label class="small" style="display:block;margin-bottom:2px">{{ $t('map.bun') }}</label>
                 <select class="form-control input-sm" id="ne-bun"></select>
                 <button class="btn btn-default btn-xs" id="ne-mkbun" style="margin-top: 4px"><i class="fa fa-th-list"></i> {{ $t('map.bun_this') }}</button></div>
@@ -383,7 +385,7 @@
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
             'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'sel_blocks' => $t('map.sel_blocks'), 'unselect' => $t('map.unselect'), 'bun_lag' => $t('map.bun_lag'), 'lag_unknown' => $t('map.lag_unknown'), 'lag_bad' => $t('map.lag_bad'), 'lag_ok' => $t('map.lag_ok'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
-    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj', 'pick_dev', 'ports', 'pfind', 'pfind_ok', 'pfind_none', 'pfind_many', 'par_up', 'par_down'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
+    var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj', 'pick_dev', 'ports', 'pfind', 'pfind_ok', 'pfind_none', 'pfind_many', 'par_up', 'par_down', 'agg_hint', 'agg_noport'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
     var nodes = new vis.DataSet(), edges = new vis.DataSet();
@@ -1140,9 +1142,10 @@
         $('ne-pb-name').textContent = nb + (p === 'b' ? ' — ' + ED.par_up : p === 'a' ? ' — ' + ED.par_down : '');
         $('ne-par').innerHTML = p === 'a' ? '<i class="fa fa-arrow-down"></i> ⇅' : p === 'b' ? '<i class="fa fa-arrow-up"></i> ⇅' : '⇅ ?';
         $('ne-par-auto').style.display = (styles[o.id] || {}).par ? '' : 'none';
+        $('ne-ra').style.order = p === 'b' ? 3 : 1; $('ne-rb').style.order = p === 'b' ? 1 : 3;   // the superior device is always the upper row
     }
-    $('ne-par').onclick = function () { var o = edges.get(curEdge); if (!o) return; var p = parentSide(o); setStyle({par: p === 'a' ? 'b' : 'a'}); showPar(o); };
-    $('ne-par-auto').onclick = function (ev) { ev.preventDefault(); var o = edges.get(curEdge); if (!o) return; setStyle({par: null}); showPar(o); };
+    $('ne-par').onclick = function () { var o = edges.get(curEdge); if (!o) return; var p = parentSide(o), was = aggOn(o); setStyle({par: p === 'a' ? 'b' : 'a'}); if (was) setAgg(o, true); showPar(o); };
+    $('ne-par-auto').onclick = function (ev) { ev.preventDefault(); var o = edges.get(curEdge); if (!o) return; setStyle({par: null}); showPar(o); fillEdgeUp(o); };
     function portsOf(nodeId) {
         var n = nodes.get(nodeId); if (!n || !n._dev) return Promise.resolve({ports: [], lags: []});
         if (bunPortCache[n._dev]) return Promise.resolve(bunPortCache[n._dev]);
@@ -1218,16 +1221,23 @@
         edges.get().forEach(function (e) { if (r || e._agg || !e._raw) return; if ((e.from === node && isUp(node, e._raw.from_port)) || (e.to === node && isUp(node, e._raw.to_port))) r = e; });
         return r;
     }
+    function aggOn(o) { var r = o._raw || {}; return isUp(o.from, r.from_port) || isUp(o.to, r.to_port); }
+    function setAgg(o, on) {   // the link is an AGG (uplink) link: the subordinate end's port is its uplink; if the superior end fails, the subordinate one fails too
+        var r = o._raw || {}; remember();
+        delete uplinks[o.from]; delete uplinks[o.to];
+        if (on) {
+            var p = parentSide(o) || 'a', child = p === 'a' ? [o.to, r.to_port] : [o.from, r.from_port];
+            var n = nodes.get(child[0]); if (!n || !n._dev || !child[1]) { $('ne-perr').className = 'small text-danger'; $('ne-perr').textContent = ED.agg_noport; return false; }
+            uplinks[child[0]] = child[1];
+            if (!(styles[o.id] || {}).par) setStyle({par: p});
+        }
+        saveStylesSoon(); network.redraw(); return true;
+    }
     function fillEdgeUp(o) {
-        var box = $('ne-up'), e = o._raw, h = '';
-        [[o.from, e.from_port], [o.to, e.to_port]].forEach(function (x, i) {
-            var n = nodes.get(x[0]); if (!n || !n._dev || !x[1] || !ADMIN) return;
-            h += '<label class="small" style="display:block;font-weight:normal"><input type="checkbox" class="ne-upc" data-n="' + lesc(x[0]) + '" data-p="' + lesc(x[1]) + '"' + (isUp(x[0], x[1]) ? ' checked' : '') + '> ▲ ' + lesc(TXT.up_mark.replace(':dev', nm(n)).replace(':port', x[1])) + '</label>';
-        });
-        box.innerHTML = h || (ADMIN ? '<span class="text-muted small">' + lesc(TXT.up_none_hint) + '</span>' : '');
-        Array.prototype.forEach.call(box.querySelectorAll('.ne-upc'), function (c) {
-            c.onchange = function () { remember(); if (this.checked) uplinks[this.getAttribute('data-n')] = this.getAttribute('data-p'); else delete uplinks[this.getAttribute('data-n')]; saveStylesSoon(); network.redraw(); fillEdgeUp(o); };
-        });
+        var box = $('ne-agg'), e = o._raw;
+        if (!ADMIN) { box.innerHTML = aggOn(o) ? '<span class="label label-warning">▲ AGG</span>' : ''; return; }
+        box.innerHTML = '<label style="font-weight:bold"><input type="checkbox" id="ne-aggc"' + (aggOn(o) ? ' checked' : '') + '> <span class="label label-warning">▲ AGG</span> <span class="small text-muted" style="font-weight:normal">' + lesc(ED.agg_hint) + '</span></label>';
+        $('ne-aggc').onchange = function () { if (!setAgg(o, this.checked)) this.checked = false; showPar(o); };
     }
     function impactOf(start) {   // devices that stop working when `start` devices lose their uplink: everything whose uplink leads into the cut
         var cut = {}; start.forEach(function (i) { cut[i] = 1; });

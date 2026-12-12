@@ -264,6 +264,8 @@ return [
         'ed_par_up' => 'superior',
         'ed_par_down' => 'subordinate',
         'ed_par_tip' => 'Swap superior / subordinate',
+        'ed_agg_hint' => 'link is AGG: when the upper switch fails, the lower one fails too',
+        'ed_agg_noport' => 'AGG: enter the port of the subordinate switch and save first.',
         'ed_wan' => 'Link type',
         'ed_wan_int' => 'Internal',
         'ed_wan_ext' => 'External (WAN / Internet from a provider)',

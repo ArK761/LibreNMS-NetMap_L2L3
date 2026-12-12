@@ -264,6 +264,8 @@ return [
         'ed_par_up' => 'nadradený',
         'ed_par_down' => 'podradený',
         'ed_par_tip' => 'Prehodiť nadradený / podradený',
+        'ed_agg_hint' => 'linka je AGG: ak nejde horný SW, nepôjde ani dolný',
+        'ed_agg_noport' => 'AGG: najprv zadaj port podradeného SW a ulož.',
         'ed_wan' => 'Typ linky',
         'ed_wan_int' => 'Interná',
         'ed_wan_ext' => 'Externá (WAN / Internet od dodávateľa)',
