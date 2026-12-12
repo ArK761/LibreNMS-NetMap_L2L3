@@ -223,6 +223,12 @@
                 <button class="btn btn-default btn-xs" id="ne-color-auto">{{ $t('map.ed_auto') }}</button></div></div>
         </div>
         <div class="ne-col" style="width: 28%; min-width: 240px">
+            <div class="form-group"><label>{{ $t('map.ed_wan') }}</label>
+                <select class="form-control input-sm" id="ne-wan">
+                    <option value="">{{ $t('map.ed_wan_int') }}</option>
+                    <option value="ext">{{ $t('map.ed_wan_ext') }}</option>
+                    <option value="hyb">{{ $t('map.ed_wan_hyb') }}</option>
+                </select></div>
             <div class="form-group" style="display: flex; gap: 6px">
                 <div style="flex: 1"><label>{{ $t('map.ed_dash') }}</label>
                     <select class="form-control input-sm" id="ne-dash">
@@ -550,8 +556,9 @@
     function defWidth(e) { return (e.kind === 'lag' ? 4 : 1) + (e.util || 0) * 5; }
     function hex(c) { return /^#[0-9a-f]{3}$/i.test(c) ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c; }
     function defColor(e) { return hex(e.source === 'manual' ? '#7a5cc7' : utilColor(e.util)); }
+    function wanTag(e) { var w = (styles[e.id] || {}).wan; return w === 'ext' ? 'WAN' : w === 'hyb' ? 'WAN · VLAN' : ''; }
     function autoLabel(e) {
-        return (showPorts ? shortPort(e.from_port) + ' ↔ ' + shortPort(e.to_port) + (e.speed ? '\n' : '') : (e.kind === 'lag' ? shortPort(e.from_port) + ' ×' + e.members + '\n' : '')) + speedShort(e.speed);
+        return (wanTag(e) ? wanTag(e) + '\n' : '') + (showPorts ? shortPort(e.from_port) + ' ↔ ' + shortPort(e.to_port) + (e.speed ? '\n' : '') : (e.kind === 'lag' ? shortPort(e.from_port) + ' ×' + e.members + '\n' : '')) + speedShort(e.speed);
     }
     var vertSet = {};
     function toEdge(e) {
@@ -1110,7 +1117,7 @@
         $('ne-width').value = st.width || defWidth(e); $('ne-width-v').textContent = $('ne-width').value;
         $('ne-color').value = st.color || defColor(e);
         $('ne-dash').value = st.dash || (e.kind === 'stub' ? 'dashed' : 'solid');
-        $('ne-arrows').value = st.arrows || 'none';
+        $('ne-arrows').value = st.arrows || 'none'; $('ne-wan').value = st.wan || '';
         $('ne-label').value = st.label || ''; $('ne-label').placeholder = autoLabel(e).replace(/\n/g, ' ') || ED.auto_label;
         $('ne-nolabel').checked = !!st.nolabel;
         $('ne-hide').innerHTML = '<i class="fa fa-eye' + (st.hidden ? '' : '-slash') + '"></i> ' + (st.hidden ? ED.unhide : ED.hide);
@@ -1294,6 +1301,7 @@
     $('ne-color-auto').onclick = function () { setStyle({color: null}); openEdge(curEdge); };
     $('ne-dash').onchange = function () { setStyle({dash: this.value}); };
     $('ne-arrows').onchange = function () { setStyle({arrows: this.value === 'none' ? null : this.value}); };
+    $('ne-wan').onchange = function () { setStyle({wan: this.value || null}); };
     $('ne-label').oninput = function () { setStyle({label: this.value}); };
     $('ne-nolabel').onchange = function () { setStyle({nolabel: this.checked}); };
     $('ne-reset').onclick = function () { var h = (styles[curEdge] || {}).hidden; delete styles[curEdge]; setStyle({hidden: h}); openEdge(curEdge); };
@@ -2617,6 +2625,12 @@
             L.push('');
             L.push('MANUAL LINKS WITHOUT A PORT (' + np.length + ') - add the port so it is clear where the cable goes');
             np.forEach(function (e) { L.push('- ' + (lab[e.from] || e.from) + ' [' + (e.from_port || '???') + ']  <->  ' + (lab[e.to] || e.to) + ' [' + (e.to_port || '???') + ']'); });
+            L.push('');
+        }
+        var wl = g.edges.filter(function (e) { return (styles[e.id] || {}).wan; });
+        if (wl.length) {
+            L.push('LINK TYPES (not internal: ' + wl.length + ')');
+            wl.forEach(function (e) { L.push('- ' + ((styles[e.id].wan === 'ext') ? 'WAN / Internet' : 'WAN in a VLAN (hybrid)') + ': ' + (lab[e.from] || e.from) + ' [' + (e.from_port || '?') + ']  <->  ' + (lab[e.to] || e.to) + ' [' + (e.to_port || '?') + ']'); });
             L.push('');
         }
         L.push('NOT DRAWN: not ticked ports ' + (st.not_ticked || 0) + ', neighbours outside selection ' + (st.outside_hidden || 0) + ', LLDP junk names ' + (st.junk || 0) + ', self links ' + (st.self || 0));

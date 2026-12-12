@@ -431,6 +431,9 @@ class MapController extends Controller
             if (isset($st['label']) && is_string($st['label'])) {
                 $c['label'] = mb_substr($st['label'], 0, 80);
             }
+            if (in_array($st['wan'] ?? null, ['ext', 'hyb'], true)) {   // link type: absent = internal, ext = WAN / Internet from a provider, hyb = WAN carried inside a VLAN (tagged)
+                $c['wan'] = $st['wan'];
+            }
             foreach (['nolabel', 'hidden'] as $flag) {
                 if (! empty($st[$flag])) {
                     $c[$flag] = true;

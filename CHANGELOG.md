@@ -371,3 +371,6 @@
 
 ## 0.16.0
 - Click on a link opens a wide panel above the map (like the port-channel panel) instead of the small side window: ports of both ends with description / speed / state, port chosen there for manual links (auto-find by the description that names the other device), look options moved into it.
+
+## 0.16.1
+- Link type (link panel): internal / external (WAN, Internet from a provider) / hybrid (WAN carried in a VLAN tag). Shown as "WAN" / "WAN · VLAN" in the link label, saved with the link look, listed in the diagnostics (LINK TYPES). Basis for the L3 map (what stops when the WAN fails).
