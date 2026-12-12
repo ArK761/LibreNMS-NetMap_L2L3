@@ -347,3 +347,6 @@
 
 ## 0.15.9
 - The toolbar shows exactly what is selected (every block with the names of its devices) and has a button "Odznačiť" that clears the selection.
+
+## 0.15.10
+- Ctrl + click on the frame of a group ADDS the whole group to the selection (a selected device no longer disappears); a plain click selects only the group.
