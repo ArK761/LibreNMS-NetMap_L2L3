@@ -181,6 +181,7 @@ return [
         'bun_name' => 'Name',
         'bun_name_ph' => 'e.g. Po5 / CORE_LAGG-01',
         'bun_open' => 'also show the single links',
+        'bun_edge' => 'end in the middle of the edge',
         'bun_members' => 'Physical links in the port-channel',
         'bun_members_hint' => '(between the selected sides; add a missing link with "Add link" first)',
         'bun_save' => 'Save',

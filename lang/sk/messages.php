@@ -181,6 +181,7 @@ return [
         'bun_name' => 'Názov',
         'bun_name_ph' => 'napr. Po5 / CORE_LAGG-01',
         'bun_open' => 'ukázať aj jednotlivé linky',
+        'bun_edge' => 'končiť v strede hrany',
         'bun_members' => 'Fyzické linky v port-channeli',
         'bun_members_hint' => '(medzi označenými stranami; chýbajúcu linku najprv pridaj cez „Pridať linku“)',
         'bun_save' => 'Uložiť',

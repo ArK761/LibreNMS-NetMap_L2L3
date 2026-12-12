@@ -44,6 +44,7 @@ class Bundles
                 'members' => array_slice($members, 0, 200),
                 'color' => is_string($b['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $b['color']) ? strtolower($b['color']) : null,
                 'open' => ! empty($b['open']),
+                'edge' => ! empty($b['edge']),
                 'lag' => self::lags($b['lag'] ?? null, array_merge($a, $z)),
                 'bend' => is_numeric($b['bend'] ?? null) ? max(-1.0, min(1.0, round((float) $b['bend'], 2))) : 0,
                 'dx' => is_numeric($b['dx'] ?? null) ? max(-5000.0, min(5000.0, round((float) $b['dx'], 1))) : 0,

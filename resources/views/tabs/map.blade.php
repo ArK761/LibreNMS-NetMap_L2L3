@@ -104,6 +104,7 @@
             <strong>{{ $t('map.bun_name') }}:</strong> <input id="nb-name" class="form-control input-sm" maxlength="80" placeholder="{{ $t('map.bun_name_ph') }}" style="width: 220px">
             <input type="color" id="nb-color" value="#6f42c1" style="width: 36px; height: 28px; padding: 0; border: 0" title="{{ $t('map.loc_color') }}">
             <label class="checkbox-inline"><input type="checkbox" id="nb-open"> {{ $t('map.bun_open') }}</label>
+            <label class="checkbox-inline"><input type="checkbox" id="nb-edge"> {{ $t('map.bun_edge') }}</label>
         </div>
         <div id="nb-lags" style="margin-bottom: 8px"></div>
         <div class="form-inline" style="margin-bottom: 8px"><strong>{{ $t('map.bun_bend') }}:</strong> <input type="range" id="nb-bend" min="-100" max="100" value="0" style="width: 200px; display: inline-block; vertical-align: middle"></div>
@@ -1870,6 +1871,11 @@
         var tx = d.x > 1e-6 ? (b.right - p.x) / d.x : d.x < -1e-6 ? (b.left - p.x) / d.x : Infinity, ty = d.y > 1e-6 ? (b.bottom - p.y) / d.y : d.y < -1e-6 ? (b.top - p.y) / d.y : Infinity, t = Math.max(0, Math.min(tx, ty));
         return {x: p.x + d.x * t, y: p.y + d.y * t};
     }
+    function edgeMid(b, c, d) {   // middle of the side of box b that the ray from its centre c in direction d crosses
+        var hx = (b.right - b.left) / 2, hy = (b.bottom - b.top) / 2;
+        if (Math.abs(d.x) * hy > Math.abs(d.y) * hx) return {x: d.x > 0 ? b.right : b.left, y: c.y};
+        return {x: c.x, y: d.y > 0 ? b.bottom : b.top};
+    }
     /** The bundles as lines (used for drawing, clicking and the export). */
     function bundleLines() {
         var out = [], pair = {};
@@ -1884,6 +1890,7 @@
             var each = {};
             b.members.forEach(function (m) { var e = edges.get(m); if (e && !e._agg) { n++; var v = (e._raw && e._raw.speed) || 0; sp += v; each[v] = 1; } });
             var se = b.src && edges.get(b.src); if (se && !n) sp += (se._raw && se._raw.speed) || 0; else if (se) sp = sp || ((se._raw && se._raw.speed) || 0);
+            if (b.edge) { p1 = edgeMid(A, ca, d); p2 = edgeMid(B, cb, {x: -d.x, y: -d.y}); }   // option: the line ends in the middle of the box side facing the other end
             p1 = {x: p1.x + nx, y: p1.y + ny}; p2 = {x: p2.x + nx, y: p2.y + ny};
             var mid0 = {x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2}, bd = b.bend || 0, Ln = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2)) || 1;
             var ctrl = bd ? {x: mid0.x - d.y * bd * Ln, y: mid0.y + d.x * bd * Ln} : null;   // control point of the quadratic curve
@@ -1970,6 +1977,7 @@
         $('nb-name').value = b ? b.name : (bunDlg.name || '');
         $('nb-color').value = b && b.color ? b.color : '#6f42c1';
         $('nb-open').checked = b ? !!b.open : false;
+        $('nb-edge').checked = b ? !!b.edge : false;
         $('nb-bend').value = b ? Math.round((b.bend || 0) * 100) : 0;
         if ($('nb-na')) {
             var opt = function (ids) { return ids.map(function (i) { return '<option value="' + lesc(i) + '">' + lesc(nm(nodes.get(i) || {})) + '</option>'; }).join(''); };
@@ -2100,7 +2108,7 @@
     function persistBun() {   // every change in the panel is saved at once (no Save button)
         var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return;
         if (Date.now() - bunStamp > 1500) remember(); bunStamp = Date.now();
-        b.name = $('nb-name').value.trim().slice(0, 80); b.open = $('nb-open').checked;
+        b.name = $('nb-name').value.trim().slice(0, 80); b.open = $('nb-open').checked; b.edge = $('nb-edge').checked;
         b.members = Array.prototype.slice.call(document.querySelectorAll('#nb-members .nb-m:checked')).map(function (c) { return c.value; });
         b.bend = (parseInt($('nb-bend').value, 10) || 0) / 100;
         b.color = $('nb-color').value === '#6f42c1' ? null : $('nb-color').value;
