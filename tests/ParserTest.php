@@ -73,4 +73,11 @@ class ParserTest extends TestCase
         $this->assertSame(['ix0', 'ix1'], $p['lags']['lagg0']['members']);
         $this->assertSame(['lagg0'], $p['lags']['lagg0']['names']);
     }
+
+    public function testPfsenseWanInterface(): void
+    {
+        $cfg = "<pfsense><interfaces><wan><enable></enable><if>igb0</if><descr>WAN_SANET</descr></wan><lan><if>igb1</if></lan></interfaces></pfsense>";
+        $this->assertSame(['igb0'], Parser::parse($cfg)['wan']);
+        $this->assertSame(['igb0.100'], Parser::parse(str_replace('igb0<', 'igb0.100<', $cfg))['wan']);
+    }
 }

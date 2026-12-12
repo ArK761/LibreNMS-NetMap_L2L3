@@ -380,3 +380,7 @@
 
 ## 0.16.3
 - Link panel: the superior switch is always the upper row, the subordinate one the lower row; the arrow swaps them. "AGG" checkbox is above the ports (the lower switch port becomes its uplink: if the upper one fails, the lower one fails too); the old AGG checkboxes below are gone.
+
+## 0.16.4
+- pfSense: the WAN interface is read from config.xml (`<interfaces><wan><if>`); the link panel offers to mark the link at that port as external (or hybrid when the WAN runs in a VLAN, e.g. igb0.100).
+- "Čo padne, ak vypadne tento spoj" on an external / hybrid link now says which device loses the WAN connection (was: "nothing is cut off"). Which networks lose the Internet is for the L3 map, which is NOT part of the L2 map.

@@ -14,6 +14,18 @@ use Throwable;
  */
 class LagMembers
 {
+    /** Ports that the device config names as its WAN interface (pfSense `<wan><if>`), normalised; "igb0.100" = WAN inside a VLAN. */
+    public static function wanPorts($device): array
+    {
+        try {
+            $cfg = DeviceConfig::get($device);
+
+            return array_values(array_map('strval', $cfg['parsed']['wan'] ?? []));
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     /** @return array<int, array{n: string, m: string[]}> */
     public static function forDevice($device): array
     {

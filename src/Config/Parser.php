@@ -56,6 +56,10 @@ class Parser
             }
         }
 
+        if (preg_match('/<interfaces>.*?<wan>(.*?)<\/wan>/is', $config, $w) && preg_match('/<if>\s*([^<\s]+)\s*<\/if>/i', $w[1], $i)) {
+            $out['wan'] = [self::norm($i[1])];   // physical port (or "port.vlan" when the WAN runs in a VLAN)
+        }
+
         return $out;
     }
 
