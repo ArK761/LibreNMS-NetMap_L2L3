@@ -335,3 +335,6 @@
 
 ## 0.15.5
 - A bundle device without a chosen port-channel gets it automatically when exactly one port-channel of that device (LibreNMS ifStack / Oxidized config) contains all the bundle cables on it. Runs when the bundle panel or the diagnostics is opened; the result is saved. Manual choice always wins.
+
+## 0.15.6
+- Selection shows the BLOCKS: a group counts as one block. The toolbar line lists them ("blocks: 2 ([A + B] | C)"), every block gets a numbered dashed orange frame and the Port-channel button turns blue when exactly two blocks are selected.

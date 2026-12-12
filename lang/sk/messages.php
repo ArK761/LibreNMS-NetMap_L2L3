@@ -47,6 +47,7 @@ return [
         'lag_unknown' => 'nepodarilo sa overiť (LibreNMS ani konfigurácia tento port-channel nepozná) – ručne zadaný názov je v poriadku',
         'lag_bad' => 'podľa LibreNMS/konfigurácie nie sú :ports členmi :lag',
         'lag_ok' => 'káble sú členmi :lag (potvrdené)',
+        'sel_blocks' => 'bloky',
         'hist_loc' => 'lokalít',
         'hist_bun' => 'port-channelov',
         'hist_grp' => 'skupín',
