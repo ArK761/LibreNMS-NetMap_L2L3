@@ -350,3 +350,6 @@
 
 ## 0.15.10
 - Ctrl + click on the frame of a group ADDS the whole group to the selection (a selected device no longer disappears); a plain click selects only the group.
+
+## 0.15.11
+- "Pridať linku" works with a group + a switch selected (2 blocks): asks which device of the group the cable goes to.

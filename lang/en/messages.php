@@ -259,6 +259,7 @@ return [
         'ed_confirm_del' => 'Really delete this manual link?',
         'ed_confirm_rm' => 'Remove from map: %s ?',
         'ed_title_new' => 'New link',
+        'ed_pick_dev' => 'Which device of the group?',
         'ed_title_edit' => 'Edit link',
         'ed_err_nodes' => 'The devices are not valid.',
         'ed_err_ports' => 'Fill in the port on both sides.',

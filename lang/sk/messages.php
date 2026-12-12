@@ -259,6 +259,7 @@ return [
         'ed_confirm_del' => 'Naozaj zmazať túto ručnú linku?',
         'ed_confirm_rm' => 'Odobrať z mapy: %s ?',
         'ed_title_new' => 'Nová linka',
+        'ed_pick_dev' => 'Ktoré zariadenie zo skupiny?',
         'ed_title_edit' => 'Upraviť linku',
         'ed_err_nodes' => 'Zariadenia nie sú platné.',
         'ed_err_ports' => 'Vyplň port na oboch stranách.',
