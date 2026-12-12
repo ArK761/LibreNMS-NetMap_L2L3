@@ -365,3 +365,6 @@
 
 ## 0.15.16
 - Fix: the "končiť v strede hrany" option of a port-channel is saved (was lost after refresh).
+
+## 0.15.17
+- Port-channel with "končiť v strede hrany": a small rectangle per end, click an edge (turns green) to choose which edge the line ends in; click again = automatic.

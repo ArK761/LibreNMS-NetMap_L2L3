@@ -106,6 +106,7 @@
             <label class="checkbox-inline"><input type="checkbox" id="nb-open"> {{ $t('map.bun_open') }}</label>
             <label class="checkbox-inline"><input type="checkbox" id="nb-edge"> {{ $t('map.bun_edge') }}</label>
         </div>
+        <div id="nb-sidesel" style="margin-bottom: 8px; display: none"></div>
         <div id="nb-lags" style="margin-bottom: 8px"></div>
         <div class="form-inline" style="margin-bottom: 8px"><strong>{{ $t('map.bun_bend') }}:</strong> <input type="range" id="nb-bend" min="-100" max="100" value="0" style="width: 200px; display: inline-block; vertical-align: middle"></div>
         <div style="margin-bottom: 4px"><strong>{{ $t('map.bun_members') }}</strong> <span class="text-muted small">{{ $t('map.bun_members_hint') }}</span></div>
@@ -1871,8 +1872,10 @@
         var tx = d.x > 1e-6 ? (b.right - p.x) / d.x : d.x < -1e-6 ? (b.left - p.x) / d.x : Infinity, ty = d.y > 1e-6 ? (b.bottom - p.y) / d.y : d.y < -1e-6 ? (b.top - p.y) / d.y : Infinity, t = Math.max(0, Math.min(tx, ty));
         return {x: p.x + d.x * t, y: p.y + d.y * t};
     }
-    function edgeMid(b, c, d) {   // middle of the side of box b that the ray from its centre c in direction d crosses
+    function edgeMid(b, c, d, side) {   // middle of the side of box b (the chosen one, else the one the ray from its centre c in direction d crosses)
         var hx = (b.right - b.left) / 2, hy = (b.bottom - b.top) / 2;
+        if (side === 'top') return {x: c.x, y: b.top}; if (side === 'bottom') return {x: c.x, y: b.bottom};
+        if (side === 'left') return {x: b.left, y: c.y}; if (side === 'right') return {x: b.right, y: c.y};
         if (Math.abs(d.x) * hy > Math.abs(d.y) * hx) return {x: d.x > 0 ? b.right : b.left, y: c.y};
         return {x: c.x, y: d.y > 0 ? b.bottom : b.top};
     }
@@ -1890,7 +1893,7 @@
             var each = {};
             b.members.forEach(function (m) { var e = edges.get(m); if (e && !e._agg) { n++; var v = (e._raw && e._raw.speed) || 0; sp += v; each[v] = 1; } });
             var se = b.src && edges.get(b.src); if (se && !n) sp += (se._raw && se._raw.speed) || 0; else if (se) sp = sp || ((se._raw && se._raw.speed) || 0);
-            if (b.edge) { p1 = edgeMid(A, ca, d); p2 = edgeMid(B, cb, {x: -d.x, y: -d.y}); }   // option: the line ends in the middle of the box side facing the other end
+            if (b.edge) { p1 = edgeMid(A, ca, d, b.sa); p2 = edgeMid(B, cb, {x: -d.x, y: -d.y}, b.sb); }   // option: the line ends in the middle of the box side facing the other end
             p1 = {x: p1.x + nx, y: p1.y + ny}; p2 = {x: p2.x + nx, y: p2.y + ny};
             var mid0 = {x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2}, bd = b.bend || 0, Ln = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2)) || 1;
             var ctrl = bd ? {x: mid0.x - d.y * bd * Ln, y: mid0.y + d.x * bd * Ln} : null;   // control point of the quadratic curve
@@ -1977,7 +1980,7 @@
         $('nb-name').value = b ? b.name : (bunDlg.name || '');
         $('nb-color').value = b && b.color ? b.color : '#6f42c1';
         $('nb-open').checked = b ? !!b.open : false;
-        $('nb-edge').checked = b ? !!b.edge : false;
+        $('nb-edge').checked = b ? !!b.edge : false; drawSideSel(b);
         $('nb-bend').value = b ? Math.round((b.bend || 0) * 100) : 0;
         if ($('nb-na')) {
             var opt = function (ids) { return ids.map(function (i) { return '<option value="' + lesc(i) + '">' + lesc(nm(nodes.get(i) || {})) + '</option>'; }).join(''); };
@@ -2104,11 +2107,24 @@
             inp.onchange = function () { resolvePort(inp, 'nb-lagl-' + inp.getAttribute('data-n').replace(':', '')); var bb = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!bb) return; bb.lag = bb.lag || {}; if (inp.value.trim()) bb.lag[inp.getAttribute('data-n')] = inp.value.trim(); else delete bb.lag[inp.getAttribute('data-n')]; persistBun(); checkLag(bb, inp.getAttribute('data-n')); };
         });
     }
+    function drawSideSel(b) {   // a small rectangle per end: click an edge (it turns green) = the line ends in the middle of that edge
+        var box = $('nb-sidesel'); if (!box) return;
+        box.style.display = b && b.edge ? '' : 'none'; if (!b || !b.edge) return;
+        var seg = {top: [4, 2, 52, 5], bottom: [4, 35, 52, 5], left: [2, 4, 5, 32], right: [53, 4, 5, 32]};
+        box.innerHTML = [['a', 'sa', b.a], ['b', 'sb', b.b]].map(function (r) {
+            var cur = b[r[1]] || '';
+            return '<span style="display:inline-block;margin-right:18px;vertical-align:top"><span class="small" style="display:block">' + lesc(sideName(r[2])) + '</span><svg width="60" height="42" style="cursor:pointer"><rect x="7" y="7" width="46" height="28" fill="#2b2f38" stroke="none"/>' +
+                Object.keys(seg).map(function (k) { var s = seg[k]; return '<rect data-k="' + r[1] + '|' + k + '" x="' + s[0] + '" y="' + s[1] + '" width="' + s[2] + '" height="' + s[3] + '" fill="' + (cur === k ? '#2ecc40' : '#c9ccd1') + '"/>'; }).join('') + '</svg></span>';
+        }).join('');
+        Array.prototype.forEach.call(box.querySelectorAll('rect[data-k]'), function (el) {
+            el.onclick = function () { var kk = el.getAttribute('data-k').split('|'); b[kk[0]] = b[kk[0]] === kk[1] ? '' : kk[1]; drawSideSel(b); persistBun(); network.redraw(); };
+        });
+    }
     var bunStamp = 0, bunTimer = null;
     function persistBun() {   // every change in the panel is saved at once (no Save button)
         var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return;
         if (Date.now() - bunStamp > 1500) remember(); bunStamp = Date.now();
-        b.name = $('nb-name').value.trim().slice(0, 80); b.open = $('nb-open').checked; b.edge = $('nb-edge').checked;
+        b.name = $('nb-name').value.trim().slice(0, 80); b.open = $('nb-open').checked; b.edge = $('nb-edge').checked; drawSideSel(b);
         b.members = Array.prototype.slice.call(document.querySelectorAll('#nb-members .nb-m:checked')).map(function (c) { return c.value; });
         b.bend = (parseInt($('nb-bend').value, 10) || 0) / 100;
         b.color = $('nb-color').value === '#6f42c1' ? null : $('nb-color').value;
