@@ -1997,6 +1997,26 @@
         };
         if (lagMemCache[n._dev]) run(lagMemCache[n._dev]); else getJson('?api=lagmembers&device=' + n._dev).then(function (r) { lagMemCache[n._dev] = r; run(r); }).catch(function () {});
     }
+    /** A device without a chosen port-channel: take the one whose members (LibreNMS ifStack / config) contain ALL the cables of the bundle on that device (only when exactly one fits). */
+    function autoLags(list) {
+        var need = {};
+        list.forEach(function (b) { b.a.concat(b.b).forEach(function (i) { var n = nodes.get(i); if (n && n._dev && !(b.lag && b.lag[i]) && !lagMemCache[n._dev]) need[n._dev] = 1; }); });
+        return Promise.all(Object.keys(need).map(function (d) { return getJson('?api=lagmembers&device=' + d).then(function (r) { lagMemCache[d] = r; }).catch(function () {}); })).then(function () {
+            var changed = false;
+            list.forEach(function (b) {
+                b.lag = b.lag || {};
+                b.a.concat(b.b).forEach(function (i) {
+                    var n = nodes.get(i), r = n && n._dev && lagMemCache[n._dev]; if (!r || b.lag[i]) return;
+                    var ports = []; b.members.forEach(function (m) { var e = edges.get(m); if (!e || !e._raw || e._raw.kind === 'lag') return; var p = e.from === i ? e._raw.from_port : e.to === i ? e._raw.to_port : ''; if (p) ports.push(p); });
+                    if (!ports.length) return;
+                    var fit = (r.lags || []).filter(function (l) { return l.m.length && ports.every(function (p) { return l.m.some(function (m) { return portSame(p, m); }); }); });
+                    if (fit.length === 1) { b.lag[i] = fit[0].n; changed = true; }
+                });
+            });
+            if (changed && ADMIN) saveStylesSoon();
+            return changed;
+        });
+    }
     function fillBunLags(b) {
         var box = $('nb-lags'); if (!box) return;
         if (!b) { box.innerHTML = ''; return; }
@@ -2006,6 +2026,7 @@
             if (b.lag[i]) return;
             b.members.forEach(function (m) { var e = edges.get(m); if (b.lag[i] || !e || !e._raw || e._raw.kind !== 'lag') return; var p = e.from === i ? e._raw.from_port : e.to === i ? e._raw.to_port : ''; if (p) b.lag[i] = p; });
         });
+        if (!devs.every(function (i) { return b.lag[i]; })) autoLags([b]).then(function (ch) { if (ch && bunDlg && bunDlg.id === b.id) fillBunLags(b); });
         box.innerHTML = '<strong class="small">' + lesc(TXT.bun_lag) + ':</strong>' + devs.map(function (i) {
             return '<div class="form-inline" style="margin-top:3px"><span class="small" style="display:inline-block;width:150px">' + lesc(nm(nodes.get(i))) + '</span> <input class="form-control input-sm nb-lag" data-n="' + lesc(i) + '" list="nb-lagl-' + lesc(i.replace(':', '')) + '" value="' + lesc(b.lag[i] || '') + '" placeholder="Po…" style="width:190px"><datalist id="nb-lagl-' + lesc(i.replace(':', '')) + '"></datalist></div>';
         }).join('');
@@ -2457,7 +2478,7 @@
     function diagFull() {
         var devs = {}; bundles.forEach(function (b) { b.a.concat(b.b).forEach(function (i) { var n = nodes.get(i); if (n && n._dev && !lagMemCache[n._dev]) devs[n._dev] = 1; }); });
         return Promise.all(Object.keys(devs).map(function (d) { return getJson('?api=lagmembers&device=' + d).then(function (r) { lagMemCache[d] = r; }).catch(function () {}); }))
-            .then(function () { return diagText() + bundleDiagText(); });
+            .then(function () { return autoLags(bundles); }).then(function () { return diagText() + bundleDiagText(); });
     }
     var diagBox = document.getElementById('netmap-diag'), diagTa = document.getElementById('netmap-diag-text');
     function fillDiag() {

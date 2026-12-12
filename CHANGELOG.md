@@ -332,3 +332,6 @@
 
 ## 0.15.4
 - Diagnostics: new section "PORT-CHANNELS / BUNDLES" listing every bundle (sides, cables, speed), the port-channel interface chosen per device with the membership check result, and each member cable (ports, speed, source) - as copyable text.
+
+## 0.15.5
+- A bundle device without a chosen port-channel gets it automatically when exactly one port-channel of that device (LibreNMS ifStack / Oxidized config) contains all the bundle cables on it. Runs when the bundle panel or the diagnostics is opened; the result is saved. Manual choice always wins.
