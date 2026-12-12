@@ -320,3 +320,6 @@
 
 ## 0.15.0
 - AGG (uplink) port of a switch: in the cable panel tick "AGG port of <switch>" (one per switch, saved with the map, shown as an orange "AGG" tag). "What fails if this link / device fails" selects everything cut off behind it (devices whose uplink leads into the failed one, recursively).
+
+## 0.15.1
+- Port-channel panel: every device of the bundle has a field for its logical port-channel interface (the "port" the switch itself shows, where VLANs and IPs live). Filled automatically from automatic port-channel links, otherwise chosen from the LAG ports of the device (LibreNMS / Oxidized).

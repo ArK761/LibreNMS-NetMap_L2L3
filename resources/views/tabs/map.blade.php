@@ -105,6 +105,7 @@
             <input type="color" id="nb-color" value="#6f42c1" style="width: 36px; height: 28px; padding: 0; border: 0" title="{{ $t('map.loc_color') }}">
             <label class="checkbox-inline"><input type="checkbox" id="nb-open"> {{ $t('map.bun_open') }}</label>
         </div>
+        <div id="nb-lags" style="margin-bottom: 8px"></div>
         <div class="form-inline" style="margin-bottom: 8px"><strong>{{ $t('map.bun_bend') }}:</strong> <input type="range" id="nb-bend" min="-100" max="100" value="0" style="width: 200px; display: inline-block; vertical-align: middle"></div>
         <div style="margin-bottom: 4px"><strong>{{ $t('map.bun_members') }}</strong> <span class="text-muted small">{{ $t('map.bun_members_hint') }}</span></div>
         <div style="margin-bottom: 4px"><a href="#" id="nb-all" class="small">{{ $t('map.bun_all') }}</a> · <a href="#" id="nb-none" class="small">{{ $t('map.bun_none_all') }}</a>@if($canEdit) · <a href="#" id="nb-delall" class="small text-danger"><i class="fa fa-trash"></i> {{ $t('map.bun_delall') }}</a>@endif</div>
@@ -354,7 +355,7 @@
         REFRESH = {{ (int) $settings['refresh_seconds'] }} * 1000,
         TXT = @js(['empty' => $t('map.empty'), 'l3' => $t('map.l3_todo'), 'saved' => $t('map.saved'), 'error' => $t('map.error'), 'updated' => $t('map.updated'), 'selected' => $t('map.selected'), 'copied' => $t('map.copied'), 'nothing_undo' => $t('map.nothing_undo'), 'added' => $t('map.added'), 'unhidden' => $t('map.unhidden'),
             'exp_wait' => $t('map.exp_wait'), 'exp_done' => $t('map.exp_done'), 'exp_empty' => $t('map.exp_empty'),
-            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
+            'loc_devs' => $t('map.loc_devs'), 'loc_dbl_open' => $t('map.loc_dbl_open'), 'loc_link1' => $t('map.loc_link1'), 'loc_link2' => $t('map.loc_link2'), 'loc_link5' => $t('map.loc_link5'), 'loc_view' => $t('map.loc_view'), 'loc_all_open' => $t('map.loc_all_open'), 'loc_all_shut' => $t('map.loc_all_shut'), 'loc_only' => $t('map.loc_only'), 'loc_top' => $t('map.loc_top'), 'loc_collapsed' => $t('map.loc_collapsed'), 'loc_show' => $t('map.loc_show'), 'loc_delete' => $t('map.loc_delete'), 'loc_split' => $t('map.loc_split'), 'loc_split_q' => $t('map.loc_split_q'), 'loc_none' => $t('map.loc_none'), 'loc_confirm_del' => $t('map.loc_confirm_del'), 'loc_proposed' => $t('map.loc_proposed'), 'bun_default' => $t('map.bun_default'), 'hist_personal' => $t('map.hist_personal'), 'hist_loc' => $t('map.hist_loc'), 'hist_bun' => $t('map.hist_bun'), 'hist_grp' => $t('map.hist_grp'), 'hist_pos' => $t('map.hist_pos'), 'hist_restore' => $t('map.hist_restore'), 'hist_confirm' => $t('map.hist_confirm'), 'bun_dupport' => $t('map.bun_dupport'), 'bun_noport' => $t('map.bun_noport'), 'bun_lag' => $t('map.bun_lag'), 'up_mark' => $t('map.up_mark'), 'impact_none' => $t('map.impact_none'), 'impact_cut' => $t('map.impact_cut'), 'up_none_hint' => $t('map.up_none_hint'), 'loc_ask_in' => $t('map.loc_ask_in'), 'loc_ask_out' => $t('map.loc_ask_out'), 'bun_auto' => $t('map.bun_auto'), 'bun_auto_tip' => $t('map.bun_auto_tip'), 'bun_delall_q' => $t('map.bun_delall_q'), 'bun_dup' => $t('map.bun_dup'), 'bun_this' => $t('map.bun_this'), 'bun_none_sel' => $t('map.bun_none_sel'), 'bun_edit' => $t('map.bun_edit'), 'bun_new' => $t('map.bun_new'), 'bun_none' => $t('map.bun_none'), 'bun_confirm_del' => $t('map.bun_confirm_del'), 'loc_put' => $t('map.loc_put'), 'loc_show_frames' => $t('map.loc_show_frames'), 'loc_mark' => $t('map.loc_mark'), 'loc_newhere' => $t('map.loc_newhere'), 'loc_unassign' => $t('map.loc_unassign'), 'loc_l0' => $t('map.loc_l0'), 'loc_l1' => $t('map.loc_l1'), 'loc_l2' => $t('map.loc_l2'), 'loc_l3' => $t('map.loc_l3')]);
     var ED = @js(collect(['hide', 'unhide', 'confirm_del', 'confirm_rm', 'title_new', 'title_edit', 'speed', 'speed_member', 'err_nodes', 'err_ports', 'err_dup', 'edit', 'delete', 'err_lag', 'members', 'none_left', 'auto_label', 'hidden_tag', 'manual_tag', 'no_port', 'obj_new', 'obj_edit', 'confirm_obj', 'err_name', 'here_dev', 'here_obj'])->mapWithKeys(fn ($k) => [$k => $t('map.ed_'.$k)])->all());
     var map = @js($settings['default_map']), showVlan = true, savedPos = {}, first = true, timer = null;
 
@@ -366,7 +367,7 @@
         edges: {smooth: false, font: {size: 11, align: 'horizontal', background: 'rgba(255,255,255,.9)', strokeWidth: 0}}
     });
 
-    window.NetMapL2L3 = {network: network, nodes: nodes, edges: edges, get edges2() { return locEdges; }, get locs() { return locs; }, locFrames: function () { return locFrames(); }, fit: function () { fitView(null, false); }};   // handle for debugging / browser tests
+    window.NetMapL2L3 = {network: network, nodes: nodes, edges: edges, get edges2() { return locEdges; }, get locs() { return locs; }, locFrames: function () { return locFrames(); }, openBun: function (id) { openBun(bunById(id)); }, get bundles() { return bundles; }, fit: function () { fitView(null, false); }};   // handle for debugging / browser tests
     var SHAPE = {switch: 'box', firewall: 'hexagon', router: 'diamond', unknown: 'ellipse', stub: 'dot'};
     function utilColor(u) { return u === null ? '#8aa' : u < 0.3 ? '#5cb85c' : u < 0.6 ? '#f0ad4e' : u < 0.85 ? '#ec7a2f' : '#d9534f'; }
     function human(bps) {
@@ -1925,6 +1926,7 @@
             var opt = function (ids) { return ids.map(function (i) { return '<option value="' + lesc(i) + '">' + lesc(nm(nodes.get(i) || {})) + '</option>'; }).join(''); };
             $('nb-na').innerHTML = opt(bunDlg.a); $('nb-nb').innerHTML = opt(bunDlg.b); fillBunPorts('a'); fillBunPorts('b');
         }
+        fillBunLags(b);
         $('nb-delete').style.visibility = b ? 'visible' : 'hidden';
         $('nb-sides').textContent = sideName(bunDlg.a) + '  ⇄  ' + sideName(bunDlg.b);
         var have = {}; (b ? b.members : []).forEach(function (m) { have[m] = 1; });
@@ -1973,6 +1975,28 @@
         bundles.push(nb); curBun = nb.id; saveBun(); openBun(nb);
     };
     $('nb-close').onclick = function () { $('netmap-bun').style.display = 'none'; bunDlg = null; curBun = null; network.redraw(); };
+    // the logical port-channel interface (what the switch itself shows as a port; VLANs / IPs live on it) of every device of the bundle
+    function fillBunLags(b) {
+        var box = $('nb-lags'); if (!box) return;
+        if (!b) { box.innerHTML = ''; return; }
+        b.lag = b.lag || {};
+        var devs = b.a.concat(b.b).filter(function (i) { var n = nodes.get(i); return n && n._dev; });
+        devs.forEach(function (i) {   // fill from the automatic port-channel links of the bundle
+            if (b.lag[i]) return;
+            b.members.forEach(function (m) { var e = edges.get(m); if (b.lag[i] || !e || !e._raw || e._raw.kind !== 'lag') return; var p = e.from === i ? e._raw.from_port : e.to === i ? e._raw.to_port : ''; if (p) b.lag[i] = p; });
+        });
+        box.innerHTML = '<strong class="small">' + lesc(TXT.bun_lag) + ':</strong>' + devs.map(function (i) {
+            return '<div class="form-inline" style="margin-top:3px"><span class="small" style="display:inline-block;width:150px">' + lesc(nm(nodes.get(i))) + '</span> <input class="form-control input-sm nb-lag" data-n="' + lesc(i) + '" list="nb-lagl-' + lesc(i.replace(':', '')) + '" value="' + lesc(b.lag[i] || '') + '" placeholder="Po…" style="width:190px"><datalist id="nb-lagl-' + lesc(i.replace(':', '')) + '"></datalist></div>';
+        }).join('');
+        devs.forEach(function (i) {
+            var n = nodes.get(i), dl = document.getElementById('nb-lagl-' + i.replace(':', ''));
+            var show = function (r) { dl.innerHTML = (r.lags || []).map(function (p) { return '<option value="' + lesc(p.n) + '">' + lesc(p.n + (p.d ? ' – ' + p.d : '')) + '</option>'; }).join(''); };
+            if (bunPortCache[n._dev]) show(bunPortCache[n._dev]); else getJson('?api=portnames&device=' + n._dev).then(function (r) { bunPortCache[n._dev] = r; show(r); }).catch(function () {});
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('.nb-lag'), function (inp) {
+            inp.onchange = function () { resolvePort(inp, 'nb-lagl-' + inp.getAttribute('data-n').replace(':', '')); var bb = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!bb) return; bb.lag = bb.lag || {}; if (inp.value.trim()) bb.lag[inp.getAttribute('data-n')] = inp.value.trim(); else delete bb.lag[inp.getAttribute('data-n')]; persistBun(); };
+        });
+    }
     var bunStamp = 0, bunTimer = null;
     function persistBun() {   // every change in the panel is saved at once (no Save button)
         var b = bunDlg && bunDlg.id ? bunById(bunDlg.id) : null; if (!b) return;

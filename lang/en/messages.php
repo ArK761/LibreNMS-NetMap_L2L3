@@ -43,6 +43,7 @@ return [
         'impact_dev' => 'What fails if this device fails',
         'impact_none' => 'nothing is cut off (the link is not marked as an AGG port)',
         'impact_cut' => ':n devices cut off:',
+        'bun_lag' => 'Port-channel interface on the device (VLANs and IPs live on it)',
         'hist_loc' => 'locations',
         'hist_bun' => 'port-channels',
         'hist_grp' => 'groups',

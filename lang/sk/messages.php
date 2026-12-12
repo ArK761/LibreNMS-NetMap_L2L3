@@ -43,6 +43,7 @@ return [
         'impact_dev' => 'Čo padne, ak vypadne toto zariadenie',
         'impact_none' => 'nič nie je odrezané (spoj nie je označený ako AGG port)',
         'impact_cut' => 'odrezaných :n zariadení:',
+        'bun_lag' => 'Port-channel rozhranie na zariadení (na ňom sú VLAN a IP)',
         'hist_loc' => 'lokalít',
         'hist_bun' => 'port-channelov',
         'hist_grp' => 'skupín',
