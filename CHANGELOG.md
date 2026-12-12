@@ -341,3 +341,6 @@
 
 ## 0.15.7
 - Groups: a click on a device selects just that device, even inside a group. A click on the empty space of the group frame (between / around the devices) selects the whole group and dragging it there moves the whole group.
+
+## 0.15.8
+- One device picked inside a group is a block of its own (no frame around the whole group, no group counted); the group is one block only when all of it is selected.

@@ -992,7 +992,8 @@
         ids.forEach(function (id) {
             if (done[id]) return;
             var gi = typeof groupOf === 'function' ? groupOf(id) : -1;
-            var members = gi >= 0 ? groups[gi].filter(function (x) { return nodes.get(x); }) : [id];
+            var all = gi >= 0 ? groups[gi].filter(function (x) { return nodes.get(x); }) : [id];
+            var members = gi >= 0 && all.every(function (x) { return ids.indexOf(x) >= 0; }) ? all : [id];   // a group is ONE block only when all of it is selected; one picked device is a block of its own
             members.forEach(function (x) { done[x] = 1; });
             var box = {left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity};
             members.forEach(function (x) { var bb = network.getBoundingBox(x); if (bb) { box.left = Math.min(box.left, bb.left); box.top = Math.min(box.top, bb.top); box.right = Math.max(box.right, bb.right); box.bottom = Math.max(box.bottom, bb.bottom); } });
