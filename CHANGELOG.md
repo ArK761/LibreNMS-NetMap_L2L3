@@ -393,3 +393,7 @@
 
 ## 0.18.0
 - L3 data tab and its PDF: DHCP (where the server / relay is enabled, range, DNS, gateway), DNS resolver / forwarder, VPN tunnels (IPsec, OpenVPN, WireGuard) and NAT (port forwards, 1:1, outbound) from pfSense config.xml and MikroTik export. Passwords and keys are never read.
+
+## 0.18.1
+- L3 data: DHCP relay shows the server addresses once and below them one interface per line.
+- Checkboxes after picking a device choose which parts are shown and go into the PDF (remembered in the browser).

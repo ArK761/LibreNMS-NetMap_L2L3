@@ -322,6 +322,7 @@ return [
         'updated' => 'Updated',
     ],
     'l3' => [
+        'show' => 'Show', 'relay_to' => 'DHCP relay to server:',
         'dhcp_t' => 'DHCP (where enabled)', 'dns_t' => 'DNS resolver', 'vpn_t' => 'VPN tunnels', 'nat_t' => 'NAT', 'kind' => 'Type', 'iface' => 'Interface', 'range' => 'Range / server', 'gw' => 'Gateway', 'service' => 'Service', 'local' => 'Local end', 'peer' => 'Peer', 'nets' => 'Remote networks', 'src' => 'Source', 'to' => 'Translated to',
         'devices' => 'Devices', 'none' => 'No device matches the selection in the settings.', 'pick' => 'Pick a device on the left.',
         'refresh' => 'Reload from Oxidized', 'pdf' => 'Download PDF', 'ifaces' => 'Interfaces with an IP address', 'gateways' => 'Gateways', 'routes' => 'Routes (static and default)',

@@ -61,6 +61,7 @@
                     </div>
                     <strong id="l3-title"></strong> <span class="text-muted small" id="l3-sub"></span>
                 </div>
+                <div class="panel-body" style="padding-bottom: 0"><div id="l3-picks"></div></div>
                 <div class="panel-body" id="l3-body"></div>
             </div>
         </div>
@@ -69,7 +70,7 @@
 
 <script>
 (function () {
-    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['ifaces', 'gateways', 'routes', 'dhcp_t', 'dns_t', 'vpn_t', 'nat_t', 'kind', 'iface', 'range', 'gw', 'service', 'local', 'peer', 'nets', 'src', 'to', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
+    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['show', 'relay_to', 'ifaces', 'gateways', 'routes', 'dhcp_t', 'dns_t', 'vpn_t', 'nat_t', 'kind', 'iface', 'range', 'gw', 'service', 'local', 'peer', 'nets', 'src', 'to', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
     var cur = null, data = null;
     function $(id) { return document.getElementById(id); }
     function esc(t) { return String(t === null || t === undefined ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -101,20 +102,41 @@
         data = d; heads();
         $('l3-empty').style.display = 'none'; $('l3-detail').style.display = '';
         $('l3-title').textContent = d.device.name; $('l3-sub').textContent = d.device.host + ' · ' + d.device.os;
-        var b = $('l3-body');
+        var b = $('l3-body'); $('l3-picks').innerHTML = '';
         if (!d.ok || !d.l3) { b.innerHTML = '<div class="alert alert-warning">' + esc(T.noconf) + (d.error ? ': ' + esc(d.error) : '') + '</div>'; $('l3-pdf').disabled = true; return; }
         $('l3-pdf').disabled = false;
-        var r = rows(d.l3);
-        b.innerHTML = '<p class="text-muted small">' + esc(T.scope) + '</p>' +
-            '<h4>' + esc(T.ifaces) + ' (' + r.ifaces.length + ')</h4>' + table(H.ifaces, r.ifaces) +
-            '<h4>' + esc(T.gateways) + ' (' + r.gateways.length + ')</h4>' + table(H.gateways, r.gateways) +
-            '<h4>' + esc(T.routes) + ' (' + r.routes.length + ')</h4>' + table(H.routes, r.routes) +
-            ['dhcp', 'dns', 'vpn', 'nat'].map(function (k) { return '<h4>' + esc(T[k + '_t']) + ' (' + r[k].length + ')</h4>' + table(H[k], r[k]); }).join('');
+        draw();
+    }
+    // which parts are shown (and go into the PDF); remembered in the browser
+    var SECTIONS = ['ifaces', 'gateways', 'routes', 'dhcp', 'dns', 'vpn', 'nat'], hidden = {};
+    try { hidden = JSON.parse(localStorage.getItem('netmap.l3hide') || '{}') || {}; } catch (e) { hidden = {}; }
+    function title(k) { return T[k + '_t'] || T[k]; }
+    function relayGroups(dhcp) {   // DHCP relay: server addresses once, then one interface per line
+        var g = {}; dhcp.forEach(function (r) { if (r[1] === 'relay') (g[r[2]] = g[r[2]] || []).push([r[0]]); });
+        return g;
+    }
+    function section(k, r) {
+        if (k !== 'dhcp') return '<h4>' + esc(title(k)) + ' (' + r[k].length + ')</h4>' + table(H[k], r[k]);
+        var srv = r.dhcp.filter(function (x) { return x[1] !== 'relay'; }), g = relayGroups(r.dhcp), h = '<h4>' + esc(title(k)) + ' (' + r.dhcp.length + ')</h4>';
+        Object.keys(g).forEach(function (ip) { h += '<p><strong>' + esc(T.relay_to) + ' ' + esc(ip) + '</strong> (' + g[ip].length + ')</p>' + table([T.iface], g[ip]); });
+        if (srv.length || !Object.keys(g).length) h += table(H.dhcp, srv);
+        return h;
+    }
+    function draw() {
+        if (!data || !data.l3) return;
+        var r = rows(data.l3);
+        $('l3-picks').innerHTML = '<strong class="small">' + esc(T.show) + ':</strong> ' + SECTIONS.map(function (k) {
+            return '<label class="checkbox-inline"><input type="checkbox" data-k="' + k + '"' + (hidden[k] ? '' : ' checked') + '> ' + esc(title(k)) + ' (' + r[k].length + ')</label>';
+        }).join('');
+        Array.prototype.forEach.call($('l3-picks').querySelectorAll('input'), function (c) {
+            c.onchange = function () { hidden[c.getAttribute('data-k')] = !c.checked; try { localStorage.setItem('netmap.l3hide', JSON.stringify(hidden)); } catch (e) {} draw(); };
+        });
+        $('l3-body').innerHTML = '<p class="text-muted small">' + esc(T.scope) + '</p>' + SECTIONS.filter(function (k) { return !hidden[k]; }).map(function (k) { return section(k, r); }).join('');
     }
     function open(id, fresh) {
         cur = id;
         Array.prototype.forEach.call(document.querySelectorAll('.l3-dev'), function (a) { a.classList.toggle('active', a.getAttribute('data-id') === String(id)); });
-        $('l3-empty').style.display = 'none'; $('l3-detail').style.display = ''; $('l3-title').textContent = T.loading; $('l3-sub').textContent = ''; $('l3-body').innerHTML = '';
+        $('l3-empty').style.display = 'none'; $('l3-detail').style.display = ''; $('l3-title').textContent = T.loading; $('l3-sub').textContent = ''; $('l3-body').innerHTML = ''; $('l3-picks').innerHTML = ''; data = null;
         fetch(URL0 + '?api=l3dev&device=' + id + (fresh ? '&fresh=1' : ''), {credentials: 'same-origin', headers: {Accept: 'application/json'}})
             .then(function (r) { return r.json(); })
             .then(function (d) { if (cur === id) { if (d.error && !d.device) { $('l3-title').textContent = T.error; $('l3-body').innerHTML = '<div class="alert alert-danger">' + esc(d.error) + '</div>'; } else show(d); } })
@@ -155,8 +177,8 @@
             doc.setFont('LiberationSans', 'bold'); doc.setFontSize(16); doc.text(data.device.name, M, y + 5); y += 8;
             doc.setFont('LiberationSans', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
             doc.text(data.device.host + ' · ' + data.device.os + ' · ' + T.generated + ' ' + new Date().toLocaleString(), M, y + 3); y += 8; doc.setTextColor(0);
-            function section(title, head, body, widths) {
-                ensure(14); doc.setFont('LiberationSans', 'bold'); doc.setFontSize(11); doc.text(title + ' (' + body.length + ')', M, y + 4); y += 7;
+            function pdfSection(label, head, body, widths) {
+                ensure(14); doc.setFont('LiberationSans', 'bold'); doc.setFontSize(11); doc.text(label + ' (' + body.length + ')', M, y + 4); y += 7;
                 var tw = W - 2 * M, sum = widths.reduce(function (a, b) { return a + b; }, 0), cw = widths.map(function (w) { return tw * w / sum; });
                 function line(cells, bold) {
                     doc.setFont('LiberationSans', bold ? 'bold' : 'normal'); doc.setFontSize(8.5);
@@ -169,13 +191,13 @@
                 if (!body.length) { doc.setFont('LiberationSans', 'normal'); doc.setFontSize(9); doc.text(T.nothing, M, y + 3); y += 7; return; }
                 line(head, true); body.forEach(function (b) { line(b, false); }); y += 5;
             }
-            section(T.ifaces, H.ifaces, r.ifaces, [2.2, 3, 3.2, 0.8, 1.4, 1.2]);
-            section(T.gateways, H.gateways, r.gateways, [2, 2, 1.5, 3]);
-            section(T.routes, H.routes, r.routes, [2.4, 2.4, 1.4, 3]);
-            section(T.dhcp_t, H.dhcp, r.dhcp, [2, 1, 3, 2.4, 1.6, 1.6]);
-            section(T.dns_t, H.dns, r.dns, [3, 3, 4]);
-            section(T.vpn_t, H.vpn, r.vpn, [1.8, 2.2, 2.6, 2.2, 2.6, 0.8]);
-            section(T.nat_t, H.nat, r.nat, [1.6, 1.4, 2.2, 2.4, 2.2, 2.6]);
+            var W8 = {ifaces: [2.2, 3, 3.2, 0.8, 1.4, 1.2], gateways: [2, 2, 1.5, 3], routes: [2.4, 2.4, 1.4, 3], dhcp: [2, 1, 3, 2.4, 1.6, 1.6], dns: [3, 3, 4], vpn: [1.8, 2.2, 2.6, 2.2, 2.6, 0.8], nat: [1.6, 1.4, 2.2, 2.4, 2.2, 2.6]};
+            SECTIONS.filter(function (k) { return !hidden[k]; }).forEach(function (k) {
+                if (k !== 'dhcp') { pdfSection(title(k), H[k], r[k], W8[k]); return; }
+                var srv = r.dhcp.filter(function (x) { return x[1] !== 'relay'; }), g = relayGroups(r.dhcp);
+                Object.keys(g).forEach(function (ip) { pdfSection(T.relay_to + ' ' + ip, [T.iface], g[ip], [1]); });
+                if (srv.length || !Object.keys(g).length) pdfSection(title(k), H.dhcp, srv, W8.dhcp);
+            });
             doc.save('L3_' + data.device.name.replace(/[^\w.\-]+/g, '_') + '.pdf');
         }).catch(function () { alert(T.pdf_failed); }).then(function () { btn.disabled = false; });
     };

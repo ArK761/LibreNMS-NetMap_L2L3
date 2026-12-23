@@ -35,7 +35,10 @@ class L3Services
             $out['dhcp'][] = [$if($key), 'server', trim($d->range->from.' - '.$d->range->to, ' -'), $list($d->dnsserver ?? []), (string) $d->gateway, $static ? 'static: '.$static : ''];
         }
         if (isset($x->dhcrelay->enable)) {
-            $out['dhcp'][] = [$if($x->dhcrelay->interface), 'relay', (string) $x->dhcrelay->server, '', '', ''];
+            $servers = implode(', ', array_values(array_filter(array_map('trim', explode(',', (string) $x->dhcrelay->server)))));
+            foreach (array_filter(array_map('trim', explode(',', (string) $x->dhcrelay->interface))) as $k) {
+                $out['dhcp'][] = [$if($k), 'relay', $servers, '', '', ''];   // one row per interface
+            }
         }
 
         $system = $list($x->system->dnsserver ?? []);
