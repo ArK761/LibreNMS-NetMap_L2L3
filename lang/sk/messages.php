@@ -322,6 +322,7 @@ return [
         'updated' => 'Aktualizované',
     ],
     'l3' => [
+        'natpf_t' => 'NAT: Port Forward', 'nat11_t' => 'NAT: 1:1', 'natout_t' => 'NAT: Outbound', 'mode' => 'režim', 'off' => 'VYPNUTÉ',
         'more' => 'ďalších',
         'show' => 'Zobraziť', 'relay_to' => 'DHCP relay na server:',
         'dhcp_t' => 'DHCP (kde je zapnuté)', 'dns_t' => 'DNS resolver', 'vpn_t' => 'VPN tunely', 'nat_t' => 'NAT', 'kind' => 'Typ', 'iface' => 'Rozhranie', 'range' => 'Rozsah / server', 'gw' => 'Brána', 'service' => 'Služba', 'local' => 'Lokálna strana', 'peer' => 'Protistrana', 'nets' => 'Vzdialené siete', 'src' => 'Zdroj', 'to' => 'Preložené na',

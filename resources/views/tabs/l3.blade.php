@@ -39,6 +39,9 @@
 
 <style>
     .l3-alias { margin-top: 3px; }
+    .l3-box { margin-bottom: 18px; }
+    .l3-box > .panel-body { padding: 6px 10px; }
+    .l3-off > td { color: #999; background: #fbeaea !important; }
     .l3-chip { display: inline-block; margin: 0 4px 4px 0; padding: 1px 7px; border: 1px solid #b8d4ea; border-radius: 10px; background: #eef6fc; color: #24506e; font-family: monospace; font-size: 12px; }
     .l3-extra { display: none; }
     .l3-open .l3-extra { display: inline-block; }
@@ -76,19 +79,37 @@
 
 <script>
 (function () {
-    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['show', 'relay_to', 'more', 'ifaces', 'gateways', 'routes', 'dhcp_t', 'dns_t', 'vpn_t', 'nat_t', 'kind', 'iface', 'range', 'gw', 'service', 'local', 'peer', 'nets', 'src', 'to', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
+    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['show', 'relay_to', 'more', 'ifaces', 'gateways', 'routes', 'dhcp_t', 'dns_t', 'vpn_t', 'natpf_t', 'nat11_t', 'natout_t', 'mode', 'off', 'kind', 'iface', 'range', 'gw', 'service', 'local', 'peer', 'nets', 'src', 'to', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
     var cur = null, data = null;
     function $(id) { return document.getElementById(id); }
     function esc(t) { return String(t === null || t === undefined ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function ipText(r) { return (r.ips || []).join(', ') + (r.dhcp ? ((r.ips || []).length ? ', ' : '') + (r.mode || 'dhcp') : ''); }
-    function rows(l3) {
-        return {
-            ifaces: (l3.ifaces || []).map(function (r) { return [r.name, r.descr || '', ipText(r), r.vlan !== null && r.vlan !== undefined ? String(r.vlan) : '', r.parent || '', r.disabled ? T.disabled : '']; }),
-            dhcp: l3.dhcp || [], dns: l3.dns || [], vpn: l3.vpn || [], nat: l3.nat || [],
-            gateways: (l3.gateways || []).map(function (g) { return [g.name, g.ip, g.iface, g.descr || '']; }),
-            routes: (l3.routes || []).map(function (r) { return [r.dst + (r.default ? ' (' + T['default'] + ')' : ''), r.via || '', r.iface || '', (r.descr || '') + (r.disabled ? ' [' + T.disabled + ']' : '')]; })
-        };
+    function offRow(cells) {   // a disabled rule: marked and greyed, the marker itself is removed from the note
+        var r = cells.slice(), last = r.length - 1, n = String(r[last] || ''), re = new RegExp('\\s*\\[(off|' + T.disabled + ')\\]\\s*$');
+        if (n === 'off' || n === T.disabled || re.test(n)) { r[last] = n === 'off' || n === T.disabled ? '' : n.replace(re, ''); r.off = true; }
+        return r;
     }
+    var vendor = '';
+    function natRows(l3, type) {
+        vendor = l3.vendor || '';
+        return (l3.nat || []).filter(function (x) {
+            var k = String(x[0]), t = k === 'outbound' || k.indexOf('srcnat') === 0 ? 'natout' : k === '1:1' ? 'nat11' : k === 'outbound mode' ? 'mode' : 'natpf';
+            return t === type;
+        }).map(function (x) { return offRow(vendor === 'routeros' ? x.slice() : x.slice(1)); });
+    }
+    function natMode(l3) { var m = (l3.nat || []).filter(function (x) { return x[0] === 'outbound mode'; })[0]; return m ? m[4] : ''; }
+    function rows(l3) {
+        var R = {
+            ifaces: (l3.ifaces || []).map(function (r) { return offRow([r.name, r.descr || '', ipText(r), r.vlan !== null && r.vlan !== undefined ? String(r.vlan) : '', r.parent || '', r.disabled ? T.disabled : '']); }),
+            dhcp: (l3.dhcp || []).map(offRow), dns: l3.dns || [], vpn: (l3.vpn || []).map(offRow),
+            natpf: natRows(l3, 'natpf'), nat11: natRows(l3, 'nat11'), natout: natRows(l3, 'natout'),
+            gateways: (l3.gateways || []).map(function (g) { return [g.name, g.ip, g.iface, g.descr || '']; }),
+            routes: (l3.routes || []).map(function (r) { return offRow([r.dst + (r.default ? ' (' + T['default'] + ')' : ''), r.via || '', r.iface || '', (r.descr || '') + (r.disabled ? ' [' + T.disabled + ']' : '')]); })
+        };
+        return R;
+    }
+    // columns in which alias names are expanded (addresses / ports), never names or notes
+    function aliasCols(k) { if (k === 'routes') return [0, 1]; if (k === 'vpn') return [4]; if (k.indexOf('nat') === 0) return vendor === 'routeros' ? [2, 3, 4] : [1, 2, 3]; return []; }
     // names of aliases (lists of IPs / networks / ports) are shown together with what they contain
     function aliasOf(token) { var a = data && data.l3 && data.l3.aliases || {}, k = String(token).replace(/^:/, ''); return Object.prototype.hasOwnProperty.call(a, k) ? {name: k, a: a[k]} : null; }
     function values(name, seen) {   // an alias may contain other aliases
@@ -110,17 +131,26 @@
         });
         return plain.join(' ') + blocks;
     }
-    function cellText(c) {   // the same for the PDF
+    function cellText(c, exp) {   // the same for the PDF
+        if (!exp) return String(c === null || c === undefined ? '' : c);
         var more = [];
         String(c === null || c === undefined ? '' : c).split(' ').forEach(function (tok) {
             var al = aliasOf(tok); if (al) more.push(al.name + ': ' + values(al.name).map(function (i) { return i[0]; }).join(', '));
         });
         return more.length ? [String(c)].concat(more).join('\n') : String(c === null || c === undefined ? '' : c);
     }
-    function table(head, body) {
+    function table(head, body, cols) {
         if (!body.length) return '<p class="text-muted small">' + esc(T.nothing) + '</p>';
-        return '<div class="table-responsive"><table class="table table-condensed table-striped"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            body.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + cell(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+        return '<div class="table-responsive"><table class="table table-condensed table-striped" style="margin: 0"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            body.map(function (r) {
+                return '<tr' + (r.off ? ' class="l3-off"' : '') + '>' + r.map(function (c, i) {
+                    var v = cols && cols.indexOf(i) >= 0 ? cell(c) : esc(c);
+                    return '<td>' + (i === 0 && r.off ? '<span class="label label-danger">' + esc(T.off) + '</span> ' : '') + v + '</td>';
+                }).join('') + '</tr>';
+            }).join('') + '</tbody></table></div>';
+    }
+    function box(k, head, inner, count) {   // every part is its own framed field
+        return '<div class="panel panel-info l3-box"><div class="panel-heading"><strong>' + esc(head) + '</strong> <span class="badge">' + count + '</span></div><div class="panel-body">' + inner + '</div></div>';
     }
     var H = {ifaces: null, gateways: null, routes: null};
     function heads() {
@@ -130,7 +160,7 @@
         H.dhcp = [T.iface, T.kind, T.range, 'DNS', T.gw, T.note];
         H.dns = [T.service, T.iface, T.note];
         H.vpn = [T.kind, T.name, T.local, T.peer, T.nets, T.note];
-        H.nat = [T.kind, T.iface, T.src, T.dest, T.to, T.note];
+        H.natpf = H.nat11 = H.natout = [T.iface, T.src, T.dest, T.to, T.note];
     }
     function show(d) {
         data = d; heads();
@@ -142,19 +172,21 @@
         draw();
     }
     // which parts are shown (and go into the PDF); remembered in the browser
-    var SECTIONS = ['ifaces', 'gateways', 'routes', 'dhcp', 'dns', 'vpn', 'nat'], hidden = {};
+    var SECTIONS = ['ifaces', 'gateways', 'routes', 'dhcp', 'dns', 'vpn', 'natpf', 'nat11', 'natout'], hidden = {};
     try { hidden = JSON.parse(localStorage.getItem('netmap.l3hide') || '{}') || {}; } catch (e) { hidden = {}; }
     function title(k) { return T[k + '_t'] || T[k]; }
     function relayGroups(dhcp) {   // DHCP relay: server addresses once, then one interface per line
         var g = {}; dhcp.forEach(function (r) { if (r[1] === 'relay') (g[r[2]] = g[r[2]] || []).push([r[0]]); });
         return g;
     }
+    function headsOf(k) { return k.indexOf('nat') === 0 && vendor === 'routeros' ? [T.kind].concat(H[k]) : H[k]; }
+    function caption(k) { return title(k) + (k === 'natout' && data && data.l3 && natMode(data.l3) ? ' (' + T.mode + ': ' + natMode(data.l3) + ')' : ''); }
     function section(k, r) {
-        if (k !== 'dhcp') return '<h4>' + esc(title(k)) + ' (' + r[k].length + ')</h4>' + table(H[k], r[k]);
-        var srv = r.dhcp.filter(function (x) { return x[1] !== 'relay'; }), g = relayGroups(r.dhcp), h = '<h4>' + esc(title(k)) + ' (' + r.dhcp.length + ')</h4>';
+        if (k !== 'dhcp') return box(k, caption(k), table(headsOf(k), r[k], aliasCols(k)), r[k].length);
+        var srv = r.dhcp.filter(function (x) { return x[1] !== 'relay'; }), g = relayGroups(r.dhcp), h = '';
         Object.keys(g).forEach(function (ip) { h += '<p><strong>' + esc(T.relay_to) + ' ' + esc(ip) + '</strong> (' + g[ip].length + ')</p>' + table([T.iface], g[ip]); });
         if (srv.length || !Object.keys(g).length) h += table(H.dhcp, srv);
-        return h;
+        return box(k, title(k), h, r.dhcp.length);
     }
     $('l3-body').addEventListener('click', function (e) {
         var a = e.target.closest && e.target.closest('.l3-more'); if (!a) return;
@@ -215,23 +247,32 @@
             doc.setFont('LiberationSans', 'bold'); doc.setFontSize(16); doc.text(data.device.name, M, y + 5); y += 8;
             doc.setFont('LiberationSans', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
             doc.text(data.device.host + ' · ' + data.device.os + ' · ' + T.generated + ' ' + new Date().toLocaleString(), M, y + 3); y += 8; doc.setTextColor(0);
-            function pdfSection(label, head, body, widths) {
-                ensure(14); doc.setFont('LiberationSans', 'bold'); doc.setFontSize(11); doc.text(label + ' (' + body.length + ')', M, y + 4); y += 7;
+            function pdfSection(label, head, body, widths, cols) {
+                ensure(20); doc.setFillColor(44, 82, 130); doc.rect(M, y, W - 2 * M, 7, 'F'); doc.setTextColor(255);
+                doc.setFont('LiberationSans', 'bold'); doc.setFontSize(11); doc.text(label + ' (' + body.length + ')', M + 2, y + 4.9); doc.setTextColor(0); y += 8;
                 var tw = W - 2 * M, sum = widths.reduce(function (a, b) { return a + b; }, 0), cw = widths.map(function (w) { return tw * w / sum; });
-                function line(cells, bold) {
+                function line(cells, bold, off) {
                     doc.setFont('LiberationSans', bold ? 'bold' : 'normal'); doc.setFontSize(8.5);
-                    var wrapped = cells.map(function (c, i) { return doc.splitTextToSize(bold ? String(c || '') : cellText(c), cw[i] - 2); }), n = Math.max.apply(null, wrapped.map(function (w) { return w.length; })), h = Math.max(1, n) * 3.8 + 1.6;
+                    var wrapped = cells.map(function (c, i) {
+                        var t = bold ? String(c || '') : cellText(c, cols && cols.indexOf(i) >= 0);
+                        if (off && i === 0) t = '[' + T.off + '] ' + t;
+                        return doc.splitTextToSize(t, cw[i] - 2);
+                    }), n = Math.max.apply(null, wrapped.map(function (w) { return w.length; })), h = Math.max(1, n) * 3.8 + 1.6;
                     ensure(h);
                     if (bold) { doc.setFillColor(230, 233, 238); doc.rect(M, y, tw, h, 'F'); }
+                    if (off) { doc.setFillColor(250, 232, 232); doc.rect(M, y, tw, h, 'F'); doc.setTextColor(140); }
                     var x = M; wrapped.forEach(function (w, i) { doc.text(w, x + 1, y + 3.4); x += cw[i]; });
-                    doc.setDrawColor(210); doc.line(M, y + h, M + tw, y + h); y += h;
+                    doc.setTextColor(0); doc.setDrawColor(210); doc.line(M, y + h, M + tw, y + h); y += h;
                 }
-                if (!body.length) { doc.setFont('LiberationSans', 'normal'); doc.setFontSize(9); doc.text(T.nothing, M, y + 3); y += 7; return; }
-                line(head, true); body.forEach(function (b) { line(b, false); }); y += 5;
+                if (!body.length) { doc.setFont('LiberationSans', 'normal'); doc.setFontSize(9); doc.text(T.nothing, M, y + 3); y += 9; return; }
+                line(head, true); body.forEach(function (b) { line(b, false, b.off); }); y += 6;
             }
-            var W8 = {ifaces: [2.2, 3, 3.2, 0.8, 1.4, 1.2], gateways: [2, 2, 1.5, 3], routes: [2.4, 2.4, 1.4, 3], dhcp: [2, 1, 3, 2.4, 1.6, 1.6], dns: [3, 3, 4], vpn: [1.8, 2.2, 2.6, 2.2, 2.6, 0.8], nat: [1.6, 1.4, 2.2, 2.4, 2.2, 2.6]};
+            var W8 = {ifaces: [2.2, 3, 3.2, 0.8, 1.4, 1.2], gateways: [2, 2, 1.5, 3], routes: [2.4, 2.4, 1.4, 3], dhcp: [2, 1, 3, 2.4, 1.6, 1.6], dns: [3, 3, 4], vpn: [1.8, 2.2, 2.6, 2.2, 2.6, 0.8]};
             SECTIONS.filter(function (k) { return !hidden[k]; }).forEach(function (k) {
-                if (k !== 'dhcp') { pdfSection(title(k), H[k], r[k], W8[k]); return; }
+                if (k !== 'dhcp') {
+                    var h = headsOf(k), w = W8[k] || (h.length === 6 ? [1.6, 1.4, 2.2, 2.4, 2.2, 2.6] : [1.6, 2.2, 2.6, 2.2, 2.8]);
+                    pdfSection(caption(k), h, r[k], w, aliasCols(k)); return;
+                }
                 var srv = r.dhcp.filter(function (x) { return x[1] !== 'relay'; }), g = relayGroups(r.dhcp);
                 Object.keys(g).forEach(function (ip) { pdfSection(T.relay_to + ' ' + ip, [T.iface], g[ip], [1]); });
                 if (srv.length || !Object.keys(g).length) pdfSection(title(k), H.dhcp, srv, W8.dhcp);

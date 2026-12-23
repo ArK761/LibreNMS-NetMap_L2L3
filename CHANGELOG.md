@@ -400,3 +400,7 @@
 
 ## 0.19.0
 - L3 data (pfSense): aliases from the config are shown with their contents (addresses / networks / ports as chips under the alias name, long lists expandable); the PDF prints the full list.
+
+## 0.20.0
+- L3 data: every part is a framed field with a heading; NAT is split into Port Forward, 1:1 and Outbound (each can be hidden); disabled rules are greyed, red-tinted and labelled "VYPNUTÉ" (also in the PDF).
+- Fix: HTML entities from config.xml (`&gt;`) are shown as characters; alias names are expanded only in address columns, not in notes.

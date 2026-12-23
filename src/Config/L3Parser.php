@@ -125,7 +125,10 @@ class L3Parser
             $out['routes'][] = ['dst' => (string) $r->network, 'via' => ($gwIp[$gw] ?? '') !== '' ? $gwIp[$gw].' ('.$gw.')' : $gw, 'iface' => '', 'descr' => (string) $r->descr, 'default' => false, 'disabled' => isset($r->disabled)];
         }
 
-        return array_merge($out, L3Services::pfsense($x));
+        $out = array_merge($out, L3Services::pfsense($x));
+        array_walk_recursive($out, fn (&$v) => $v = is_string($v) ? html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $v);
+
+        return $out;
     }
 
     /** MikroTik RouterOS export: /ip address, /ip route, /interface vlan, /ip dhcp-client. */

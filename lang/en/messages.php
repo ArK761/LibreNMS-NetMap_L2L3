@@ -322,6 +322,7 @@ return [
         'updated' => 'Updated',
     ],
     'l3' => [
+        'natpf_t' => 'NAT: Port Forward', 'nat11_t' => 'NAT: 1:1', 'natout_t' => 'NAT: Outbound', 'mode' => 'mode', 'off' => 'DISABLED',
         'more' => 'more',
         'show' => 'Show', 'relay_to' => 'DHCP relay to server:',
         'dhcp_t' => 'DHCP (where enabled)', 'dns_t' => 'DNS resolver', 'vpn_t' => 'VPN tunnels', 'nat_t' => 'NAT', 'kind' => 'Type', 'iface' => 'Interface', 'range' => 'Range / server', 'gw' => 'Gateway', 'service' => 'Service', 'local' => 'Local end', 'peer' => 'Peer', 'nets' => 'Remote networks', 'src' => 'Source', 'to' => 'Translated to',

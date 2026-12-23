@@ -136,6 +136,9 @@ class L3Services
             }
         }
 
+        // pfSense stores texts with HTML entities ("&gt;") inside CDATA: show the real characters
+        array_walk_recursive($out, fn (&$v) => $v = is_string($v) ? html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $v);
+
         return $out;
     }
 
