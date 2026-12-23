@@ -1,0 +1,135 @@
+<div class="row">
+    <div class="col-md-3">
+        <div class="panel panel-default">
+            <div class="panel-heading"><strong>{{ $t('l3.devices') }}</strong> <span class="text-muted">({{ count($l3Devices) }})</span></div>
+            <div class="list-group" id="l3-list" style="margin: 0">
+                @forelse($l3Devices as $d)
+                    <a href="#" class="list-group-item l3-dev" data-id="{{ $d['id'] }}"><strong>{{ $d['name'] }}</strong><br><span class="small text-muted">{{ $d['host'] }} · {{ $d['type'] }}</span></a>
+                @empty
+                    <div class="list-group-item text-muted">{{ $t('l3.none') }}</div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div id="l3-empty" class="text-muted">{{ $t('l3.pick') }}</div>
+        <div id="l3-detail" style="display: none">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <div class="pull-right">
+                        <button class="btn btn-default btn-xs" id="l3-refresh"><i class="fa fa-refresh"></i> {{ $t('l3.refresh') }}</button>
+                        <button class="btn btn-primary btn-xs" id="l3-pdf"><i class="fa fa-file-pdf-o"></i> {{ $t('l3.pdf') }}</button>
+                    </div>
+                    <strong id="l3-title"></strong> <span class="text-muted small" id="l3-sub"></span>
+                </div>
+                <div class="panel-body" id="l3-body"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['ifaces', 'gateways', 'routes', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
+    var cur = null, data = null;
+    function $(id) { return document.getElementById(id); }
+    function esc(t) { return String(t === null || t === undefined ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function ipText(r) { return (r.ips || []).join(', ') + (r.dhcp ? ((r.ips || []).length ? ', ' : '') + (r.mode || 'dhcp') : ''); }
+    function rows(l3) {
+        return {
+            ifaces: (l3.ifaces || []).map(function (r) { return [r.name, r.descr || '', ipText(r), r.vlan !== null && r.vlan !== undefined ? String(r.vlan) : '', r.parent || '', r.disabled ? T.disabled : '']; }),
+            gateways: (l3.gateways || []).map(function (g) { return [g.name, g.ip, g.iface, g.descr || '']; }),
+            routes: (l3.routes || []).map(function (r) { return [r.dst + (r.default ? ' (' + T['default'] + ')' : ''), r.via || '', r.iface || '', (r.descr || '') + (r.disabled ? ' [' + T.disabled + ']' : '')]; })
+        };
+    }
+    function table(head, body) {
+        if (!body.length) return '<p class="text-muted small">' + esc(T.nothing) + '</p>';
+        return '<div class="table-responsive"><table class="table table-condensed table-striped"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            body.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    }
+    var H = {ifaces: null, gateways: null, routes: null};
+    function heads() {
+        H.ifaces = [T.name, T.descr, T.ips, T.vlan, T.parent, T.note];
+        H.gateways = [T.name, 'IP', 'Interface', T.descr];
+        H.routes = [T.dest, T.via, 'Interface', T.note];
+    }
+    function show(d) {
+        data = d; heads();
+        $('l3-empty').style.display = 'none'; $('l3-detail').style.display = '';
+        $('l3-title').textContent = d.device.name; $('l3-sub').textContent = d.device.host + ' · ' + d.device.os;
+        var b = $('l3-body');
+        if (!d.ok || !d.l3) { b.innerHTML = '<div class="alert alert-warning">' + esc(T.noconf) + (d.error ? ': ' + esc(d.error) : '') + '</div>'; $('l3-pdf').disabled = true; return; }
+        $('l3-pdf').disabled = false;
+        var r = rows(d.l3);
+        b.innerHTML = '<p class="text-muted small">' + esc(T.scope) + '</p>' +
+            '<h4>' + esc(T.ifaces) + ' (' + r.ifaces.length + ')</h4>' + table(H.ifaces, r.ifaces) +
+            '<h4>' + esc(T.gateways) + ' (' + r.gateways.length + ')</h4>' + table(H.gateways, r.gateways) +
+            '<h4>' + esc(T.routes) + ' (' + r.routes.length + ')</h4>' + table(H.routes, r.routes);
+    }
+    function open(id, fresh) {
+        cur = id;
+        Array.prototype.forEach.call(document.querySelectorAll('.l3-dev'), function (a) { a.classList.toggle('active', a.getAttribute('data-id') === String(id)); });
+        $('l3-empty').style.display = 'none'; $('l3-detail').style.display = ''; $('l3-title').textContent = T.loading; $('l3-sub').textContent = ''; $('l3-body').innerHTML = '';
+        fetch(URL0 + '?api=l3dev&device=' + id + (fresh ? '&fresh=1' : ''), {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (cur === id) { if (d.error && !d.device) { $('l3-title').textContent = T.error; $('l3-body').innerHTML = '<div class="alert alert-danger">' + esc(d.error) + '</div>'; } else show(d); } })
+            .catch(function () { $('l3-title').textContent = T.error; });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.l3-dev'), function (a) { a.onclick = function (e) { e.preventDefault(); open(parseInt(a.getAttribute('data-id'), 10), false); }; });
+    $('l3-refresh').onclick = function () { if (cur) open(cur, true); };
+
+    // ---- PDF (jsPDF and the font are local files of the plugin) ----
+    function loadScript(url) {
+        return new Promise(function (ok, fail) {
+            var d = window.define; window.define = undefined;
+            var s = document.createElement('script'); s.src = url;
+            s.onload = function () { window.define = d; ok(); }; s.onerror = function () { window.define = d; fail(new Error('load')); };
+            document.head.appendChild(s);
+        });
+    }
+    function fontB64(url) {
+        return fetch(url, {credentials: 'same-origin'}).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) {
+            var b = new Uint8Array(buf), s = '', i; for (i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+            return btoa(s);
+        });
+    }
+    var libs = null;
+    function pdfLibs() {
+        if (!libs) libs = (window.jspdf ? Promise.resolve() : loadScript(URL0 + '?tab=l3&asset=jspdf')).then(function () { return Promise.all([fontB64(URL0 + '?tab=l3&asset=font-r'), fontB64(URL0 + '?tab=l3&asset=font-b')]); }).catch(function (e) { libs = null; throw e; });
+        return libs;
+    }
+    $('l3-pdf').onclick = function () {
+        if (!data || !data.l3) return;
+        var btn = this; btn.disabled = true;
+        pdfLibs().then(function (f) {
+            var doc = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
+            doc.addFileToVFS('LiberationSans-Regular.ttf', f[0]); doc.addFont('LiberationSans-Regular.ttf', 'LiberationSans', 'normal');
+            doc.addFileToVFS('LiberationSans-Bold.ttf', f[1]); doc.addFont('LiberationSans-Bold.ttf', 'LiberationSans', 'bold');
+            var W = 297, H0 = 210, M = 12, y = M, r = rows(data.l3);
+            function ensure(h) { if (y + h > H0 - M) { doc.addPage(); y = M; } }
+            doc.setFont('LiberationSans', 'bold'); doc.setFontSize(16); doc.text(data.device.name, M, y + 5); y += 8;
+            doc.setFont('LiberationSans', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
+            doc.text(data.device.host + ' · ' + data.device.os + ' · ' + T.generated + ' ' + new Date().toLocaleString(), M, y + 3); y += 8; doc.setTextColor(0);
+            function section(title, head, body, widths) {
+                ensure(14); doc.setFont('LiberationSans', 'bold'); doc.setFontSize(11); doc.text(title + ' (' + body.length + ')', M, y + 4); y += 7;
+                var tw = W - 2 * M, sum = widths.reduce(function (a, b) { return a + b; }, 0), cw = widths.map(function (w) { return tw * w / sum; });
+                function line(cells, bold) {
+                    doc.setFont('LiberationSans', bold ? 'bold' : 'normal'); doc.setFontSize(8.5);
+                    var wrapped = cells.map(function (c, i) { return doc.splitTextToSize(String(c || ''), cw[i] - 2); }), n = Math.max.apply(null, wrapped.map(function (w) { return w.length; })), h = Math.max(1, n) * 3.8 + 1.6;
+                    ensure(h);
+                    if (bold) { doc.setFillColor(230, 233, 238); doc.rect(M, y, tw, h, 'F'); }
+                    var x = M; wrapped.forEach(function (w, i) { doc.text(w, x + 1, y + 3.4); x += cw[i]; });
+                    doc.setDrawColor(210); doc.line(M, y + h, M + tw, y + h); y += h;
+                }
+                if (!body.length) { doc.setFont('LiberationSans', 'normal'); doc.setFontSize(9); doc.text(T.nothing, M, y + 3); y += 7; return; }
+                line(head, true); body.forEach(function (b) { line(b, false); }); y += 5;
+            }
+            section(T.ifaces, H.ifaces, r.ifaces, [2.2, 3, 3.2, 0.8, 1.4, 1.2]);
+            section(T.gateways, H.gateways, r.gateways, [2, 2, 1.5, 3]);
+            section(T.routes, H.routes, r.routes, [2.4, 2.4, 1.4, 3]);
+            doc.save('L3_' + data.device.name.replace(/[^\w.\-]+/g, '_') + '.pdf');
+        }).catch(function () { alert(T.pdf_failed); }).then(function () { btn.disabled = false; });
+    };
+    var first = document.querySelector('.l3-dev'); if (first && document.querySelectorAll('.l3-dev').length === 1) first.click();
+})();
+</script>

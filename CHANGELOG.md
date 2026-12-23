@@ -384,3 +384,6 @@
 ## 0.16.4
 - pfSense: the WAN interface is read from config.xml (`<interfaces><wan><if>`); the link panel offers to mark the link at that port as external (or hybrid when the WAN runs in a VLAN, e.g. igb0.100).
 - "Čo padne, ak vypadne tento spoj" on an external / hybrid link now says which device loses the WAN connection (was: "nothing is cut off"). Which networks lose the Internet is for the L3 map, which is NOT part of the L2 map.
+
+## 0.17.0
+- New tab "L3 údaje" (off by default; Settings -> "L3 data of devices"): lists only the devices of the chosen LibreNMS device types / device groups (e.g. `firewall`); click a device = interfaces with IPv4 addresses, VLANs, gateways and static routes read from its Oxidized config (pfSense config.xml, MikroTik export, Dell OS10 / Cisco-like CLI), with a PDF download. IPv4 only, no dynamic routing, no VRF; the device is never changed.

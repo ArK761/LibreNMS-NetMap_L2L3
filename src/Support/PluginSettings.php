@@ -21,6 +21,9 @@ class PluginSettings
         'devices' => '',            // ids of the devices shown on the map, comma separated
         'editors' => '',            // ids of the LibreNMS users who may edit the map (admins always may), comma separated
         'viewers' => '',            // ids of the LibreNMS users who may only look at the map
+        'l3_enabled' => 0,          // 1 = tab with interfaces / IPs / routes read from the device configs
+        'l3_types' => 'firewall',   // device types (LibreNMS `type`) listed in that tab, comma separated
+        'l3_groups' => '',          // ids of LibreNMS device groups listed in that tab, comma separated
         'ports' => '',              // JSON {device_id: [port ids]} ticked ports / port-channels; no entry = default
     ];
 
@@ -33,6 +36,7 @@ class PluginSettings
         'cache_ttl' => [1, 2, 5, 10, 30, 60],
         'show_unknown' => [0, 1],
         'show_vlan' => [0, 1],
+        'l3_enabled' => [0, 1],
     ];
 
     private static ?array $cache = null;
@@ -86,6 +90,14 @@ class PluginSettings
                 ['key' => 'devices'],
                 ['value' => implode(',', $ids), 'updated_at' => $now, 'created_at' => $now]
             );
+        }
+        if (! empty($input['l3_present'])) {   // the checklists were in the form: no ticks = none
+            $types = array_values(array_unique(array_filter(array_map('strval', is_array($input['l3_types'] ?? null) ? $input['l3_types'] : []), fn ($v) => preg_match('/^[\w\-]{1,40}$/', $v) === 1)));
+            $groups = array_values(array_unique(array_filter(array_map('intval', is_array($input['l3_groups'] ?? null) ? $input['l3_groups'] : []), fn ($i) => $i > 0)));
+            sort($groups);
+            foreach (['l3_types' => implode(',', $types), 'l3_groups' => implode(',', $groups)] as $k => $v) {
+                DB::connection(P::DB_CONNECTION)->table('settings')->updateOrInsert(['key' => $k], ['value' => $v, 'updated_at' => $now, 'created_at' => $now]);
+            }
         }
         if (array_key_exists('editors_present', $input)) {
             $vi = array_values(array_unique(array_filter(array_map('intval', is_array($input['viewers'] ?? null) ? $input['viewers'] : []), fn ($i) => $i > 0)));
@@ -169,6 +181,35 @@ class PluginSettings
     public static function devices($user)
     {
         return \App\Models\Device::query();
+    }
+
+    /** @return string[] */
+    public static function l3Types(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) self::get('l3_types')))));
+    }
+
+    /** @return int[] */
+    public static function l3Groups(): array
+    {
+        return array_values(array_filter(array_map('intval', explode(',', (string) self::get('l3_groups'))), fn ($i) => $i > 0));
+    }
+
+    /** Devices listed in the L3 tab: of the chosen type OR in a chosen device group. */
+    public static function l3Devices()
+    {
+        $types = self::l3Types();
+        $groups = self::l3Groups();
+
+        return \App\Models\Device::query()->where(function ($q) use ($types, $groups) {
+            $q->whereRaw('1 = 0');
+            if ($types) {
+                $q->orWhereIn('type', $types);
+            }
+            if ($groups) {
+                $q->orWhereHas('groups', fn ($g) => $g->whereIn('device_groups.id', $groups));
+            }
+        });
     }
 
     /** @return int[] ids of the devices selected for the map */

@@ -11,6 +11,7 @@
                     'show_unknown' => fn ($v) => $v ? $t('settings.yes') : $t('settings.no'),
                     'show_vlan' => fn ($v) => $v ? $t('settings.yes') : $t('settings.no'),
                     'update_check' => fn ($v) => $v ? $t('settings.yes') : $t('settings.no'),
+                    'l3_enabled' => fn ($v) => $v ? $t('settings.yes') : $t('settings.no'),
                 ];
             @endphp
             @foreach($rows as $key => $label)
@@ -25,6 +26,25 @@
                     </div>
                 </div>
             @endforeach
+            <h4>{{ $t('settings.l3_title') }}</h4>
+            <p class="text-muted small">{{ $t('settings.l3_help') }}</p>
+            <input type="hidden" name="l3_present" value="1">
+            <div class="row" style="margin-bottom: 15px">
+                <div class="col-sm-5"><strong class="small">{{ $t('settings.l3_types') }}</strong>
+                    <div style="max-height: 160px; overflow: auto; border: 1px solid #ddd; padding: 6px 10px">
+                        @foreach($l3TypeList as $ty)
+                            <div class="checkbox" style="margin: 2px 0"><label><input type="checkbox" name="l3_types[]" value="{{ $ty }}" @checked(in_array($ty, \ArK761\NetMapL2L3\Support\PluginSettings::l3Types(), true)) @disabled(! $isAdmin)> {{ $ty }}</label></div>
+                        @endforeach
+                    </div></div>
+                <div class="col-sm-7"><strong class="small">{{ $t('settings.l3_groups') }}</strong>
+                    <div style="max-height: 160px; overflow: auto; border: 1px solid #ddd; padding: 6px 10px">
+                        @forelse($l3GroupList as $g)
+                            <div class="checkbox" style="margin: 2px 0"><label><input type="checkbox" name="l3_groups[]" value="{{ $g['id'] }}" @checked(in_array($g['id'], \ArK761\NetMapL2L3\Support\PluginSettings::l3Groups(), true)) @disabled(! $isAdmin)> {{ $g['name'] }}</label></div>
+                        @empty
+                            <span class="text-muted small">—</span>
+                        @endforelse
+                    </div></div>
+            </div>
             <h4>{{ $t('settings.editors') }}</h4>
             <p class="text-muted small">{{ $t('settings.editors_help') }}</p>
             <input type="hidden" name="editors_present" value="1">

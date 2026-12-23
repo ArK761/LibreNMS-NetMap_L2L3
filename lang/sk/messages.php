@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'tab' => ['map' => 'Mapa', 'backups' => 'Zálohy', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia'],
+    'tab' => ['map' => 'Mapa', 'backups' => 'Zálohy', 'updates' => 'Aktualizácie', 'settings' => 'Nastavenia', 'l3' => 'L3 údaje'],
     'backups' => [
         'title' => 'Zálohy mapy',
         'hint' => 'Každá zmena mapy sa ukladá (posledných 300). Tu vidíš konfiguráciu mapy v danom čase, môžeš ju porovnať so súčasnou, stiahnuť alebo vrátiť.',
@@ -321,7 +321,20 @@ return [
         'error' => 'Chyba',
         'updated' => 'Aktualizované',
     ],
+    'l3' => [
+        'devices' => 'Zariadenia', 'none' => 'Žiadne zariadenie nezodpovedá výberu v nastaveniach.', 'pick' => 'Vyber zariadenie vľavo.',
+        'refresh' => 'Načítať znova z Oxidized', 'pdf' => 'Stiahnuť PDF', 'ifaces' => 'Rozhrania s IP adresou', 'gateways' => 'Gateway', 'routes' => 'Routy (statické a predvolená)',
+        'name' => 'Názov', 'descr' => 'Popis', 'ips' => 'IPv4 adresy', 'vlan' => 'VLAN', 'parent' => 'Nadradené rozhranie', 'dest' => 'Cieľ', 'via' => 'Cez (next hop)',
+        'note' => 'Poznámka', 'dhcp' => 'DHCP', 'disabled' => 'vypnuté', 'default' => 'predvolená', 'noconf' => 'Config zariadenia sa nepodarilo načítať z Oxidized',
+        'loading' => 'Načítavam…', 'error' => 'Chyba', 'generated' => 'vytvorené', 'nothing' => 'Nič nenájdené v configu.',
+        'scope' => 'Údaje sú prečítané z configu v Oxidized (len IPv4, bez dynamického routovania, bez VRF). Zariadenie sa nemení.', 'pdf_failed' => 'PDF sa nepodarilo vytvoriť.',
+    ],
     'settings' => [
+        'l3_enabled' => 'Karta „L3 údaje“ (rozhrania, IP a routy z configov)',
+        'l3_title' => 'L3 údaje zariadení',
+        'l3_help' => 'Karta „L3 údaje“ ukáže rozhrania s IP adresami, VLAN, gateway a statické routy prečítané z configu v Oxidized, s exportom do PDF. Zobrazí len zariadenia vybraté nižšie (switche, kde nesmerujete, tam nedávajte).',
+        'l3_types' => 'Typy zariadení',
+        'l3_groups' => 'Skupiny zariadení LibreNMS',
         'viewers' => 'Kto sa môže len pozerať',
         'viewers_help' => 'Tí, ktorí sú tu zaškrtnutí, mapu vidia, ale nemôžu nič meniť. Kto nie je v zozname editorov ani pozerajúcich (a nie je administrátor), mapu nevidí. Zoznamy rozhodujú aj o tom, ktoré zariadenia používateľ vidí na mape, bez ohľadu na jeho oprávnenia zariadení v LibreNMS.',
         'editors' => 'Kto môže upravovať mapu',

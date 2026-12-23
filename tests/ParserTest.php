@@ -80,4 +80,36 @@ class ParserTest extends TestCase
         $this->assertSame(['igb0'], Parser::parse($cfg)['wan']);
         $this->assertSame(['igb0.100'], Parser::parse(str_replace('igb0<', 'igb0.100<', $cfg))['wan']);
     }
+
+    public function testPfsenseL3(): void
+    {
+        $cfg = '<pfsense><interfaces><wan><enable></enable><if>igb0</if><descr><![CDATA[WAN_SANET]]></descr><ipaddr>192.0.2.2</ipaddr><subnet>30</subnet><gateway>WAN_GW</gateway></wan>'
+            .'<lan><enable></enable><if>igb1</if><descr>LAN</descr><ipaddr>10.0.0.1</ipaddr><subnet>24</subnet></lan>'
+            .'<opt1><enable></enable><if>igb1.20</if><descr>VOIP</descr><ipaddr>10.0.20.1</ipaddr><subnet>24</subnet></opt1></interfaces>'
+            .'<vlans><vlan><if>igb1</if><tag>20</tag><vlanif>igb1.20</vlanif></vlan></vlans>'
+            .'<gateways><gateway_item><interface>wan</interface><gateway>192.0.2.1</gateway><name>WAN_GW</name><ipprotocol>inet</ipprotocol><defaultgw></defaultgw></gateway_item></gateways>'
+            .'<staticroutes><route><network>172.16.0.0/16</network><gateway>WAN_GW</gateway><descr>far</descr></route></staticroutes></pfsense>';
+        $l3 = Parser::parse($cfg)['l3'];
+        $this->assertSame(['192.0.2.2/30'], $l3['ifaces'][0]['ips']);
+        $this->assertSame('WAN_SANET', $l3['ifaces'][0]['descr']);
+        $this->assertSame(20, $l3['ifaces'][2]['vlan']);
+        $this->assertSame('igb1', $l3['ifaces'][2]['parent']);
+        $this->assertSame('0.0.0.0/0', $l3['routes'][0]['dst']);
+        $this->assertSame('172.16.0.0/16', $l3['routes'][1]['dst']);
+        $this->assertSame('192.0.2.1 (WAN_GW)', $l3['routes'][1]['via']);
+    }
+
+    public function testMikrotikAndCliL3(): void
+    {
+        $mt = "/interface vlan\nadd interface=bridge1 name=vlan10 vlan-id=10\n/ip address\nadd address=10.0.10.1/24 interface=vlan10 comment=MGMT\n/ip route\nadd dst-address=0.0.0.0/0 gateway=10.0.10.254\n";
+        $l3 = Parser::parse($mt)['l3'];
+        $this->assertSame(['10.0.10.1/24'], $l3['ifaces'][0]['ips']);
+        $this->assertSame(10, $l3['ifaces'][0]['vlan']);
+        $this->assertSame('10.0.10.254', $l3['routes'][0]['via']);
+        $cli = "interface vlan20\n description servers\n ip address 10.0.20.2/24\n!\ninterface ethernet1/1/1\n no shutdown\n!\nip route 0.0.0.0/0 10.0.20.1\nip route 10.9.0.0 255.255.0.0 10.0.20.9\n";
+        $c = Parser::parse($cli)['l3'];
+        $this->assertSame(1, count($c['ifaces']));
+        $this->assertSame(20, $c['ifaces'][0]['vlan']);
+        $this->assertSame('10.9.0.0/16', $c['routes'][1]['dst']);
+    }
 }

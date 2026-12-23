@@ -25,13 +25,15 @@ class Parser
     {
         $config = str_replace(["\r\n", "\r"], "\n", $config);
         if (preg_match('/<pfsense>|<laggs>/i', $config)) {
-            return self::pfsense($config);
+            $out = self::pfsense($config);
+        } elseif (preg_match('/^\/interface\s/m', $config)) {
+            $out = self::mikrotik($config);
+        } else {
+            $out = self::cli($config);
         }
-        if (preg_match('/^\/interface\s/m', $config)) {
-            return self::mikrotik($config);
-        }
+        $out['l3'] = L3Parser::parse($config);   // interfaces with IPv4 addresses, gateways, static routes
 
-        return self::cli($config);
+        return $out;
     }
 
     /** pfSense config.xml: <laggs><lagg><members>ix0,ix1</members><laggif>lagg0</laggif>. */

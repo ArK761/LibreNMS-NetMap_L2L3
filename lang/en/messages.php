@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'tab' => ['map' => 'Map', 'backups' => 'Backups', 'updates' => 'Updates', 'settings' => 'Settings'],
+    'tab' => ['map' => 'Map', 'backups' => 'Backups', 'updates' => 'Updates', 'settings' => 'Settings', 'l3' => 'L3 data'],
     'backups' => [
         'title' => 'Map backups',
         'hint' => 'Every change of the map is kept (last 300). See the map configuration at a point in time, compare it with the current one, download or restore it.',
@@ -321,7 +321,20 @@ return [
         'error' => 'Error',
         'updated' => 'Updated',
     ],
+    'l3' => [
+        'devices' => 'Devices', 'none' => 'No device matches the selection in the settings.', 'pick' => 'Pick a device on the left.',
+        'refresh' => 'Reload from Oxidized', 'pdf' => 'Download PDF', 'ifaces' => 'Interfaces with an IP address', 'gateways' => 'Gateways', 'routes' => 'Routes (static and default)',
+        'name' => 'Name', 'descr' => 'Description', 'ips' => 'IPv4 addresses', 'vlan' => 'VLAN', 'parent' => 'Parent interface', 'dest' => 'Destination', 'via' => 'Via (next hop)',
+        'note' => 'Note', 'dhcp' => 'DHCP', 'disabled' => 'disabled', 'default' => 'default', 'noconf' => 'The device config could not be loaded from Oxidized',
+        'loading' => 'Loading…', 'error' => 'Error', 'generated' => 'created', 'nothing' => 'Nothing found in the config.',
+        'scope' => 'Read from the config in Oxidized (IPv4 only, no dynamic routing, no VRF). The device is not changed.', 'pdf_failed' => 'The PDF could not be created.',
+    ],
     'settings' => [
+        'l3_enabled' => '"L3 data" tab (interfaces, IPs and routes from the configs)',
+        'l3_title' => 'L3 data of devices',
+        'l3_help' => 'The "L3 data" tab shows interfaces with IP addresses, VLANs, gateways and static routes read from the Oxidized config, with a PDF export. Only the devices chosen below are listed (do not choose switches that do not route).',
+        'l3_types' => 'Device types',
+        'l3_groups' => 'LibreNMS device groups',
         'viewers' => 'Who may only look',
         'viewers_help' => 'Users ticked here see the map but cannot change anything. Whoever is on neither list (and is no admin) does not see the map. The lists also decide which devices the user sees on the map, regardless of their LibreNMS device permissions.',
         'editors' => 'Who may edit the map',
