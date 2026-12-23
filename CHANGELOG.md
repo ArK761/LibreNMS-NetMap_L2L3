@@ -387,3 +387,6 @@
 
 ## 0.17.0
 - New tab "L3 údaje" (off by default; Settings -> "L3 data of devices"): lists only the devices of the chosen LibreNMS device types / device groups (e.g. `firewall`); click a device = interfaces with IPv4 addresses, VLANs, gateways and static routes read from its Oxidized config (pfSense config.xml, MikroTik export, Dell OS10 / Cisco-like CLI), with a PDF download. IPv4 only, no dynamic routing, no VRF; the device is never changed.
+
+## 0.17.1
+- The settings of the "L3 údaje" tab (on/off, device types, groups) moved into that tab (administrators); removed from the general Settings.

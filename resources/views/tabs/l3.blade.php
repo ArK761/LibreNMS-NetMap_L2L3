@@ -1,3 +1,42 @@
+@if($isAdmin)
+<div class="panel panel-default">
+    <div class="panel-heading" style="cursor: pointer" data-toggle="collapse" data-target="#l3-settings"><i class="fa fa-cog"></i> <strong>{{ $t('settings.l3_title') }}</strong></div>
+    <div id="l3-settings" class="panel-collapse collapse {{ $settings['l3_enabled'] && count($l3Devices) ? '' : 'in' }}">
+        <div class="panel-body">
+            <form method="post" action="{{ url('plugin/netmap-l2l3') }}?tab=l3" style="max-width: 700px">
+                @csrf
+                <input type="hidden" name="l3_present" value="1">
+                <p class="text-muted small">{{ $t('settings.l3_help') }}</p>
+                <div class="form-group">
+                    <label>{{ $t('settings.l3_enabled') }}</label>
+                    <select name="l3_enabled" class="form-control" style="max-width: 200px">
+                        <option value="0" @selected(! $settings['l3_enabled'])>{{ $t('settings.no') }}</option>
+                        <option value="1" @selected((bool) $settings['l3_enabled'])>{{ $t('settings.yes') }}</option>
+                    </select>
+                </div>
+                <div class="row" style="margin-bottom: 10px">
+                    <div class="col-sm-5"><strong class="small">{{ $t('settings.l3_types') }}</strong>
+                        <div style="max-height: 160px; overflow: auto; border: 1px solid #ddd; padding: 6px 10px">
+                            @foreach($l3TypeList as $ty)
+                                <div class="checkbox" style="margin: 2px 0"><label><input type="checkbox" name="l3_types[]" value="{{ $ty }}" @checked(in_array($ty, \ArK761\NetMapL2L3\Support\PluginSettings::l3Types(), true))> {{ $ty }}</label></div>
+                            @endforeach
+                        </div></div>
+                    <div class="col-sm-7"><strong class="small">{{ $t('settings.l3_groups') }}</strong>
+                        <div style="max-height: 160px; overflow: auto; border: 1px solid #ddd; padding: 6px 10px">
+                            @forelse($l3GroupList as $g)
+                                <div class="checkbox" style="margin: 2px 0"><label><input type="checkbox" name="l3_groups[]" value="{{ $g['id'] }}" @checked(in_array($g['id'], \ArK761\NetMapL2L3\Support\PluginSettings::l3Groups(), true))> {{ $g['name'] }}</label></div>
+                            @empty
+                                <span class="text-muted small">—</span>
+                            @endforelse
+                        </div></div>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {{ $t('settings.save') }}</button>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
 <div class="row">
     <div class="col-md-3">
         <div class="panel panel-default">

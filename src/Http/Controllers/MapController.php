@@ -108,7 +108,7 @@ class MapController extends Controller
         }
 
         if ($request->query('api') === 'l3dev') {
-            abort_unless(PluginSettings::get('l3_enabled'), 404);
+            abort_unless(PluginSettings::get('l3_enabled') || $request->user()?->can('admin'), 404);
             $device = PluginSettings::l3Devices()->find((int) $request->query('device'));
             if (! $device) {
                 return response()->json(['error' => 'device not found'], 404);
@@ -132,7 +132,7 @@ class MapController extends Controller
         $canEdit = PluginSettings::canEdit($request->user());
         $data = [
             'tab' => $tab,
-            'tabs' => array_diff_key(self::TABS, ($canEdit ? [] : ['backups' => 1]) + (PluginSettings::get('l3_enabled') ? [] : ['l3' => 1])),
+            'tabs' => array_diff_key(self::TABS, ($canEdit ? [] : ['backups' => 1]) + (PluginSettings::get('l3_enabled') || $isAdmin ? [] : ['l3' => 1])),   // the admin needs the tab to switch it on
             'version' => P::VERSION,
             'settings' => PluginSettings::all(),
             'options' => PluginSettings::OPTIONS,
@@ -154,7 +154,12 @@ class MapController extends Controller
         }
 
         if ($tab === 'l3') {
-            abort_unless(PluginSettings::get('l3_enabled'), 404);
+            abort_unless(PluginSettings::get('l3_enabled') || $isAdmin, 404);
+            if ($isAdmin) {
+                $data['l3TypeList'] = array_values(array_unique(array_merge(['firewall', 'network', 'server'], \App\Models\Device::query()->distinct()->pluck('type')->filter()->map(fn ($v) => (string) $v)->all())));
+                sort($data['l3TypeList']);
+                $data['l3GroupList'] = \App\Models\DeviceGroup::query()->orderBy('name')->get(['id', 'name'])->map(fn ($g) => ['id' => (int) $g->id, 'name' => (string) $g->name])->all();
+            }
             $data['l3Devices'] = [];
             foreach (PluginSettings::l3Devices()->orderBy('hostname')->get() as $d) {
                 $data['l3Devices'][] = ['id' => (int) $d->device_id, 'name' => (string) $d->displayName(), 'host' => (string) $d->hostname, 'type' => (string) $d->type];
@@ -183,9 +188,6 @@ class MapController extends Controller
             $data['editorIds'] = PluginSettings::editors();
             $data['viewerIds'] = PluginSettings::viewers();
             $data['selected'] = PluginSettings::selectedDevices();
-            $data['l3TypeList'] = array_values(array_unique(array_merge(['firewall', 'network', 'server'], \App\Models\Device::query()->distinct()->pluck('type')->filter()->map(fn ($v) => (string) $v)->all())));
-            sort($data['l3TypeList']);
-            $data['l3GroupList'] = \App\Models\DeviceGroup::query()->orderBy('name')->get(['id', 'name'])->map(fn ($g) => ['id' => (int) $g->id, 'name' => (string) $g->name])->all();
         }
 
         if ($tab === 'updates') {
@@ -862,8 +864,14 @@ class MapController extends Controller
             return response()->json(['ok' => true, 'changed' => count($touched)]);
         }
 
+        if ($tab === 'l3') {   // settings of this tab (admin only, checked above)
+            $rejected = PluginSettings::save($request->only(['l3_enabled', 'l3_present', 'l3_types', 'l3_groups']));
+
+            return $back->with('netmap_status', $rejected ? 'error' : 'saved')->with('netmap_rejected', $rejected);
+        }
+
         if ($tab === 'settings') {
-            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', []), 'editors_present' => $request->input('editors_present'), 'l3_present' => $request->input('l3_present'), 'l3_types' => (array) $request->input('l3_types', []), 'l3_groups' => (array) $request->input('l3_groups', []), 'editors' => (array) $request->input('editors', []), 'viewers' => (array) $request->input('viewers', []),
+            $rejected = PluginSettings::save($request->only(array_keys(PluginSettings::DEFAULTS)) + ['devices' => (array) $request->input('devices', []), 'editors_present' => $request->input('editors_present'), 'editors' => (array) $request->input('editors', []), 'viewers' => (array) $request->input('viewers', []),
                     'ports' => ['loaded' => (array) $request->input('ports_loaded', []), 'sel' => (array) $request->input('ports', [])]]);
 
             return $back->with('netmap_status', $rejected ? 'error' : 'saved')->with('netmap_rejected', $rejected);
