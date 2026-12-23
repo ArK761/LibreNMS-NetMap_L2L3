@@ -397,3 +397,6 @@
 ## 0.18.1
 - L3 data: DHCP relay shows the server addresses once and below them one interface per line.
 - Checkboxes after picking a device choose which parts are shown and go into the PDF (remembered in the browser).
+
+## 0.19.0
+- L3 data (pfSense): aliases from the config are shown with their contents (addresses / networks / ports as chips under the alias name, long lists expandable); the PDF prints the full list.

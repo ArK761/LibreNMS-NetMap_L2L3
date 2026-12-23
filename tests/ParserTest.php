@@ -134,5 +134,13 @@ class ParserTest extends TestCase
         $this->assertSame('srcnat masquerade', $m['nat'][0][0]);
         $this->assertSame(false, str_contains(json_encode($m), 'TOPSECRET'));
     }
+
+    public function testPfsenseAliases(): void
+    {
+        $cfg = '<pfsense><interfaces><lan><if>igb1</if></lan></interfaces><aliases><alias><name>APP_DNS</name><type>host</type><address>8.8.8.8 1.1.1.1</address><descr>dns</descr>'
+            .'<detail>Entry added Fri, 29 Sep 2023||Cloudflare</detail></alias></aliases></pfsense>';
+        $a = Parser::parse($cfg)['l3']['aliases']['APP_DNS'];
+        $this->assertSame([['8.8.8.8', ''], ['1.1.1.1', 'Cloudflare']], $a['items']);
+    }
 }
 

@@ -37,6 +37,12 @@
 </div>
 @endif
 
+<style>
+    .l3-alias { margin-top: 3px; }
+    .l3-chip { display: inline-block; margin: 0 4px 4px 0; padding: 1px 7px; border: 1px solid #b8d4ea; border-radius: 10px; background: #eef6fc; color: #24506e; font-family: monospace; font-size: 12px; }
+    .l3-extra { display: none; }
+    .l3-open .l3-extra { display: inline-block; }
+</style>
 <div class="row">
     <div class="col-md-3">
         <div class="panel panel-default">
@@ -70,7 +76,7 @@
 
 <script>
 (function () {
-    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['show', 'relay_to', 'ifaces', 'gateways', 'routes', 'dhcp_t', 'dns_t', 'vpn_t', 'nat_t', 'kind', 'iface', 'range', 'gw', 'service', 'local', 'peer', 'nets', 'src', 'to', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
+    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['show', 'relay_to', 'more', 'ifaces', 'gateways', 'routes', 'dhcp_t', 'dns_t', 'vpn_t', 'nat_t', 'kind', 'iface', 'range', 'gw', 'service', 'local', 'peer', 'nets', 'src', 'to', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
     var cur = null, data = null;
     function $(id) { return document.getElementById(id); }
     function esc(t) { return String(t === null || t === undefined ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -83,10 +89,38 @@
             routes: (l3.routes || []).map(function (r) { return [r.dst + (r.default ? ' (' + T['default'] + ')' : ''), r.via || '', r.iface || '', (r.descr || '') + (r.disabled ? ' [' + T.disabled + ']' : '')]; })
         };
     }
+    // names of aliases (lists of IPs / networks / ports) are shown together with what they contain
+    function aliasOf(token) { var a = data && data.l3 && data.l3.aliases || {}, k = String(token).replace(/^:/, ''); return Object.prototype.hasOwnProperty.call(a, k) ? {name: k, a: a[k]} : null; }
+    function values(name, seen) {   // an alias may contain other aliases
+        var out = [], al = aliasOf(name); if (!al) return [[name, '']];
+        seen = seen || {}; if (seen[al.name]) return []; seen[al.name] = 1;
+        al.a.items.forEach(function (i) { if (aliasOf(i[0])) out = out.concat(values(i[0], seen)); else out.push(i); });
+        return out;
+    }
+    var LIMIT = 8;
+    function cell(c) {
+        var plain = [], blocks = '';
+        String(c === null || c === undefined ? '' : c).split(' ').forEach(function (tok) {
+            var al = aliasOf(tok); if (!al) { plain.push(esc(tok)); return; }
+            var v = values(al.name), chips = v.map(function (i, n) {
+                return '<span class="l3-chip' + (n >= LIMIT ? ' l3-extra' : '') + '"' + (i[1] ? ' title="' + esc(i[1]) + '"' : '') + '>' + esc(i[0]) + '</span>';
+            }).join('');
+            plain.push((tok.charAt(0) === ':' ? ':' : '') + '<span class="label label-info" title="' + esc(al.a.descr) + '">' + esc(al.name) + '</span>');
+            blocks += '<div class="l3-alias">' + chips + (v.length > LIMIT ? '<a href="#" class="l3-more small">+' + (v.length - LIMIT) + ' ' + esc(T.more) + '</a>' : '') + '</div>';
+        });
+        return plain.join(' ') + blocks;
+    }
+    function cellText(c) {   // the same for the PDF
+        var more = [];
+        String(c === null || c === undefined ? '' : c).split(' ').forEach(function (tok) {
+            var al = aliasOf(tok); if (al) more.push(al.name + ': ' + values(al.name).map(function (i) { return i[0]; }).join(', '));
+        });
+        return more.length ? [String(c)].concat(more).join('\n') : String(c === null || c === undefined ? '' : c);
+    }
     function table(head, body) {
         if (!body.length) return '<p class="text-muted small">' + esc(T.nothing) + '</p>';
         return '<div class="table-responsive"><table class="table table-condensed table-striped"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            body.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+            body.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + cell(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     }
     var H = {ifaces: null, gateways: null, routes: null};
     function heads() {
@@ -122,6 +156,10 @@
         if (srv.length || !Object.keys(g).length) h += table(H.dhcp, srv);
         return h;
     }
+    $('l3-body').addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('.l3-more'); if (!a) return;
+        e.preventDefault(); a.parentNode.classList.add('l3-open'); a.style.display = 'none';
+    });
     function draw() {
         if (!data || !data.l3) return;
         var r = rows(data.l3);
@@ -182,7 +220,7 @@
                 var tw = W - 2 * M, sum = widths.reduce(function (a, b) { return a + b; }, 0), cw = widths.map(function (w) { return tw * w / sum; });
                 function line(cells, bold) {
                     doc.setFont('LiberationSans', bold ? 'bold' : 'normal'); doc.setFontSize(8.5);
-                    var wrapped = cells.map(function (c, i) { return doc.splitTextToSize(String(c || ''), cw[i] - 2); }), n = Math.max.apply(null, wrapped.map(function (w) { return w.length; })), h = Math.max(1, n) * 3.8 + 1.6;
+                    var wrapped = cells.map(function (c, i) { return doc.splitTextToSize(bold ? String(c || '') : cellText(c), cw[i] - 2); }), n = Math.max.apply(null, wrapped.map(function (w) { return w.length; })), h = Math.max(1, n) * 3.8 + 1.6;
                     ensure(h);
                     if (bold) { doc.setFillColor(230, 233, 238); doc.rect(M, y, tw, h, 'F'); }
                     var x = M; wrapped.forEach(function (w, i) { doc.text(w, x + 1, y + 3.4); x += cw[i]; });

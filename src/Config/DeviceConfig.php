@@ -18,7 +18,7 @@ class DeviceConfig
     /** @return array{ok: bool, error?: string, parsed?: array} */
     public static function get($device, bool $fresh = false): array
     {
-        $key = 'netmap-l2l3.cfg5.'.(int) $device->device_id;
+        $key = 'netmap-l2l3.cfg6.'.(int) $device->device_id;
         if ($fresh) {
             Cache::forget($key);
         }

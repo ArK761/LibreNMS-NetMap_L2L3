@@ -14,11 +14,24 @@ namespace ArK761\NetMapL2L3\Config;
  */
 class L3Services
 {
-    public const EMPTY = ['dhcp' => [], 'dns' => [], 'vpn' => [], 'nat' => []];
+    public const EMPTY = ['dhcp' => [], 'dns' => [], 'vpn' => [], 'nat' => [], 'aliases' => []];
 
     public static function pfsense(\SimpleXMLElement $x): array
     {
         $out = self::EMPTY;
+        foreach ($x->aliases->alias ?? [] as $a) {   // named lists of addresses / networks / ports used in the rules
+            $values = preg_split('/\s+/', trim((string) $a->address), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            if (! $values && trim((string) $a->url) !== '') {
+                $values = [trim((string) $a->url)];
+            }
+            $details = explode('||', (string) $a->detail);
+            $items = [];
+            foreach ($values as $n => $v) {
+                $d = trim($details[$n] ?? '');
+                $items[] = [$v, str_starts_with($d, 'Entry added') ? '' : $d];   // pfSense writes that text by itself
+            }
+            $out['aliases'][(string) $a->name] = ['type' => (string) $a->type, 'descr' => trim((string) $a->descr), 'items' => $items];
+        }
         $names = [];
         foreach ($x->interfaces->children() ?? [] as $key => $i) {
             $names[(string) $key] = trim((string) $i->descr) !== '' ? trim((string) $i->descr) : strtoupper((string) $key);
