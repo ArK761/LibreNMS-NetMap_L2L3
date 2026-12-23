@@ -112,4 +112,27 @@ class ParserTest extends TestCase
         $this->assertSame(20, $c['ifaces'][0]['vlan']);
         $this->assertSame('10.9.0.0/16', $c['routes'][1]['dst']);
     }
+
+    public function testDhcpDnsVpnNat(): void
+    {
+        $cfg = '<pfsense><interfaces><wan><if>igb0</if></wan><lan><if>igb1</if><descr>LAN</descr></lan></interfaces>'
+            .'<system><dnsserver>9.9.9.9</dnsserver></system><unbound><enable></enable><active_interface>lan</active_interface></unbound>'
+            .'<dhcpd><lan><enable></enable><range><from>10.0.0.10</from><to>10.0.0.99</to></range><dnsserver>10.0.0.1</dnsserver></lan></dhcpd>'
+            .'<ipsec><phase1><ikeid>1</ikeid><interface>wan</interface><remote-gateway>198.51.100.7</remote-gateway><descr>Branch</descr><pre-shared-key>TOPSECRET</pre-shared-key></phase1>'
+            .'<phase2><ikeid>1</ikeid><localid><type>lan</type></localid><remoteid><type>network</type><address>10.9.0.0</address><netbits>24</netbits></remoteid></phase2></ipsec>'
+            .'<nat><rule><interface>wan</interface><protocol>tcp</protocol><source><any></any></source><destination><network>wanip</network><port>443</port></destination><target>10.0.0.5</target><local-port>8443</local-port><descr>web</descr></rule></nat></pfsense>';
+        $l3 = Parser::parse($cfg)['l3'];
+        $this->assertSame(['LAN', 'server', '10.0.0.10 - 10.0.0.99', '10.0.0.1', '', ''], $l3['dhcp'][0]);
+        $this->assertSame('LAN', $l3['dns'][0][1]);
+        $this->assertSame('10.9.0.0/24', $l3['vpn'][0][4]);
+        $this->assertSame(['port forward', 'WAN', 'any', 'tcp WAN address :443', '10.0.0.5 :8443', 'web'], $l3['nat'][0]);
+        $this->assertSame(false, str_contains(json_encode($l3), 'TOPSECRET'));
+        $mt = "/ip pool\nadd name=p1 ranges=10.1.0.10-10.1.0.50\n/ip dhcp-server\nadd address-pool=p1 interface=vlan10 name=d1\n/ip dhcp-server network\nadd address=10.1.0.0/24 dns-server=10.1.0.1 gateway=10.1.0.1\n/interface wireguard peers\nadd interface=wg0 allowed-address=10.8.0.2/32 private-key=TOPSECRET\n/ip firewall nat\nadd action=masquerade chain=srcnat out-interface=ether1\n";
+        $m = Parser::parse("/interface bridge\nadd name=bridge1\n".$mt)['l3'];
+        $this->assertSame(['vlan10', 'server', '10.1.0.10-10.1.0.50', '10.1.0.1', '10.1.0.1', ''], $m['dhcp'][0]);
+        $this->assertSame('10.8.0.2/32', $m['vpn'][0][4]);
+        $this->assertSame('srcnat masquerade', $m['nat'][0][0]);
+        $this->assertSame(false, str_contains(json_encode($m), 'TOPSECRET'));
+    }
 }
+

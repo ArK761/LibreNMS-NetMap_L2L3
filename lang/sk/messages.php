@@ -322,6 +322,7 @@ return [
         'updated' => 'Aktualizované',
     ],
     'l3' => [
+        'dhcp_t' => 'DHCP (kde je zapnuté)', 'dns_t' => 'DNS resolver', 'vpn_t' => 'VPN tunely', 'nat_t' => 'NAT', 'kind' => 'Typ', 'iface' => 'Rozhranie', 'range' => 'Rozsah / server', 'gw' => 'Brána', 'service' => 'Služba', 'local' => 'Lokálna strana', 'peer' => 'Protistrana', 'nets' => 'Vzdialené siete', 'src' => 'Zdroj', 'to' => 'Preložené na',
         'devices' => 'Zariadenia', 'none' => 'Žiadne zariadenie nezodpovedá výberu v nastaveniach.', 'pick' => 'Vyber zariadenie vľavo.',
         'refresh' => 'Načítať znova z Oxidized', 'pdf' => 'Stiahnuť PDF', 'ifaces' => 'Rozhrania s IP adresou', 'gateways' => 'Gateway', 'routes' => 'Routy (statické a predvolená)',
         'name' => 'Názov', 'descr' => 'Popis', 'ips' => 'IPv4 adresy', 'vlan' => 'VLAN', 'parent' => 'Nadradené rozhranie', 'dest' => 'Cieľ', 'via' => 'Cez (next hop)',

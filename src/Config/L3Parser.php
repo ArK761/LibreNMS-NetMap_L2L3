@@ -28,7 +28,7 @@ class L3Parser
 
     private static function empty(string $vendor): array
     {
-        return ['vendor' => $vendor, 'ifaces' => [], 'gateways' => [], 'routes' => []];
+        return ['vendor' => $vendor, 'ifaces' => [], 'gateways' => [], 'routes' => []] + L3Services::EMPTY;
     }
 
     /** "255.255.255.0" -> 24; "24" -> 24; invalid -> null */
@@ -125,7 +125,7 @@ class L3Parser
             $out['routes'][] = ['dst' => (string) $r->network, 'via' => ($gwIp[$gw] ?? '') !== '' ? $gwIp[$gw].' ('.$gw.')' : $gw, 'iface' => '', 'descr' => (string) $r->descr, 'default' => false, 'disabled' => isset($r->disabled)];
         }
 
-        return $out;
+        return array_merge($out, L3Services::pfsense($x));
     }
 
     /** MikroTik RouterOS export: /ip address, /ip route, /interface vlan, /ip dhcp-client. */
@@ -191,7 +191,7 @@ class L3Parser
         unset($r);
         self::sortIfaces($out['ifaces']);
 
-        return $out;
+        return array_merge($out, L3Services::mikrotik($lines));
     }
 
     /** @return array<string, string> */

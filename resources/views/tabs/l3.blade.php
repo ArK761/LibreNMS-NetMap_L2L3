@@ -69,7 +69,7 @@
 
 <script>
 (function () {
-    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['ifaces', 'gateways', 'routes', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
+    var URL0 = @js(url('plugin/netmap-l2l3')), T = @js(collect(['ifaces', 'gateways', 'routes', 'dhcp_t', 'dns_t', 'vpn_t', 'nat_t', 'kind', 'iface', 'range', 'gw', 'service', 'local', 'peer', 'nets', 'src', 'to', 'name', 'descr', 'ips', 'vlan', 'parent', 'dest', 'via', 'note', 'dhcp', 'disabled', 'default', 'noconf', 'loading', 'error', 'generated', 'nothing', 'scope', 'pdf_failed'])->mapWithKeys(fn ($k) => [$k => $t('l3.'.$k)])->all());
     var cur = null, data = null;
     function $(id) { return document.getElementById(id); }
     function esc(t) { return String(t === null || t === undefined ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -77,6 +77,7 @@
     function rows(l3) {
         return {
             ifaces: (l3.ifaces || []).map(function (r) { return [r.name, r.descr || '', ipText(r), r.vlan !== null && r.vlan !== undefined ? String(r.vlan) : '', r.parent || '', r.disabled ? T.disabled : '']; }),
+            dhcp: l3.dhcp || [], dns: l3.dns || [], vpn: l3.vpn || [], nat: l3.nat || [],
             gateways: (l3.gateways || []).map(function (g) { return [g.name, g.ip, g.iface, g.descr || '']; }),
             routes: (l3.routes || []).map(function (r) { return [r.dst + (r.default ? ' (' + T['default'] + ')' : ''), r.via || '', r.iface || '', (r.descr || '') + (r.disabled ? ' [' + T.disabled + ']' : '')]; })
         };
@@ -91,6 +92,10 @@
         H.ifaces = [T.name, T.descr, T.ips, T.vlan, T.parent, T.note];
         H.gateways = [T.name, 'IP', 'Interface', T.descr];
         H.routes = [T.dest, T.via, 'Interface', T.note];
+        H.dhcp = [T.iface, T.kind, T.range, 'DNS', T.gw, T.note];
+        H.dns = [T.service, T.iface, T.note];
+        H.vpn = [T.kind, T.name, T.local, T.peer, T.nets, T.note];
+        H.nat = [T.kind, T.iface, T.src, T.dest, T.to, T.note];
     }
     function show(d) {
         data = d; heads();
@@ -103,7 +108,8 @@
         b.innerHTML = '<p class="text-muted small">' + esc(T.scope) + '</p>' +
             '<h4>' + esc(T.ifaces) + ' (' + r.ifaces.length + ')</h4>' + table(H.ifaces, r.ifaces) +
             '<h4>' + esc(T.gateways) + ' (' + r.gateways.length + ')</h4>' + table(H.gateways, r.gateways) +
-            '<h4>' + esc(T.routes) + ' (' + r.routes.length + ')</h4>' + table(H.routes, r.routes);
+            '<h4>' + esc(T.routes) + ' (' + r.routes.length + ')</h4>' + table(H.routes, r.routes) +
+            ['dhcp', 'dns', 'vpn', 'nat'].map(function (k) { return '<h4>' + esc(T[k + '_t']) + ' (' + r[k].length + ')</h4>' + table(H[k], r[k]); }).join('');
     }
     function open(id, fresh) {
         cur = id;
@@ -166,6 +172,10 @@
             section(T.ifaces, H.ifaces, r.ifaces, [2.2, 3, 3.2, 0.8, 1.4, 1.2]);
             section(T.gateways, H.gateways, r.gateways, [2, 2, 1.5, 3]);
             section(T.routes, H.routes, r.routes, [2.4, 2.4, 1.4, 3]);
+            section(T.dhcp_t, H.dhcp, r.dhcp, [2, 1, 3, 2.4, 1.6, 1.6]);
+            section(T.dns_t, H.dns, r.dns, [3, 3, 4]);
+            section(T.vpn_t, H.vpn, r.vpn, [1.8, 2.2, 2.6, 2.2, 2.6, 0.8]);
+            section(T.nat_t, H.nat, r.nat, [1.6, 1.4, 2.2, 2.4, 2.2, 2.6]);
             doc.save('L3_' + data.device.name.replace(/[^\w.\-]+/g, '_') + '.pdf');
         }).catch(function () { alert(T.pdf_failed); }).then(function () { btn.disabled = false; });
     };

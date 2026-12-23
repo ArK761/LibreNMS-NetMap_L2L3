@@ -390,3 +390,6 @@
 
 ## 0.17.1
 - The settings of the "L3 údaje" tab (on/off, device types, groups) moved into that tab (administrators); removed from the general Settings.
+
+## 0.18.0
+- L3 data tab and its PDF: DHCP (where the server / relay is enabled, range, DNS, gateway), DNS resolver / forwarder, VPN tunnels (IPsec, OpenVPN, WireGuard) and NAT (port forwards, 1:1, outbound) from pfSense config.xml and MikroTik export. Passwords and keys are never read.
