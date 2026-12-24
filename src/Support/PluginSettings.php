@@ -177,6 +177,18 @@ class PluginSettings
         return self::role($user) === 'edit';
     }
 
+    /** L3 data comes from firewall configs: only for those who may edit (the admin also while it is switched off, to set it up). */
+    public static function canSeeL3($user): bool
+    {
+        return self::canEdit($user) && (self::get('l3_enabled') || (bool) $user->can('admin'));
+    }
+
+    /** Ports and config descriptions of one device: viewers only for the devices on the map, editors for any (to add new ones). */
+    public static function mayReadDevice($user, int $deviceId): bool
+    {
+        return self::canEdit($user) || (self::role($user) === 'view' && in_array($deviceId, self::selectedDevices(), true));
+    }
+
     /** Devices a listed user sees on the map: the plugin's own lists decide, not the LibreNMS device permissions (the access check happens before). */
     public static function devices($user)
     {

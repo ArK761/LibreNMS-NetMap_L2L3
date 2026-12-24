@@ -102,18 +102,18 @@ class MapController extends Controller
             return $this->portNames($request);
         }
         if ($request->query('api') === 'lagmembers') {
-            $device = PluginSettings::devices($request->user())->find((int) $request->query('device'));
+            $device = $this->readableDevice($request);
 
             return $device ? response()->json(['lags' => \ArK761\NetMapL2L3\Graph\LagMembers::forDevice($device), 'wan' => \ArK761\NetMapL2L3\Graph\LagMembers::wanPorts($device)]) : response()->json(['error' => 'device not found'], 404);
         }
 
         if ($request->query('api') === 'l3dev') {
-            abort_unless(PluginSettings::get('l3_enabled') || $request->user()?->can('admin'), 404);
+            abort_unless(PluginSettings::canSeeL3($request->user()), 404);
             $device = PluginSettings::l3Devices()->find((int) $request->query('device'));
             if (! $device) {
                 return response()->json(['error' => 'device not found'], 404);
             }
-            $cfg = \ArK761\NetMapL2L3\Config\DeviceConfig::get($device, (bool) $request->query('fresh'));
+            $cfg = \ArK761\NetMapL2L3\Config\DeviceConfig::get($device, $this->wantsFresh($request));
             $now = ['id' => (int) $device->device_id, 'name' => (string) $device->displayName(), 'host' => (string) $device->hostname, 'type' => (string) $device->type, 'os' => (string) $device->os];
 
             return response()->json(['device' => $now, 'ok' => (bool) ($cfg['ok'] ?? false), 'error' => $cfg['error'] ?? null, 'l3' => $cfg['parsed']['l3'] ?? null]);
@@ -132,7 +132,7 @@ class MapController extends Controller
         $canEdit = PluginSettings::canEdit($request->user());
         $data = [
             'tab' => $tab,
-            'tabs' => array_diff_key(self::TABS, ($canEdit ? [] : ['backups' => 1]) + (PluginSettings::get('l3_enabled') || $isAdmin ? [] : ['l3' => 1])),   // the admin needs the tab to switch it on
+            'tabs' => array_diff_key(self::TABS, ($canEdit ? [] : ['backups' => 1]) + (PluginSettings::canSeeL3($request->user()) ? [] : ['l3' => 1])),
             'version' => P::VERSION,
             'settings' => PluginSettings::all(),
             'options' => PluginSettings::OPTIONS,
@@ -154,7 +154,7 @@ class MapController extends Controller
         }
 
         if ($tab === 'l3') {
-            abort_unless(PluginSettings::get('l3_enabled') || $isAdmin, 404);
+            abort_unless(PluginSettings::canSeeL3($request->user()), 404);
             if ($isAdmin) {
                 $data['l3TypeList'] = array_values(array_unique(array_merge(['firewall', 'network', 'server'], \App\Models\Device::query()->distinct()->pluck('type')->filter()->map(fn ($v) => (string) $v)->all())));
                 sort($data['l3TypeList']);
@@ -184,9 +184,9 @@ class MapController extends Controller
 
         if ($tab === 'settings') {
             $data['deviceList'] = $this->deviceList($request->user());
-            $data['userList'] = self::userList();
-            $data['editorIds'] = PluginSettings::editors();
-            $data['viewerIds'] = PluginSettings::viewers();
+            $data['userList'] = $isAdmin ? self::userList() : [];
+            $data['editorIds'] = $isAdmin ? PluginSettings::editors() : [];
+            $data['viewerIds'] = $isAdmin ? PluginSettings::viewers() : [];
             $data['selected'] = PluginSettings::selectedDevices();
         }
 
@@ -195,10 +195,24 @@ class MapController extends Controller
             $data['latest'] = PluginSettings::get('update_check') ? Updater::latest() : ['error' => 'disabled'];
             $data['available'] = Updater::updateAvailable($data['latest']);
             $data['update'] = Updater::status();
-            $data['history'] = Updater::history();
+            $data['history'] = $isAdmin ? Updater::history() : [];
         }
 
         return view(P::PLUGIN_NAME.'::layout', $data);
+    }
+
+    /** The device of an ?api= call, or null when this user must not read it. */
+    private function readableDevice(Request $request)
+    {
+        $id = (int) $request->query('device');
+
+        return PluginSettings::mayReadDevice($request->user(), $id) ? PluginSettings::devices($request->user())->find($id) : null;
+    }
+
+    /** "?fresh=1" (skip the caches, ask Oxidized again) is for editors only. */
+    private function wantsFresh(Request $request): bool
+    {
+        return (bool) $request->query('fresh') && PluginSettings::canEdit($request->user());
     }
 
     private function mapName(Request $request): string
@@ -212,7 +226,7 @@ class MapController extends Controller
             return response()->json(['nodes' => [], 'edges' => [], 'generated' => time(), 'note' => 'l3_todo']);
         }
         try {
-            $g = L2Source::graph($request->user(), (bool) $request->query('fresh'));
+            $g = L2Source::graph($request->user(), $this->wantsFresh($request));
         } catch (Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -223,7 +237,7 @@ class MapController extends Controller
     /** Ports and port-channels of one device for the picker in Settings (permissions respected). */
     private function ports(Request $request)
     {
-        $device = PluginSettings::devices($request->user())->find((int) $request->query('device'));
+        $device = $this->readableDevice($request);
         if (! $device) {
             return response()->json(['error' => 'device not found'], 404);
         }
@@ -244,7 +258,7 @@ class MapController extends Controller
             }
 
             // device config from Oxidized: port-channels (channel-group / bonding slaves) and port descriptions
-            $cfg = DeviceConfig::get($device, (bool) $request->query('fresh'));
+            $cfg = DeviceConfig::get($device, $this->wantsFresh($request));
             $cfgDesc = [];
             $cfgLagIds = [];
             if ($cfg['ok']) {
@@ -479,7 +493,7 @@ class MapController extends Controller
     /** Ports of one device for the "add link" dialog: physical ports + port-channels with description and link state, from LibreNMS and the config. */
     private function portNames(Request $request)
     {
-        $device = PluginSettings::devices($request->user())->find((int) $request->query('device'));
+        $device = $this->readableDevice($request);
         if (! $device) {
             return response()->json(['error' => 'device not found'], 404);
         }

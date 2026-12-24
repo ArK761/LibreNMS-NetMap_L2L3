@@ -404,3 +404,10 @@
 ## 0.20.0
 - L3 data: every part is a framed field with a heading; NAT is split into Port Forward, 1:1 and Outbound (each can be hidden); disabled rules are greyed, red-tinted and labelled "VYPNUTÉ" (also in the PDF).
 - Fix: HTML entities from config.xml (`&gt;`) are shown as characters; alias names are expanded only in address columns, not in notes.
+
+## 0.20.1
+Security:
+- Fix XSS: device / own object names in the port-channel selector of the link panel are escaped.
+- The L3 data tab is only for admins and editors (viewers no longer see it).
+- The user lists in Settings and the update logs are shown to admins only.
+- Viewers can read ports and config descriptions of the devices on the map only; `fresh=1` works for editors only.

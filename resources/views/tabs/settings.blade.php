@@ -25,6 +25,7 @@
                     </div>
                 </div>
             @endforeach
+            @if($isAdmin)
             <h4>{{ $t('settings.editors') }}</h4>
             <p class="text-muted small">{{ $t('settings.editors_help') }}</p>
             <input type="hidden" name="editors_present" value="1">
@@ -44,6 +45,7 @@
                     </label></div>
                 @endforeach
             </div>
+            @endif
             <h4>{{ $t('settings.devices') }} <small>({{ $t('settings.selected') }}: <span id="netmap-count">{{ count($selected) }}</span>)</small></h4>
             <p class="text-muted small">{{ $t('settings.devices_help') }}</p>
             <input type="search" id="netmap-filter" class="form-control" placeholder="{{ $t('settings.filter') }}" autocomplete="off" style="margin-bottom: 8px">

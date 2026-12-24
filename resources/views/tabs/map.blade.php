@@ -1304,7 +1304,7 @@
         bundles.forEach(function (b) {
             var fa = b.a.indexOf(o.from) >= 0, ta = b.a.indexOf(o.to) >= 0, fb = b.b.indexOf(o.from) >= 0, tb = b.b.indexOf(o.to) >= 0;
             if (!((fa && tb) || (fb && ta))) return;   // the link must run between the two sides of the bundle
-            html += '<option value="' + lesc(b.id) + '"' + (cur === b ? ' selected' : '') + '>' + lesc(b.name || TXT.bun_default) + ' (' + sideName(b.a) + ' ⇄ ' + sideName(b.b) + ')</option>';
+            html += '<option value="' + lesc(b.id) + '"' + (cur === b ? ' selected' : '') + '>' + lesc(b.name || TXT.bun_default) + ' (' + lesc(sideName(b.a)) + ' ⇄ ' + lesc(sideName(b.b)) + ')</option>';
         });
         sel.innerHTML = html;
         var isSrc = bundles.some(function (b) { return b.src === o.id; });

@@ -53,7 +53,7 @@ override with `NETMAP_DB_*` in `.env`). The LibreNMS database is only read.
 - **Group** (two or more devices): they are stacked one under another, aligned left, framed and move together. **Alt + drag** moves one device inside its group (order, distance). **Ungroup** splits them. **Take out of group** removes only the selected devices (Ctrl+click) from their group. To add a device to a group: select the group + the device (Ctrl+click) and press **Group**.
 - **Add link** (admins, exactly two devices selected): a plain link (one port on each side, e.g. SFP 10G) or a port-channel
   (name + member ports on each side, speed of one member). A manual link replaces the automatic one between the same ports / port-channel.
-- **L3 data tab** (configured by the administrator inside the tab, off by default): for the chosen device types / groups (e.g. firewalls) it shows interfaces with IPv4 addresses and VLANs, gateways and static routes read from the Oxidized config, with a PDF export.
+- **L3 data tab** (configured by the administrator inside the tab, off by default; visible to admins and editors only): for the chosen device types / groups (e.g. firewalls) it shows interfaces with IPv4 addresses and VLANs, gateways and static routes read from the Oxidized config, with a PDF export.
 - **Link panel** (click a link): a wide panel above the map (same style as the port-channel panel) shows the ports of both ends with their descriptions, speed and state; for manual links the ports are chosen there ("Nájsť port podľa popisu" picks the port whose description names the other device) and saved.
 - **Link look** (click a link): shape (straight, arc, elbow horizontal/vertical), bend (slider or drag the handle in the middle of the link),
   width, colour, solid/dashed/dotted, arrows, own label or no label. Saved per user. Several links between the same devices are spread into arcs automatically.
@@ -69,7 +69,7 @@ Select two blocks (two devices, two groups or two locations; Ctrl+click to add) 
 
 ## Who sees and edits the map
 
-There is ONE shared map: all editors work on the same layout and see each other's changes (the screen refreshes itself every ~20 s). In *Settings* the administrator ticks **editors** (may edit, admins always may) and **viewers** (only look). Whoever is on neither list and is no administrator has no access to the map. The lists also decide which devices a user sees, regardless of their LibreNMS device permissions.
+There is ONE shared map: all editors work on the same layout and see each other's changes (the screen refreshes itself every ~20 s). In *Settings* the administrator ticks **editors** (may edit, admins always may) and **viewers** (only look). Whoever is on neither list and is no administrator has no access to the map. The lists also decide which devices a user sees, regardless of their LibreNMS device permissions. Viewers can read ports and port descriptions only of the devices on the map and see neither the L3 data tab, the user lists nor the update logs.
 
 ## Locations
 
