@@ -411,3 +411,7 @@ Security:
 - The L3 data tab is only for admins and editors (viewers no longer see it).
 - The user lists in Settings and the update logs are shown to admins only.
 - Viewers can read ports and config descriptions of the devices on the map only; `fresh=1` works for editors only.
+
+## 0.21.0
+- Backups now hold the manual links and own objects too: every add / change / delete of them is backed up first, a restore brings them back with the same ids, and the Backups tab shows the difference. Backups made by older versions do not hold them and leave them untouched.
+- The Backups tab lists all 300 kept states (it showed only 60).

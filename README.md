@@ -118,7 +118,7 @@ this repository with `lnms plugin:add`, updates its database and clears the view
 GPL-3.0, see [LICENSE](LICENSE).
 
 ### Backups tab
-The "Zálohy" tab (editors/admins) lists every saved state of the shared map (the newest 300), shows its configuration and the difference to the current map, downloads it as JSON, restores it, and makes a manual backup with a note. Location frames can be enlarged or shrunk: hold the right mouse button on the frame (name band or border) and turn the wheel.
+The "Zálohy" tab (editors/admins) lists every saved state of the shared map (the newest 300), shows its configuration and the difference to the current map, downloads it as JSON, restores it, and makes a manual backup with a note. A backup holds the manual links and own objects too; every change of them is backed up first. Location frames can be enlarged or shrunk: hold the right mouse button on the frame (name band or border) and turn the wheel.
 
 ### AGG (uplink) ports
 Click a cable and tick "AGG port" for the switch end that leads towards the rest of the network. "Čo padne, ak vypadne…" (cable panel and device panel) then selects every device that is cut off.

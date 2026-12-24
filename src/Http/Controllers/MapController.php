@@ -12,6 +12,7 @@ use ArK761\NetMapL2L3\Graph\Lag;
 use ArK761\NetMapL2L3\Graph\ManualLinks;
 use ArK761\NetMapL2L3\Graph\StackReader;
 use ArK761\NetMapL2L3\NetMapProvider as P;
+use ArK761\NetMapL2L3\Support\ManualBackup;
 use ArK761\NetMapL2L3\Support\PluginSettings;
 use ArK761\NetMapL2L3\Support\Updater;
 use Illuminate\Http\Request;
@@ -171,13 +172,14 @@ class MapController extends Controller
                 abort(403);
             }
             $map = $this->mapName($request);
-            $data['items'] = $this->historyItems($map);
+            $data['items'] = $this->historyItems($map, 300);   // the tab lists every kept state
             $data['mapName'] = $map;
             $data['view'] = null;
             if (preg_match('/^[hp]\d+$/', (string) $request->query('view'))) {
                 $st = $this->loadState($map, (string) $request->query('view'));
                 if ($st) {
-                    $data['view'] = ['id' => (string) $request->query('view'), 'cfg' => self::cfg($st), 'diff' => self::diff(self::cfg($this->currentRow($map)), self::cfg($st))];
+                    $data['view'] = ['id' => (string) $request->query('view'), 'cfg' => self::cfg($st),
+                        'diff' => self::diff(self::cfg($this->currentRow($map)), self::cfg($st)) + $this->manualDiff($st)];
                 }
             }
         }
@@ -313,6 +315,7 @@ class MapController extends Controller
     {
         $table = DB::connection(P::DB_CONNECTION)->table('manual_links');
         if ($request->input('action') === 'delete_link') {
+            self::snapshot('l2', (int) $request->user()->user_id);
             $n = $table->where('id', (int) $request->input('id'))->delete();
             Cache::forever('netmap-l2l3.manual-rev', uniqid('', true));
 
@@ -355,6 +358,7 @@ class MapController extends Controller
                 }
             }
         }
+        self::snapshot('l2', (int) $request->user()->user_id);
         if ($id > 0 && $table->where('id', $id)->exists()) {
             $table->where('id', $id)->update($row + ['updated_at' => $now]);
         } else {
@@ -614,27 +618,36 @@ class MapController extends Controller
         return response()->json(['ok' => true, 'count' => count($clean)]);
     }
 
-    /** Keeps the current shared layout in layout_history before it is changed (identical states are stored once, the newest 300 are kept). */
-    public static function snapshot(string $map, int $by, string $note = ''): void
+    /**
+     * Keeps the current state (shared layout; for the L2 map also the manual links and own objects) in layout_history before it
+     * is changed. Identical states are stored once, the newest 300 are kept. False = the backup could not be written.
+     */
+    public static function snapshot(string $map, int $by, string $note = ''): bool
     {
         try {
             $db = DB::connection(P::DB_CONNECTION);
             $row = $db->table('layouts')->where(['user_id' => 0, 'map' => $map])->first();
-            if (! $row) {
-                return;
+            $manual = $map === 'l2' ? ManualBackup::read($db) : null;
+            if (! $row && empty($manual['nodes']) && empty($manual['links'])) {
+                return true;   // nothing to keep yet
             }
-            $hash = md5((string) $row->positions.'|'.(string) ($row->styles ?? ''));
+            $positions = (string) ($row->positions ?? '{}');
+            $styles = $row->styles ?? null;
+            $json = $manual === null ? null : json_encode($manual);
+            $hash = md5($positions.'|'.(string) $styles.'|'.(string) $json);
             $last = $db->table('layout_history')->where('map', $map)->orderByDesc('id')->first();
             if ($note === '' && $last && $last->hash === $hash) {
-                return;
+                return true;
             }
-            $db->table('layout_history')->insert(['map' => $map, 'saved_by' => $by, 'hash' => $hash, 'positions' => $row->positions, 'styles' => $row->styles ?? null, 'created_at' => now()] + ($note !== '' ? ['note' => mb_substr($note, 0, 120)] : []));
+            $db->table('layout_history')->insert(['map' => $map, 'saved_by' => $by, 'hash' => $hash, 'positions' => $positions, 'styles' => $styles, 'manual' => $json, 'created_at' => now()] + ($note !== '' ? ['note' => mb_substr($note, 0, 120)] : []));
             $old = $db->table('layout_history')->where('map', $map)->orderByDesc('id')->skip(300)->take(1)->value('id');
             if ($old) {
                 $db->table('layout_history')->where('map', $map)->where('id', '<=', $old)->delete();
             }
+
+            return true;
         } catch (Throwable) {
-            // table not migrated yet: no history, the save goes on
+            return false;   // table not migrated yet: no history, a plain save goes on
         }
     }
 
@@ -644,22 +657,25 @@ class MapController extends Controller
     }
 
     /** The saved states of the map (history + the old personal layouts) for the backups tab / panel. */
-    private function historyItems(string $map): array
+    private function historyItems(string $map, int $limit = 60): array
     {
         $db = DB::connection(P::DB_CONNECTION);
         $names = [];
         foreach (self::userList() as $u) {
             $names[$u['id']] = $u['name'];
         }
-        $info = function ($positions, $styles): array {
+        $info = function ($positions, $styles, $manual = null): array {
             $st = json_decode((string) $styles, true) ?: [];
 
-            return ['loc' => count($st['locations'] ?? []), 'bun' => count($st['bundles'] ?? []), 'grp' => count($st['groups'] ?? []), 'pos' => count(json_decode((string) $positions, true) ?: [])];
+            $m = ManualBackup::decode($manual);
+
+            return ['loc' => count($st['locations'] ?? []), 'bun' => count($st['bundles'] ?? []), 'grp' => count($st['groups'] ?? []), 'pos' => count(json_decode((string) $positions, true) ?: []),
+                'lnk' => $m === null ? null : count($m['links']), 'obj' => $m === null ? null : count($m['nodes'])];
         };
         $out = [];
         try {
-            foreach ($db->table('layout_history')->where('map', $map)->orderByDesc('id')->limit(60)->get() as $h) {
-                $out[] = ['id' => 'h'.$h->id, 'at' => (string) $h->created_at, 'who' => $names[(int) $h->saved_by] ?? '', 'kind' => 'history', 'note' => (string) ($h->note ?? '')] + $info($h->positions, $h->styles);
+            foreach ($db->table('layout_history')->where('map', $map)->orderByDesc('id')->limit($limit)->get() as $h) {
+                $out[] = ['id' => 'h'.$h->id, 'at' => (string) $h->created_at, 'who' => $names[(int) $h->saved_by] ?? '', 'kind' => 'history', 'note' => (string) ($h->note ?? '')] + $info($h->positions, $h->styles, $h->manual ?? null);
             }
             foreach ($db->table('layouts')->where('map', $map)->where('user_id', '!=', 0)->get() as $r) {
                 $out[] = ['id' => 'p'.$r->user_id, 'at' => (string) $r->updated_at, 'who' => $names[(int) $r->user_id] ?? ('#'.$r->user_id), 'kind' => 'personal', 'note' => ''] + $info($r->positions, $r->styles ?? null);
@@ -700,8 +716,11 @@ class MapController extends Controller
     {
         $st = $row ? (json_decode((string) ($row->styles ?? ''), true) ?: []) : [];
 
+        $m = ManualBackup::decode($row->manual ?? null);
+
         return ['locations' => $st['locations'] ?? [], 'bundles' => $st['bundles'] ?? [], 'groups' => $st['groups'] ?? [], 'edges' => $st['edges'] ?? new \stdClass,
-            'positions' => $row ? (json_decode((string) $row->positions, true) ?: new \stdClass) : new \stdClass];
+            'positions' => $row ? (json_decode((string) $row->positions, true) ?: new \stdClass) : new \stdClass]
+            + ($m === null ? [] : ['manual_links' => $m['links'], 'manual_nodes' => $m['nodes']]);
     }
 
     /** What differs between the current map ($now) and a saved state ($old): added / removed / changed items per part. */
@@ -722,6 +741,30 @@ class MapController extends Controller
         return $out;
     }
 
+    /** Difference of the manual links / own objects; empty when the backup does not hold them. */
+    private function manualDiff(object $state): array
+    {
+        $old = ManualBackup::decode($state->manual ?? null);
+        if ($old === null) {
+            return [];
+        }
+        $now = ManualBackup::read(DB::connection(P::DB_CONNECTION));
+        $ids = [];
+        foreach (array_merge($now['links'], $old['links']) as $l) {
+            foreach ([$l['a_node'], $l['b_node']] as $n) {
+                if (str_starts_with((string) $n, 'd:')) {
+                    $ids[] = (int) substr($n, 2);
+                }
+            }
+        }
+        $names = [];
+        foreach (Device::whereIn('device_id', array_unique($ids))->get() as $d) {
+            $names['d:'.(int) $d->device_id] = (string) $d->displayName();
+        }
+
+        return ManualBackup::diff($now, $old, $names);
+    }
+
     /** Puts a saved state back as the shared layout (the current one is kept in the history first). */
     private function restoreHistory(Request $request)
     {
@@ -732,9 +775,17 @@ class MapController extends Controller
         if (! $src) {
             return $request->expectsJson() ? response()->json(['ok' => false], 404) : redirect(url('plugin/netmap-l2l3').'?tab=backups');
         }
-        self::snapshot($map, (int) $request->user()->user_id);
+        // never replace the current state when it could not be backed up first
+        abort_unless(self::snapshot($map, (int) $request->user()->user_id), 500, 'backup failed');
         $now = now();
-        $db->table('layouts')->updateOrInsert(['user_id' => 0, 'map' => $map], ['positions' => $src->positions, 'styles' => $src->styles ?? null, 'updated_at' => $now, 'created_at' => $now]);
+        $manual = ManualBackup::decode($src->manual ?? null);
+        $db->transaction(function () use ($db, $map, $src, $manual, $now) {
+            $db->table('layouts')->updateOrInsert(['user_id' => 0, 'map' => $map], ['positions' => $src->positions, 'styles' => $src->styles ?? null, 'updated_at' => $now, 'created_at' => $now]);
+            if ($manual !== null) {
+                ManualBackup::write($db, $manual);
+            }
+        });
+        Cache::forever('netmap-l2l3.manual-rev', uniqid('', true));
 
         return $request->input('tab_form') ? redirect(url('plugin/netmap-l2l3').'?tab=backups') : response()->json(['ok' => true]);
     }
@@ -822,6 +873,7 @@ class MapController extends Controller
             $db = DB::connection(P::DB_CONNECTION);
             $id = (int) $request->input('id');
             if ($request->input('action') === 'delete_node') {
+                self::snapshot('l2', (int) $request->user()->user_id);
                 $n = $db->table('manual_nodes')->where('id', $id)->delete();
                 $db->table('manual_links')->where('a_node', 'm:'.$id)->orWhere('b_node', 'm:'.$id)->delete();
                 Cache::forever('netmap-l2l3.manual-rev', uniqid('', true));
@@ -833,6 +885,7 @@ class MapController extends Controller
                 return response()->json(['ok' => false, 'error' => $row], 422);
             }
             $now = now();
+            self::snapshot('l2', (int) $request->user()->user_id);
             if ($id > 0 && $db->table('manual_nodes')->where('id', $id)->exists()) {
                 $db->table('manual_nodes')->where('id', $id)->update($row + ['updated_at' => $now]);
             } else {

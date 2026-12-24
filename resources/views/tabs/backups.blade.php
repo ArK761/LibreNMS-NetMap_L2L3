@@ -26,6 +26,12 @@
                 @endforeach
                 @if($d['groups']['now'] !== $d['groups']['then'])<li>{{ $t('backups.grp') }}: {{ $d['groups']['now'] }} → {{ $d['groups']['then'] }}</li>@php $any = true; @endphp @endif
                 @if($d['positions']['moved'])<li>{{ $d['positions']['moved'] }} {{ $t('backups.moved') }}</li>@php $any = true; @endphp @endif
+                @foreach(['manual_links' => 'lnks', 'manual_nodes' => 'objs'] as $part => $lbl)
+                    @if(! empty($d[$part]['add']))<li>{{ $t('backups.'.$lbl) }} – {{ $t('backups.added') }}: {{ implode('; ', $d[$part]['add']) }}</li>@php $any = true; @endphp @endif
+                    @if(! empty($d[$part]['del']))<li>{{ $t('backups.'.$lbl) }} – {{ $t('backups.removed') }}: {{ implode('; ', $d[$part]['del']) }}</li>@php $any = true; @endphp @endif
+                    @if(! empty($d[$part]['chg']))<li>{{ $t('backups.'.$lbl) }} – {{ $t('backups.changed') }}: {{ implode('; ', $d[$part]['chg']) }}</li>@php $any = true; @endphp @endif
+                @endforeach
+                @if(! isset($d['manual_links']))<li class="text-muted">{{ $t('backups.no_manual') }}</li>@endif
                 @if(! $any)<li>{{ $t('backups.same') }}</li>@endif
             </ul>
             <pre style="max-height: 460px; overflow: auto">{{ json_encode($view['cfg'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
@@ -40,7 +46,7 @@
         <tr class="{{ $view && $view['id'] === $h['id'] ? 'info' : '' }}">
             <td>{{ $h['at'] }}</td>
             <td>{{ $h['kind'] === 'personal' ? $t('backups.personal').': '.$h['who'] : $h['who'] }}</td>
-            <td>{{ $h['loc'] }} {{ $t('backups.loc') }}, {{ $h['bun'] }} {{ $t('backups.bun') }}, {{ $h['grp'] }} {{ $t('backups.grp') }}, {{ $h['pos'] }} {{ $t('map.hist_pos') }}</td>
+            <td>{{ $h['loc'] }} {{ $t('backups.loc') }}, {{ $h['bun'] }} {{ $t('backups.bun') }}, {{ $h['grp'] }} {{ $t('backups.grp') }}, {{ $h['pos'] }} {{ $t('map.hist_pos') }}@if(($h['lnk'] ?? null) !== null), {{ $h['lnk'] }} {{ $t('map.hist_lnk') }}, {{ $h['obj'] }} {{ $t('map.hist_obj') }}@endif</td>
             <td>{{ ($h['note'] ?? '') === '*' ? $t('backups.manual') : ($h['note'] ?? '') }}</td>
             <td class="text-nowrap">
                 <a class="btn btn-default btn-xs" href="{{ $base }}?tab=backups&view={{ $h['id'] }}"><i class="fa fa-eye"></i> {{ $t('backups.show') }}</a>
